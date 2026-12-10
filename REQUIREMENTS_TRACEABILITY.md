@@ -46,3 +46,22 @@ This is the fixed, broad prototype inventory used for the current completion mea
 ## Measured completion
 
 Verified completion: 13 / 38 = 34.2%. Only TESTED rows count; partial rows do not. Evidence: 9 tests pass on in-memory SQLite; both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; live local HTTP smoke flows created a payment and hosted payment link, completed simulated capture and refund, read database-derived dashboard values, and obtained a provenance-backed assistant answer. PostgreSQL smoke data used a disposable local trust-authenticated cluster; it was stopped after verification. This 34.2% is the actual measured status for this broad inventory; the requested 70% sandbox target has not been reached.
+
+## Expanded prototype inventory — CLI and repository workflow
+
+These additions are tracked independently and do not change the fixed 38-item baseline above.
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| CLI-001 | Python console entry point installs as `veltra` | Editable and current-user installs completed | TESTED |
+| CLI-002 | Windows command resolves regardless of capitalization | `veltra`, `VELTRA`, and mixed-case commands resolved and ran from `%TEMP%` | TESTED |
+| CLI-003 | Project discovery/configuration works without a hardcoded developer path | User config written under `%LOCALAPPDATA%\Veltra`; project found outside workspace | TESTED |
+| CLI-004 | Status and diagnostics report live observations | API probe, git and dependency checks are performed at runtime | PARTIAL |
+| CLI-005 | API start/stop/restart manage only the Veltra process | Started the actual local API, received `/health` 200 in simulated mode, then stopped the recorded process from `%TEMP%` | TESTED |
+| CLI-006 | Open dashboard and inspect/follow service logs | Implemented; browser interaction and log following not yet verified | PARTIAL |
+| CLI-007 | Run automated tests and Alembic migrations from CLI | `veltra test` passed all 9 tests; `veltra db migrate` and `db status` completed using the workspace Python environment | TESTED |
+| CLI-008 | Report modules, requirements and implementation progress | `modules` and `progress` render current workspace inventory and status docs | TESTED |
+| CLI-009 | Destructive database reset/restore and seed are confirmation-safe | Not implemented; commands refuse instead of simulating success | DEFERRED |
+| CLI-010 | Git fetch/status/log are available and push is restricted to authorized destination | Push is disabled until write permission is granted | PARTIAL |
+
+The expanded set contains 48 capabilities (38 original + 10 CLI/workflow items). Seven new CLI items are verified; thus the expanded measured completion is 20 / 48 = 41.7%. The original result remains 13 / 38 = 34.2%. The global installer modifies only user-level PATH and configuration. Write access to the authorized public GitHub repository is currently absent, so the existing local history has not been uploaded.

@@ -14,6 +14,20 @@ The local default is SQLite so the prototype can run without PostgreSQL or Docke
 
 Do not use synthetic records or SQLite for deployment. Live mode is intentionally unavailable.
 
+## Veltra CLI on Windows
+
+From PowerShell, install the current workspace for the current user:
+
+```powershell
+.\scripts\install-veltra.ps1
+```
+
+Open a new PowerShell or Command Prompt window, then run `veltra --help`. The command is available from any directory, discovers this workspace from user configuration, and is case-insensitive on Windows. The installer changes only the current user's PATH and `%LOCALAPPDATA%\Veltra\config.json`; it does not require administrator rights or change the PowerShell execution policy. It uses text launchers because application control blocked the generated Python executable in the current environment.
+
+Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra modules`, and `veltra progress`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
+
+Database reset/restore, seed tooling, billing and most future product commands remain unavailable; the CLI reports these explicitly with a nonzero exit code. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
+
 ## Included slice
 
 - Merchant registration and password login with bearer sessions.

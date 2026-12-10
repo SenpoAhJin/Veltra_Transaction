@@ -85,3 +85,12 @@ def test_hosted_payment_link_checkout_posts_ledger_and_is_single_use(client, aut
     summary=client.get("/v1/dashboard/summary",headers=auth).json()
     assert summary["gross_volume"] == 259900
     assert any(x["type"] == "payment_intent.succeeded" for x in client.get("/v1/events",headers=auth).json())
+
+def test_read_only_financial_assistant_returns_scoped_numbers_and_provenance(client, auth):
+    p=client.post("/v1/payment_intents",headers={**auth,"Idempotency-Key":"assistant-payment"},json={"amount":32050}).json()
+    client.post(f"/v1/payment_intents/{p['id']}/confirm",headers=auth,json={"payment_token":"tok_success"})
+    answer=client.post("/v1/assistant/ask",headers=auth,json={"question":"What is my payment volume?"})
+    assert answer.status_code == 200
+    assert "₱320.50" in answer.json()["answer"]
+    assert answer.json()["read_only"] is True and "merchant_id" in answer.json()["source"]
+    assert client.post("/v1/assistant/ask",headers=auth,json={"question":"Show another merchant payment volume"}).status_code == 403

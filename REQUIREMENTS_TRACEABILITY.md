@@ -16,7 +16,7 @@ This is the fixed, broad prototype inventory used for the current completion mea
 | VLT-010 | Blueprint pp. 4, 160 | State changes create durable merchant-scoped outbox events | Events | Persisted event test | TESTED |
 | VLT-011 | Blueprint pp. 2, 25–29, 38 | Merchant creates a hosted single-use sandbox checkout link | Payments/Checkout | Checkout end-to-end test | TESTED |
 | VLT-012 | Blueprint pp. 4, 9, 169 | Dashboard metrics derive from merchant records in the database | Insights | Dashboard API test | TESTED |
-| VLT-013 | Blueprint pp. 4, 5, 9 | Versioned Alembic migrations run against PostgreSQL | Data | PostgreSQL unavailable; SQLite migration only | BLOCKED |
+| VLT-013 | Blueprint pp. 4, 5, 9 | Versioned Alembic migrations run against PostgreSQL | Data | Both migrations applied from empty PostgreSQL 18 database | TESTED |
 | VLT-014 | Blueprint pp. 2, 18, 32 | Developer API docs and integration example are usable | Developers | OpenAPI exists; example/guide incomplete | PARTIAL |
 | VLT-015 | Blueprint pp. 4, 6, 111, 119 | Signed webhook events deliver with retries, replay and history | Developers/Events | Localhost endpoint configuration only; no delivery test | PARTIAL |
 | VLT-016 | Blueprint pp. 12–18, 57–58, 156–160 | Products and prices persist with merchant ownership | Billing | Not implemented | DEFERRED |
@@ -29,7 +29,7 @@ This is the fixed, broad prototype inventory used for the current completion mea
 | VLT-023 | Blueprint pp. 7, 14, 59, 135 | Risk review queue records human decisions and feedback | Risk | Not implemented | DEFERRED |
 | VLT-024 | Blueprint pp. 7, 39, 91–98 | Graph relationships can be stored, explored and shown with evidence | Graph | Not implemented | DEFERRED |
 | VLT-025 | Blueprint pp. 7, 40, 162–166 | Financial insight/forecast records show evidence and uncertainty | Insights | Not implemented | DEFERRED |
-| VLT-026 | Blueprint pp. 7, 40, 164, 169 | Assistant uses merchant-scoped deterministic tools and provenance | Intelligence | Not implemented | DEFERRED |
+| VLT-026 | Blueprint pp. 7, 40, 164, 169 | Read-only assistant uses merchant-scoped deterministic calculations, provenance and cross-tenant refusal | Intelligence | API/UI query, provenance and tenant refusal test | TESTED |
 | VLT-027 | Blueprint pp. 3, 6, 13, 42, 148–155 | Synthetic identity verification workflow enforces capability states | Identity | Not implemented | DEFERRED |
 | VLT-028 | Blueprint pp. 12–18, 167–170 | Connected account allocations remain simulated and balanced | Connect | Not implemented | DEFERRED |
 | VLT-029 | Blueprint pp. 12–18, 78, 167–168 | Event automation has policy bounds, approvals, audit and kill switch | Automate | Not implemented | DEFERRED |
@@ -45,4 +45,4 @@ This is the fixed, broad prototype inventory used for the current completion mea
 
 ## Measured completion
 
-Verified completion: 11 / 38 = 28.9%. Only TESTED rows count; partial rows do not. Evidence: 8 tests pass on in-memory SQLite, Alembic migration chain is at head on local SQLite, and live local HTTP smoke flows created a payment and a hosted payment link, completed simulated checkout and read database-derived dashboard values. PostgreSQL has not been exercised. This 28.9% is the actual measured status for this broad inventory; the requested 70% sandbox target has not been reached.
+Verified completion: 13 / 38 = 34.2%. Only TESTED rows count; partial rows do not. Evidence: 9 tests pass on in-memory SQLite; both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; live local HTTP smoke flows created a payment and hosted payment link, completed simulated capture and refund, read database-derived dashboard values, and obtained a provenance-backed assistant answer. PostgreSQL smoke data used a disposable local trust-authenticated cluster; it was stopped after verification. This 34.2% is the actual measured status for this broad inventory; the requested 70% sandbox target has not been reached.

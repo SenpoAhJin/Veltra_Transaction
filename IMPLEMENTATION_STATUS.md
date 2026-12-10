@@ -4,10 +4,10 @@
 
 - Repository started empty; no user files were overwritten.
 - Source blueprint has 175 pages. Extracted text from all pages; consolidated commercial chapters and technical requirements are summarized in `SOURCE_TRACEABILITY.md`.
-- Implemented: owner registration/login, merchant-scoped customers/payments, deterministic simulator, idempotency records, simulated capture ledger, partial refund ledger, single-use hosted sandbox checkout links, transactional outbox, localhost webhook delivery foundation, database-derived metrics and merchant console.
-- Acceptance suite: 8 passed, 0 failed (in-memory SQLite); both Alembic migrations applied from an empty SQLite database and `current` reports head; local server smoke flows succeeded for registration, payment capture, hosted payment-link checkout and database-derived dashboard metrics.
-- Verified broad inventory count: 11 / 38 = 28.9%, measured from `REQUIREMENTS_TRACEABILITY.md`. The requested 70% sandbox target remains unmet.
-- PostgreSQL support/migration files are present. PostgreSQL execution is blocked because Docker was unavailable and no local PostgreSQL service was found.
+- Implemented: owner registration/login, merchant-scoped customers/payments, deterministic simulator, idempotency records, simulated capture/refund ledger, single-use hosted sandbox checkout links, transactional outbox, localhost webhook configuration, database-derived metrics, read-only financial assistant and merchant console.
+- Acceptance suite: 9 passed, 0 failed (in-memory SQLite); both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; local server smoke flows succeeded for registration, capture, partial refund, hosted payment-link checkout, database-derived dashboard metrics and the read-only financial assistant.
+- Verified broad inventory count: 13 / 38 = 34.2%, measured from `REQUIREMENTS_TRACEABILITY.md`. The requested 70% sandbox target remains unmet.
+- A disposable local PostgreSQL cluster validated schema and API behavior, then was stopped. Its ignored test data remains in `.pgtest/` because the environment blocked the recursive cleanup command.
 - No live processor, raw card handling, identity data, regulatory approval, or production readiness.
 
 ## Next work, in priority order

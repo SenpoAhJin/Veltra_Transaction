@@ -1,0 +1,48 @@
+# Prototype capability inventory and traceability
+
+This is the fixed, broad prototype inventory used for the current completion measure. Status values: TESTED capabilities alone count as complete. PARTIAL, IMPLEMENTED, BLOCKED and DEFERRED do not count. Live-money processing is explicitly excluded from the sandbox denominator and remains a separate production gate.
+
+| ID | Source | Requirement / acceptance | Module | Verification | Status |
+|---|---|---|---|---|---|
+| VLT-001 | Blueprint pp. 1, 5, 9, 170 | System reports simulated mode and keeps live processing disabled | Core | Health/API test and UI banner | TESTED |
+| VLT-002 | Blueprint pp. 6, 169 | Merchant owner can register and authenticate with hashed password/session | Identity | Register/login tests | TESTED |
+| VLT-003 | Blueprint pp. 6, 169 | Tenant scoped reads and mutations prevent cross-merchant payment access | Security | Cross-tenant tests | TESTED |
+| VLT-004 | Blueprint pp. 2, 25–29 | Merchant can create a customer under its account | Customers | Customer create test | TESTED |
+| VLT-005 | Supplement pp. 5–8; blueprint pp. 4, 160 | Merchant creates a PHP payment intent using integer minor units | Payments | API flow test | TESTED |
+| VLT-006 | Blueprint pp. 4, 35, 115, 170 | Simulator supports success, decline, timeout, and step-up state | Payments | Outcome tests (step-up missing) | PARTIAL |
+| VLT-007 | Blueprint pp. 4, 111, 160 | Payment creation idempotency replays matching requests and rejects changed requests | Payments | Replay/conflict test | TESTED |
+| VLT-008 | Blueprint pp. 4, 159 | Captures/refunds post equal debits and credits in minor units | Ledger | Persisted balance tests | TESTED |
+| VLT-009 | Supplement pp. 6, 36 | Refunds enforce cumulative limits and are idempotent | Refunds | Partial refund/replay/limit test | TESTED |
+| VLT-010 | Blueprint pp. 4, 160 | State changes create durable merchant-scoped outbox events | Events | Persisted event test | TESTED |
+| VLT-011 | Blueprint pp. 2, 25–29, 38 | Merchant creates a hosted single-use sandbox checkout link | Payments/Checkout | Checkout end-to-end test | TESTED |
+| VLT-012 | Blueprint pp. 4, 9, 169 | Dashboard metrics derive from merchant records in the database | Insights | Dashboard API test | TESTED |
+| VLT-013 | Blueprint pp. 4, 5, 9 | Versioned Alembic migrations run against PostgreSQL | Data | PostgreSQL unavailable; SQLite migration only | BLOCKED |
+| VLT-014 | Blueprint pp. 2, 18, 32 | Developer API docs and integration example are usable | Developers | OpenAPI exists; example/guide incomplete | PARTIAL |
+| VLT-015 | Blueprint pp. 4, 6, 111, 119 | Signed webhook events deliver with retries, replay and history | Developers/Events | Localhost endpoint configuration only; no delivery test | PARTIAL |
+| VLT-016 | Blueprint pp. 12–18, 57–58, 156–160 | Products and prices persist with merchant ownership | Billing | Not implemented | DEFERRED |
+| VLT-017 | Blueprint pp. 12–18, 57, 162 | Invoices and line items calculate and persist correctly | Billing | Not implemented | DEFERRED |
+| VLT-018 | Blueprint pp. 12–18, 57, 162 | Subscription renewals, retries and cancellation operate | Billing | Not implemented | DEFERRED |
+| VLT-019 | Blueprint pp. 12–18, 107 | Disputes and evidence records are merchant scoped and auditable | Disputes | Not implemented | DEFERRED |
+| VLT-020 | Blueprint pp. 4, 36, 58, 160 | Settlement/payout records reconcile to captured activity | Reconcile | Not implemented | DEFERRED |
+| VLT-021 | Blueprint pp. 12–18, 58, 120, 161 | Settlement imports find matched, missing, duplicate and mismatched records | Reconcile | Not implemented | DEFERRED |
+| VLT-022 | Blueprint pp. 7, 14, 39, 59 | Versioned deterministic fraud rules produce reasons and risk decisions | Risk | Not implemented | DEFERRED |
+| VLT-023 | Blueprint pp. 7, 14, 59, 135 | Risk review queue records human decisions and feedback | Risk | Not implemented | DEFERRED |
+| VLT-024 | Blueprint pp. 7, 39, 91–98 | Graph relationships can be stored, explored and shown with evidence | Graph | Not implemented | DEFERRED |
+| VLT-025 | Blueprint pp. 7, 40, 162–166 | Financial insight/forecast records show evidence and uncertainty | Insights | Not implemented | DEFERRED |
+| VLT-026 | Blueprint pp. 7, 40, 164, 169 | Assistant uses merchant-scoped deterministic tools and provenance | Intelligence | Not implemented | DEFERRED |
+| VLT-027 | Blueprint pp. 3, 6, 13, 42, 148–155 | Synthetic identity verification workflow enforces capability states | Identity | Not implemented | DEFERRED |
+| VLT-028 | Blueprint pp. 12–18, 167–170 | Connected account allocations remain simulated and balanced | Connect | Not implemented | DEFERRED |
+| VLT-029 | Blueprint pp. 12–18, 78, 167–168 | Event automation has policy bounds, approvals, audit and kill switch | Automate | Not implemented | DEFERRED |
+| VLT-030 | Blueprint pp. 6, 49, 62, 137 | Admin tools record actor, reason, entity and state changes | Administration | Not implemented | DEFERRED |
+| VLT-031 | Blueprint pp. 6, 169 | PostgreSQL RLS independently enforces tenant boundaries | Security | No PostgreSQL runtime/policies | DEFERRED |
+| VLT-032 | Blueprint pp. 6, 168–169 | MFA, rate limits, key rotation, security logging and access reviews | Security | Basic bearer sessions only | PARTIAL |
+| VLT-033 | Blueprint pp. 3, 6, 42, 151–154 | Data inventory, retention, deletion and privacy roles are documented | Privacy | Limitations noted; complete inventory absent | PARTIAL |
+| VLT-034 | Blueprint pp. 5, 9, 54, 112, 172 | Synthetic seed, reset and persistence recovery are repeatable | Reliability | Local persistence works; seed/recovery script absent | PARTIAL |
+| VLT-035 | Blueprint pp. 9, 20–29, 41, 143 | Merchant UI connects to real API with responsive checkout/dashboard | Web | Console and checkout work; remaining screens absent | PARTIAL |
+| VLT-036 | Blueprint pp. 4, 9, 20, 65 | Critical financial invariants, tenant security and lifecycle tests run | QA | 8 tests pass; concurrency/PostgreSQL suites absent | PARTIAL |
+| VLT-037 | Blueprint pp. 6, 8, 49, 137–139 | Incident, recovery, webhook, dispute and security runbooks exist | Operations | Not implemented | DEFERRED |
+| VLT-038 | Blueprint pp. 3, 6, 9–10 | Legal/partner/security launch gates are explicit and live mode unavailable | Governance | No live path; gates documented as unresolved | PARTIAL |
+
+## Measured completion
+
+Verified completion: 11 / 38 = 28.9%. Only TESTED rows count; partial rows do not. Evidence: 8 tests pass on in-memory SQLite, Alembic migration chain is at head on local SQLite, and live local HTTP smoke flows created a payment and a hosted payment link, completed simulated checkout and read database-derived dashboard values. PostgreSQL has not been exercised. This 28.9% is the actual measured status for this broad inventory; the requested 70% sandbox target has not been reached.

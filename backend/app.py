@@ -1,0 +1,601 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from typing import Generator
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String,
+                        Text, UniqueConstraint, create_engine, func, select)
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy.exc import IntegrityError
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Merchant(Base):
+    __tablename__ = "merchants"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    role: Mapped[str] = mapped_column(String(24), default="owner", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class SessionToken(Base):
+    __tablename__ = "sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "email", name="uq_customer_merchant_email"),)
+
+
+class PaymentIntent(Base):
+    __tablename__ = "payment_intents"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    customer_id: Mapped[str | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="PHP", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="requires_payment_method", index=True, nullable=False)
+    description: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    livemode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_payment_amount_positive"),)
+
+
+class PaymentLink(Base):
+    __tablename__ = "payment_links"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="PHP", nullable=False)
+    description: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    payment_intent_id: Mapped[str | None] = mapped_column(ForeignKey("payment_intents.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_payment_link_amount_positive"),)
+
+
+class IdempotencyRecord(Base):
+    __tablename__ = "idempotency_records"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), nullable=False)
+    key: Mapped[str] = mapped_column(String(255), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    resource_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "key", name="uq_idempotency_merchant_key"),)
+
+
+class LedgerTransaction(Base):
+    __tablename__ = "ledger_transactions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    reference_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "reference_id", "kind", name="uq_ledger_reference_kind"),)
+
+
+class LedgerEntry(Base):
+    __tablename__ = "ledger_entries"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    transaction_id: Mapped[str] = mapped_column(ForeignKey("ledger_transactions.id"), index=True, nullable=False)
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    account: Mapped[str] = mapped_column(String(48), nullable=False)
+    side: Mapped[str] = mapped_column(String(6), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_ledger_amount_positive"),
+                      CheckConstraint("side IN ('debit','credit')", name="ck_ledger_side"))
+
+
+class Refund(Base):
+    __tablename__ = "refunds"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    payment_intent_id: Mapped[str] = mapped_column(ForeignKey("payment_intents.id"), index=True, nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="succeeded", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_refund_amount_positive"),)
+
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    payload: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WebhookEndpoint(Base):
+    __tablename__ = "webhook_endpoints"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    secret: Mapped[str] = mapped_column(String(128), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class WebhookDelivery(Base):
+    __tablename__ = "webhook_deliveries"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    event_id: Mapped[str] = mapped_column(ForeignKey("outbox_events.id"), index=True, nullable=False)
+    endpoint_id: Mapped[str] = mapped_column(ForeignKey("webhook_endpoints.id"), index=True, nullable=False)
+    attempt: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    response_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./veltra.db")
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def password_hash(password: str, salt: bytes | None = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def password_valid(password: str, encoded: str) -> bool:
+    salt_hex, expected = encoded.split(":", 1)
+    actual = password_hash(password, bytes.fromhex(salt_hex)).split(":", 1)[1]
+    return hmac.compare_digest(actual, expected)
+
+
+class RegisterIn(BaseModel):
+    merchant_name: str = Field(min_length=2, max_length=160)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=200)
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class CustomerIn(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    name: str = Field(min_length=1, max_length=160)
+
+
+class PaymentIn(BaseModel):
+    amount: int = Field(gt=0, le=100_000_000_00)
+    currency: str = Field(default="PHP", min_length=3, max_length=3)
+    customer_id: str | None = None
+    description: str = Field(default="", max_length=240)
+
+
+class ConfirmIn(BaseModel):
+    payment_token: str = Field(min_length=1, max_length=100)
+
+
+class RefundIn(BaseModel):
+    amount: int = Field(gt=0)
+
+
+class EndpointIn(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class PaymentLinkIn(BaseModel):
+    amount: int = Field(gt=0, le=100_000_000_00)
+    description: str = Field(default="", max_length=240)
+
+
+class CheckoutIn(BaseModel):
+    payment_token: str = Field(min_length=1, max_length=100)
+
+
+class PaymentOut(BaseModel):
+    class Config:
+        orm_mode = True
+    id: str
+    amount: int
+    currency: str
+    status: str
+    description: str
+    livemode: bool
+    created_at: datetime
+
+
+app = FastAPI(title="Veltra Sandbox API", version="0.1.0", description="Simulated payments only. No live processing.")
+
+
+def current_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Bearer session required")
+    token = authorization.split(" ", 1)[1]
+    row = db.get(SessionToken, hashlib.sha256(token.encode()).hexdigest())
+    expiry = row.expires_at if row else None
+    if expiry is not None and expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if not row or expiry <= utcnow():
+        raise HTTPException(401, "Session is invalid or expired")
+    user = db.get(User, row.user_id)
+    if not user:
+        raise HTTPException(401, "Session is invalid")
+    return user
+
+
+def event(db: Session, merchant_id: str, event_type: str, data: dict) -> OutboxEvent:
+    row = OutboxEvent(merchant_id=merchant_id, event_type=event_type,
+                      payload=json.dumps({"id": str(uuid4()), "type": event_type, "data": data}, separators=(",", ":")))
+    db.add(row)
+    return row
+
+
+def post_ledger(db: Session, merchant_id: str, ref: str, kind: str, debit: str, credit: str, amount: int, currency: str) -> None:
+    if db.scalar(select(LedgerTransaction).where(LedgerTransaction.merchant_id == merchant_id,
+             LedgerTransaction.reference_id == ref, LedgerTransaction.kind == kind)):
+        return
+    tx = LedgerTransaction(merchant_id=merchant_id, reference_id=ref, kind=kind)
+    db.add(tx)
+    db.flush()
+    db.add_all([
+        LedgerEntry(transaction_id=tx.id, merchant_id=merchant_id, account=debit, side="debit", amount=amount, currency=currency),
+        LedgerEntry(transaction_id=tx.id, merchant_id=merchant_id, account=credit, side="credit", amount=amount, currency=currency),
+    ])
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "mode": "simulated", "live_processing": False}
+
+
+@app.post("/v1/auth/register", status_code=201)
+def register(body: RegisterIn, db: Session = Depends(get_db)):
+    email = body.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(409, "An account with this email already exists")
+    merchant = Merchant(name=body.merchant_name.strip())
+    db.add(merchant)
+    db.flush()
+    user = User(merchant_id=merchant.id, email=email, password_hash=password_hash(body.password))
+    db.add(user)
+    db.flush()
+    token = secrets.token_urlsafe(32)
+    ttl = int(os.getenv("SESSION_TTL_HOURS", "24"))
+    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,
+                        expires_at=utcnow() + timedelta(hours=ttl)))
+    db.commit()
+    return {"access_token": token, "token_type": "bearer", "merchant_id": merchant.id, "merchant_name": merchant.name}
+
+
+@app.post("/v1/auth/login")
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
+    if not user or not password_valid(body.password, user.password_hash):
+        raise HTTPException(401, "Email or password is incorrect")
+    token = secrets.token_urlsafe(32)
+    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,
+                        expires_at=utcnow() + timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "24")))))
+    db.commit()
+    return {"access_token": token, "token_type": "bearer", "merchant_id": user.merchant_id}
+
+
+@app.get("/v1/me")
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    merchant = db.get(Merchant, user.merchant_id)
+    return {"email": user.email, "role": user.role, "merchant_id": user.merchant_id, "merchant_name": merchant.name}
+
+
+@app.post("/v1/customers", status_code=201)
+def create_customer(body: CustomerIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = Customer(merchant_id=user.merchant_id, email=body.email.strip().lower(), name=body.name.strip())
+    db.add(row)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(409, "A customer with this email already exists")
+    return {"id": row.id, "email": row.email, "name": row.name}
+
+
+@app.get("/v1/customers")
+def list_customers(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Customer).where(Customer.merchant_id == user.merchant_id).order_by(Customer.created_at.desc())).all()
+    return [{"id": x.id, "email": x.email, "name": x.name, "created_at": x.created_at} for x in rows]
+
+
+@app.post("/v1/payment_intents", status_code=201, response_model=PaymentOut)
+def create_payment(body: PaymentIn, idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    currency = body.currency.upper()
+    if currency != "PHP":
+        raise HTTPException(422, "Sandbox currently supports PHP only; cross-currency reporting is not implemented")
+    request_hash = hashlib.sha256(body.json().encode()).hexdigest()
+    existing = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == user.merchant_id,
+                                                          IdempotencyRecord.key == idempotency_key))
+    if existing:
+        if not hmac.compare_digest(existing.request_hash, request_hash):
+            raise HTTPException(409, "Idempotency key was already used with a different request")
+        return db.get(PaymentIntent, existing.resource_id)
+    if body.customer_id and not db.scalar(select(Customer).where(Customer.id == body.customer_id, Customer.merchant_id == user.merchant_id)):
+        raise HTTPException(404, "Customer not found")
+    row = PaymentIntent(merchant_id=user.merchant_id, customer_id=body.customer_id, amount=body.amount,
+                        currency=currency, description=body.description, livemode=False)
+    db.add(row)
+    db.flush()
+    db.add(IdempotencyRecord(merchant_id=user.merchant_id, key=idempotency_key, request_hash=request_hash, resource_id=row.id))
+    event(db, user.merchant_id, "payment_intent.created", {"payment_intent_id": row.id, "amount": row.amount, "currency": row.currency})
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        prior = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == user.merchant_id,
+                                                            IdempotencyRecord.key == idempotency_key))
+        if prior and hmac.compare_digest(prior.request_hash, request_hash):
+            return db.get(PaymentIntent, prior.resource_id)
+        raise HTTPException(409, "Idempotency key is already in use")
+    return row
+
+
+@app.get("/v1/payment_intents", response_model=list[PaymentOut])
+def list_payments(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return db.scalars(select(PaymentIntent).where(PaymentIntent.merchant_id == user.merchant_id).order_by(PaymentIntent.created_at.desc()).limit(100)).all()
+
+
+def simulate_outcome(token: str) -> str:
+    if token == "tok_success":
+        return "succeeded"
+    if token == "tok_declined":
+        return "failed"
+    if token == "tok_timeout":
+        return "processing"
+    if token == "tok_requires_action":
+        return "requires_action"
+    raise HTTPException(422, "Use a documented sandbox token; raw payment credentials are not accepted")
+
+
+@app.post("/v1/payment_intents/{payment_id}/confirm", response_model=PaymentOut)
+def confirm_payment(payment_id: str, body: ConfirmIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.scalar(select(PaymentIntent).where(PaymentIntent.id == payment_id, PaymentIntent.merchant_id == user.merchant_id).with_for_update())
+    if not row:
+        raise HTTPException(404, "Payment intent not found")
+    if row.status == "succeeded":
+        return row
+    if row.status not in {"requires_payment_method", "requires_action"}:
+        raise HTTPException(409, f"Cannot confirm a payment in {row.status} state")
+    row.status = simulate_outcome(body.payment_token)
+    if row.status == "succeeded":
+        post_ledger(db, user.merchant_id, row.id, "charge", "provider_clearing", "merchant_payable", row.amount, row.currency)
+        event(db, user.merchant_id, "payment_intent.succeeded", {"payment_intent_id": row.id, "amount": row.amount, "currency": row.currency})
+    elif row.status == "failed":
+        event(db, user.merchant_id, "payment_intent.payment_failed", {"payment_intent_id": row.id})
+    else:
+        event(db, user.merchant_id, f"payment_intent.{row.status}", {"payment_intent_id": row.id})
+    db.commit()
+    return row
+
+
+@app.post("/v1/payment_links", status_code=201)
+def create_payment_link(body: PaymentLinkIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = PaymentLink(merchant_id=user.merchant_id, amount=body.amount, currency="PHP", description=body.description)
+    db.add(row)
+    db.commit()
+    return {"id": row.id, "url": f"/checkout/{row.id}", "amount": row.amount, "currency": row.currency,
+            "description": row.description, "status": "active", "livemode": False}
+
+
+@app.get("/v1/payment_links")
+def list_payment_links(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(PaymentLink).where(PaymentLink.merchant_id == user.merchant_id).order_by(PaymentLink.created_at.desc())).all()
+    return [{"id": x.id, "url": f"/checkout/{x.id}", "amount": x.amount, "currency": x.currency,
+             "description": x.description, "status": "paid" if x.payment_intent_id else ("active" if x.active else "inactive"),
+             "payment_intent_id": x.payment_intent_id} for x in rows]
+
+
+@app.get("/checkout/{link_id}", response_class=HTMLResponse)
+def checkout_page(link_id: str, db: Session = Depends(get_db)):
+    row = db.get(PaymentLink, link_id)
+    if not row or not row.active:
+        raise HTTPException(404, "Payment link is unavailable")
+    if row.payment_intent_id:
+        return HTMLResponse("<h1>Payment link completed</h1><p>This sandbox payment link has already been used.</p>")
+    amount = f"₱{row.amount / 100:,.2f}"
+    safe_description = row.description.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#x27;")
+    return HTMLResponse(f'''<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Veltra Checkout</title>
+    <style>body{{font:16px system-ui;background:#f3f6f7;color:#17232b;max-width:540px;margin:8vh auto;padding:20px}}main{{background:white;padding:28px;border:1px solid #dfe8e8;border-radius:16px}}button{{background:#157d70;color:white;border:0;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}}.badge{{color:#15563e;background:#d9f3e7;border-radius:99px;padding:6px 10px;font-size:12px}}</style>
+    <main><span class="badge">SIMULATED · NO REAL MONEY MOVES</span><h1>Complete your payment</h1><p>{safe_description}</p><h2>{amount}</h2><p>This sandbox checkout uses test tokens only. Never enter card details.</p><button onclick="pay('tok_success')">Simulate successful payment</button> <button onclick="pay('tok_declined')">Simulate decline</button><p id="result"></p></main>
+    <script>async function pay(token){{let r=await fetch('/v1/checkout/{row.id}/pay',{{method:'POST',headers:{{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()}},body:JSON.stringify({{payment_token:token}})}});let x=await r.json();document.querySelector('#result').textContent=r.ok?'Payment '+x.status+' · '+x.id:(x.detail||'Payment unavailable')}}</script></html>''')
+
+
+@app.post("/v1/checkout/{link_id}/pay", response_model=PaymentOut)
+def pay_payment_link(link_id: str, body: CheckoutIn,
+                     idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
+                     db: Session = Depends(get_db)):
+    link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.active.is_(True)).with_for_update())
+    if not link:
+        raise HTTPException(404, "Payment link is unavailable")
+    if link.payment_intent_id:
+        return db.get(PaymentIntent, link.payment_intent_id)
+    request_hash = hashlib.sha256(json.dumps({"link_id": link_id, "payment_token": body.payment_token}, sort_keys=True).encode()).hexdigest()
+    existing = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == link.merchant_id,
+                                                          IdempotencyRecord.key == idempotency_key))
+    if existing:
+        if not hmac.compare_digest(existing.request_hash, request_hash):
+            raise HTTPException(409, "Idempotency key was already used with a different request")
+        return db.get(PaymentIntent, existing.resource_id)
+    payment = PaymentIntent(merchant_id=link.merchant_id, amount=link.amount, currency=link.currency,
+                           description=link.description, livemode=False)
+    db.add(payment)
+    db.flush()
+    db.add(IdempotencyRecord(merchant_id=link.merchant_id, key=idempotency_key,
+                             request_hash=request_hash, resource_id=payment.id))
+    payment.status = simulate_outcome(body.payment_token)
+    if payment.status == "succeeded":
+        post_ledger(db, link.merchant_id, payment.id, "charge", "provider_clearing", "merchant_payable", payment.amount, payment.currency)
+        link.payment_intent_id = payment.id
+        event(db, link.merchant_id, "payment_intent.succeeded", {"payment_intent_id": payment.id, "amount": payment.amount, "currency": payment.currency})
+    elif payment.status == "failed":
+        event(db, link.merchant_id, "payment_intent.payment_failed", {"payment_intent_id": payment.id})
+    else:
+        event(db, link.merchant_id, f"payment_intent.{payment.status}", {"payment_intent_id": payment.id})
+    db.commit()
+    return payment
+
+
+@app.post("/v1/payment_intents/{payment_id}/refunds", status_code=201)
+def refund_payment(payment_id: str, body: RefundIn,
+                   idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    request_hash = hashlib.sha256(json.dumps({"payment_id": payment_id, "amount": body.amount}, sort_keys=True).encode()).hexdigest()
+    existing_key = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == user.merchant_id,
+                                                              IdempotencyRecord.key == idempotency_key))
+    if existing_key:
+        if not hmac.compare_digest(existing_key.request_hash, request_hash):
+            raise HTTPException(409, "Idempotency key was already used with a different request")
+        prior = db.get(Refund, existing_key.resource_id)
+        if prior:
+            return {"id": prior.id, "payment_intent_id": prior.payment_intent_id, "amount": prior.amount,
+                    "status": prior.status, "livemode": False}
+    row = db.scalar(select(PaymentIntent).where(PaymentIntent.id == payment_id, PaymentIntent.merchant_id == user.merchant_id).with_for_update())
+    if not row:
+        raise HTTPException(404, "Payment intent not found")
+    if row.status != "succeeded":
+        raise HTTPException(409, "Only captured sandbox payments can be refunded")
+    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.payment_intent_id == row.id)) or 0
+    if body.amount > row.amount - refunded:
+        raise HTTPException(422, "Refund exceeds the remaining refundable amount")
+    refund = Refund(merchant_id=user.merchant_id, payment_intent_id=row.id, amount=body.amount)
+    db.add(refund)
+    db.flush()
+    db.add(IdempotencyRecord(merchant_id=user.merchant_id, key=idempotency_key,
+                             request_hash=request_hash, resource_id=refund.id))
+    post_ledger(db, user.merchant_id, refund.id, "refund", "merchant_payable", "provider_clearing", body.amount, row.currency)
+    event(db, user.merchant_id, "refund.succeeded", {"refund_id": refund.id, "payment_intent_id": row.id, "amount": body.amount})
+    db.commit()
+    return {"id": refund.id, "payment_intent_id": row.id, "amount": refund.amount, "status": refund.status, "livemode": False}
+
+
+@app.get("/v1/ledger/entries")
+def list_ledger_entries(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(LedgerEntry).where(LedgerEntry.merchant_id == user.merchant_id)
+                      .order_by(LedgerEntry.created_at, LedgerEntry.id)).all()
+    return [{"id": x.id, "transaction_id": x.transaction_id, "account": x.account,
+             "side": x.side, "amount": x.amount, "currency": x.currency, "created_at": x.created_at} for x in rows]
+
+
+@app.get("/v1/dashboard/summary")
+def dashboard_summary(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    payments = db.scalars(select(PaymentIntent).where(PaymentIntent.merchant_id == user.merchant_id)).all()
+    succeeded = [p for p in payments if p.status == "succeeded"]
+    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.merchant_id == user.merchant_id)) or 0
+    return {"payment_count": len(payments), "succeeded_count": len(succeeded),
+            "gross_volume": sum(p.amount for p in succeeded), "refunded_amount": int(refunded),
+            "currency": "PHP", "mode": "SIMULATED — no real money moves"}
+
+
+@app.post("/v1/webhook_endpoints", status_code=201)
+def create_webhook_endpoint(body: EndpointIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from urllib.parse import urlparse
+    parsed = urlparse(body.url)
+    host = parsed.hostname or ""
+    if parsed.scheme != "http" or host not in {"127.0.0.1", "localhost"}:
+        raise HTTPException(422, "Sandbox webhook delivery is restricted to localhost test receivers")
+    row = WebhookEndpoint(merchant_id=user.merchant_id, url=body.url, secret="whsec_" + secrets.token_urlsafe(24))
+    db.add(row)
+    db.commit()
+    return {"id": row.id, "url": row.url, "secret": row.secret, "enabled": row.enabled}
+
+
+@app.post("/v1/outbox/{event_id}/deliver")
+def deliver_event(event_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    import urllib.error
+    import urllib.request
+    outbox = db.scalar(select(OutboxEvent).where(OutboxEvent.id == event_id, OutboxEvent.merchant_id == user.merchant_id))
+    if not outbox:
+        raise HTTPException(404, "Event not found")
+    endpoints = db.scalars(select(WebhookEndpoint).where(WebhookEndpoint.merchant_id == user.merchant_id, WebhookEndpoint.enabled.is_(True))).all()
+    results = []
+    for endpoint in endpoints:
+        from urllib.parse import urlparse
+        parsed = urlparse(endpoint.url)
+        if parsed.hostname not in {"localhost", "127.0.0.1"}:
+            results.append({"endpoint_id": endpoint.id, "status": "rejected", "response_code": None})
+            continue
+        timestamp = str(int(utcnow().timestamp()))
+        signature = hmac.new(endpoint.secret.encode(), f"{timestamp}.{outbox.payload}".encode(), hashlib.sha256).hexdigest()
+        req = urllib.request.Request(endpoint.url, data=outbox.payload.encode(), method="POST",
+                headers={"Content-Type": "application/json", "Veltra-Signature": f"t={timestamp},v1={signature}"})
+        code, status = None, "failed"
+        try:
+            with urllib.request.urlopen(req, timeout=float(os.getenv("WEBHOOK_TIMEOUT_SECONDS", "5"))) as response:
+                code = response.status
+                status = "delivered" if 200 <= code < 300 else "failed"
+        except urllib.error.HTTPError as exc:
+            code = exc.code
+        except Exception:
+            pass
+        db.add(WebhookDelivery(event_id=outbox.id, endpoint_id=endpoint.id, attempt=1, status=status, response_code=code))
+        results.append({"endpoint_id": endpoint.id, "status": status, "response_code": code})
+    if endpoints and all(x["status"] == "delivered" for x in results):
+        outbox.delivered_at = utcnow()
+    db.commit()
+    return {"event_id": event_id, "deliveries": results}
+
+
+@app.get("/v1/events")
+def list_events(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(OutboxEvent).where(OutboxEvent.merchant_id == user.merchant_id).order_by(OutboxEvent.created_at.desc()).limit(100)).all()
+    return [{"id": r.id, "type": r.event_type, "payload": json.loads(r.payload), "created_at": r.created_at, "delivered": r.delivered_at is not None} for r in rows]
+
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return HTMLResponse(DASHBOARD_HTML)
+
+
+DASHBOARD_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra — Sandbox</title><style>
+:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#17232b;background:#f3f6f7}*{box-sizing:border-box}body{margin:0}.bar{background:#102e35;color:white;padding:18px 5vw;display:flex;justify-content:space-between;align-items:center}.brand{font-weight:750;letter-spacing:.08em}.badge{font-size:12px;background:#d9f3e7;color:#15563e;padding:6px 10px;border-radius:99px}.wrap{max-width:1120px;margin:32px auto;padding:0 20px}.muted{color:#62747a}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.card,section{background:white;border:1px solid #e2e9ea;border-radius:14px;padding:20px}.metric{font-size:26px;font-weight:700;margin-top:8px}main{display:grid;grid-template-columns:1fr 1.4fr;gap:16px}input,button{font:inherit;width:100%;padding:11px;border:1px solid #ccd8da;border-radius:8px;margin:6px 0}button{background:#157d70;color:white;border:0;cursor:pointer;font-weight:650}button.secondary{background:#e7f1ef;color:#14594f}li{padding:10px 0;border-bottom:1px solid #edf1f1}.hidden{display:none}.warn{margin-top:18px;padding:12px;background:#fff4dd;border-radius:8px;color:#6b4c0b}small{display:block}.row{display:flex;gap:8px}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}main{grid-template-columns:1fr}}
+</style></head><body><header class="bar"><div class="brand">VELTRA</div><span class="badge">SANDBOX · NO REAL MONEY</span></header><div class="wrap"><div id="auth" class="card"><h2>Merchant console</h2><p class="muted">Create a sandbox workspace or sign in.</p><div class="row"><input id="merchant" placeholder="Business name (registration)"><input id="email" type="email" placeholder="Email"></div><input id="password" type="password" placeholder="Password (12+ characters)"><div class="row"><button onclick="register()">Create account</button><button class="secondary" onclick="login()">Sign in</button></div><p id="authmsg" class="muted"></p></div><div id="app" class="hidden"><h1 id="welcome">Overview</h1><p class="muted">Your financial records are calculated from this sandbox database.</p><div class="grid"><div class="card"><span class="muted">Payments</span><div id="count" class="metric">—</div></div><div class="card"><span class="muted">Succeeded</span><div id="succeeded" class="metric">—</div></div><div class="card"><span class="muted">Gross volume</span><div id="volume" class="metric">—</div></div><div class="card"><span class="muted">Refunded</span><div id="refunded" class="metric">—</div></div></div><main><section><h2>Create sandbox payment</h2><label>Amount in centavos<input id="amount" type="number" min="1" value="125000"></label><label>Description<input id="description" value="Demo order"></label><button onclick="createPayment()">Create payment</button><div id="created"></div><p class="muted"><small>Use tok_success, tok_declined, tok_timeout, or tok_requires_action to simulate outcomes.</small></p></section><section><h2>Recent payments</h2><ul id="payments"></ul></section></main><div class="warn">SIMULATED: no real money moves. Do not enter real card or identity information.</div><button class="secondary" style="width:auto;margin-top:14px" onclick="logout()">Sign out</button></div></div><script>
+let token=localStorage.getItem('veltra_token');const headers=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});async function api(path,opt={}){let r=await fetch(path,{...opt,headers:{...headers(),...(opt.headers||{})}});let x=await r.json();if(!r.ok)throw Error(x.detail||'Request failed');return x}function showAuth(m=''){document.querySelector('#auth').classList.remove('hidden');document.querySelector('#app').classList.add('hidden');document.querySelector('#authmsg').textContent=m}async function register(){try{let x=await api('/v1/auth/register',{method:'POST',body:JSON.stringify({merchant_name:document.querySelector('#merchant').value,email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);load()}catch(e){showAuth(e.message)}}async function login(){try{let x=await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);load()}catch(e){showAuth(e.message)}}function logout(){localStorage.removeItem('veltra_token');token=null;showAuth()}async function load(){try{let [me,s,p]=await Promise.all([api('/v1/me'),api('/v1/dashboard/summary'),api('/v1/payment_intents')]);document.querySelector('#auth').classList.add('hidden');document.querySelector('#app').classList.remove('hidden');document.querySelector('#welcome').textContent=me.merchant_name+' overview';document.querySelector('#count').textContent=s.payment_count;document.querySelector('#succeeded').textContent=s.succeeded_count;document.querySelector('#volume').textContent=(s.gross_volume/100).toLocaleString('en-PH',{style:'currency',currency:'PHP'});document.querySelector('#refunded').textContent=(s.refunded_amount/100).toLocaleString('en-PH',{style:'currency',currency:'PHP'});let list=document.querySelector('#payments');list.replaceChildren();if(!p.length){let li=document.createElement('li');li.className='muted';li.textContent='No payments yet';list.append(li)}p.forEach(x=>{let li=document.createElement('li'),b=document.createElement('b'),small=document.createElement('small');b.textContent=x.status;li.append(b,document.createTextNode(' ? '+(x.amount/100).toLocaleString('en-PH',{style:'currency',currency:x.currency})));small.className='muted';small.textContent=x.description+' ? '+new Date(x.created_at).toLocaleString();li.append(small);list.append(li)})}catch(e){logout()}}async function createPayment(){try{let x=await api('/v1/payment_intents',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({amount:Number(document.querySelector('#amount').value),currency:'PHP',description:document.querySelector('#description').value})});let t=prompt('Sandbox token: tok_success / tok_declined / tok_timeout / tok_requires_action','tok_success');if(t){let y=await api('/v1/payment_intents/'+x.id+'/confirm',{method:'POST',body:JSON.stringify({payment_token:t})});document.querySelector('#created').textContent='Payment '+y.status+' · '+y.id;await load()}}catch(e){document.querySelector('#created').textContent=e.message}}if(token)load();
+</script></body></html>'''

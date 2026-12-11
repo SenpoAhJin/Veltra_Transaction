@@ -717,6 +717,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _sandbox_seed(project)
         if command[1] == "reset" and project:
             return _db_reset(project, command[1:])
+    if head == "worker" and project:
+        if len(command) > 1 and command[1] in {"run", "once"}:
+            worker_args = ["--once"] if command[1] == "once" else []
+            return subprocess.run([_python(project), "-m", "backend.webhook_worker", *worker_args], cwd=project).returncode
     implemented = {"config", "db", "sandbox", "git"}
     if head in implemented or head in {"seed", "backup", "restore", "reset", "scenarios", "payment", "integration", "e2e", "security", "financial", "follow", "webhooks", "worker"}:
         print(f"`veltra {' '.join(command)}` is not implemented in this sandbox slice.", file=sys.stderr)

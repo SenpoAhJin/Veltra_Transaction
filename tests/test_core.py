@@ -72,6 +72,22 @@ def test_webhook_restricts_non_local_destinations(client, auth):
     r=client.post("/v1/webhook_endpoints",headers=auth,json={"url":"https://example.com/hook"})
     assert r.status_code == 422
 
+@pytest.mark.security
+def test_webhook_replay_and_delivery_history_are_merchant_scoped(client, auth):
+    payment=client.post("/v1/payment_intents",headers={**auth,"Idempotency-Key":"webhook-replay-pay"},json={"amount":1200}).json()
+    endpoint=client.post("/v1/webhook_endpoints",headers=auth,json={"url":"http://127.0.0.1:43129/hook"})
+    assert endpoint.status_code == 201 and endpoint.json()["secret"].startswith("whsec_")
+    assert "secret" not in client.get("/v1/webhook_endpoints",headers=auth).json()[0]
+    event=next(item for item in client.get("/v1/events",headers=auth).json() if item["payload"].get("data",{}).get("payment_intent_id") == payment["id"])
+    replay=client.post(f"/v1/outbox/{event['id']}/replay",headers=auth,json={"endpoint_id":endpoint.json()["id"]})
+    assert replay.status_code == 202 and replay.json()["status"] == "pending"
+    history=client.get(f"/v1/webhook_endpoints/{endpoint.json()['id']}/deliveries",headers=auth)
+    assert history.status_code == 200 and history.json()[0]["event_id"] == event["id"]
+    other=client.post("/v1/auth/register",json={"merchant_name":"Other","email":"webhook-other@example.test","password":"another-password-123"}).json()
+    other_headers={"Authorization":"Bearer "+other["access_token"]}
+    assert client.post(f"/v1/outbox/{event['id']}/replay",headers=other_headers,json={"endpoint_id":endpoint.json()["id"]}).status_code == 404
+    assert client.get(f"/v1/webhook_endpoints/{endpoint.json()['id']}/deliveries",headers=other_headers).status_code == 404
+
 @pytest.mark.financial
 def test_simulation_switch_is_off_and_unknown_outcome_stays_processing(client):
     assert client.get("/health").json() == {"status":"ok","mode":"simulated","live_processing":False}

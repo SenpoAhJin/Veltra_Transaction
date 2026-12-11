@@ -24,9 +24,9 @@ From PowerShell, install the current workspace for the current user:
 
 Open a new PowerShell or Command Prompt window, then run `veltra --help`. The command is available from any directory, discovers this workspace from user configuration, and is case-insensitive on Windows. The installer changes only the current user's PATH and `%LOCALAPPDATA%\Veltra\config.json`; it does not require administrator rights or change the PowerShell execution policy. It uses text launchers because application control blocked the generated Python executable in the current environment.
 
-Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra modules`, and `veltra progress`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
+Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra worker once`, `veltra worker run`, `veltra modules`, and `veltra progress`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
 
-Database reset/restore, seed tooling, billing and most future product commands remain unavailable; the CLI reports these explicitly with a nonzero exit code. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
+SQLite database backup/restore/reset and synthetic seeding are available with safeguards. Billing and most future product commands remain unavailable. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
 
 ## Included slice
 
@@ -35,9 +35,9 @@ Database reset/restore, seed tooling, billing and most future product commands r
 - Reusable merchant-created, single-use hosted sandbox payment links.
 - Deterministic payment simulator, idempotent creation/confirmation, and captured/declined outcomes.
 - Balanced ledger posting on simulated capture (append-only at the API layer; database enforcement remains unfinished).
-- Durable outbox records and signed webhook delivery attempts (delivery is manual in this slice).
+- Transactional outbox with a separate durable webhook worker, HMAC-signed requests, retry scheduling, delivery history, dead-letter state and authorized replay. Delivery is at-least-once; receivers should deduplicate on the stable `Veltra-Event-Id`.
 - Partial refunds with refundable-balance checks and balancing ledger entries.
 - Database-derived dashboard totals and a simple responsive merchant console.
 - Read-only, merchant-scoped financial assistant with query provenance (no LLM or generated SQL).
 
-See `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for verified scope and gaps.
+Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for verified scope and gaps.

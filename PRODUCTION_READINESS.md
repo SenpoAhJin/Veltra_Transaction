@@ -16,3 +16,8 @@ All gates below remain open. The sandbox prototype must not be treated as author
 | Release authority | Named accountable owners, approval record, pilot limits and explicit stop conditions | OPEN |
 
 Sources: Commercial blueprint pp. 3–10 and preserved Philippine, identity/privacy, business and reliability reports. The source research itself says it is not independently verified; these entries are decision questions, not legal advice.
+
+
+## Webhook worker status
+
+The sandbox has a separate at-least-once worker with HMAC signing, loopback-only destinations, retry scheduling, attempt history, dead-lettering and authenticated replay. This is prototype behavior, not a production delivery service: endpoint secrets are not encrypted at rest, TLS delivery is not supported, horizontal worker contention has not been tested on PostgreSQL, and receiver deduplication remains the integrator's responsibility.

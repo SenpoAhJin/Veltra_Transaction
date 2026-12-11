@@ -8,7 +8,9 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
-    tables = [table for table in Base.metadata.sorted_tables if table.name != "payment_links"]
+    # The model metadata grows over time; keep this revision's historical table set stable.
+    tables = [table for table in Base.metadata.sorted_tables
+              if table.name not in {"payment_links", "webhook_delivery_jobs"}]
     Base.metadata.create_all(bind=op.get_bind(), tables=tables)
 
 def downgrade():

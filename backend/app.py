@@ -164,6 +164,20 @@ class WebhookDelivery(Base):
     attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+class WebhookDeliveryJob(Base):
+    __tablename__ = "webhook_delivery_jobs"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    event_id: Mapped[str] = mapped_column(ForeignKey("outbox_events.id", ondelete="CASCADE"), nullable=False)
+    endpoint_id: Mapped[str] = mapped_column(ForeignKey("webhook_endpoints.id", ondelete="CASCADE"), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False, index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("event_id", "endpoint_id", name="uq_webhook_job_event_endpoint"),)
+
+
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./veltra.db")
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
@@ -223,6 +237,10 @@ class RefundIn(BaseModel):
 
 class EndpointIn(BaseModel):
     url: str = Field(min_length=8, max_length=2048)
+
+
+class WebhookReplayIn(BaseModel):
+    endpoint_id: str = Field(min_length=1, max_length=36)
 
 
 class PaymentLinkIn(BaseModel):
@@ -595,10 +613,8 @@ def assistant_ask(body: AssistantQuestion, user: User = Depends(current_user), d
 
 @app.post("/v1/webhook_endpoints", status_code=201)
 def create_webhook_endpoint(body: EndpointIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    from urllib.parse import urlparse
-    parsed = urlparse(body.url)
-    host = parsed.hostname or ""
-    if parsed.scheme != "http" or host not in {"127.0.0.1", "localhost"}:
+    from backend.webhook_worker import _validated_local_url
+    if not _validated_local_url(body.url):
         raise HTTPException(422, "Sandbox webhook delivery is restricted to localhost test receivers")
     row = WebhookEndpoint(merchant_id=user.merchant_id, url=body.url, secret="whsec_" + secrets.token_urlsafe(24))
     db.add(row)
@@ -606,40 +622,97 @@ def create_webhook_endpoint(body: EndpointIn, user: User = Depends(current_user)
     return {"id": row.id, "url": row.url, "secret": row.secret, "enabled": row.enabled}
 
 
+@app.get("/v1/webhook_endpoints")
+def list_webhook_endpoints(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(WebhookEndpoint).where(
+        WebhookEndpoint.merchant_id == user.merchant_id,
+    ).order_by(WebhookEndpoint.id)).all()
+    return [{"id": row.id, "url": row.url, "enabled": row.enabled} for row in rows]
+
+
 @app.post("/v1/outbox/{event_id}/deliver")
 def deliver_event(event_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    import urllib.error
-    import urllib.request
     outbox = db.scalar(select(OutboxEvent).where(OutboxEvent.id == event_id, OutboxEvent.merchant_id == user.merchant_id))
     if not outbox:
         raise HTTPException(404, "Event not found")
-    endpoints = db.scalars(select(WebhookEndpoint).where(WebhookEndpoint.merchant_id == user.merchant_id, WebhookEndpoint.enabled.is_(True))).all()
-    results = []
-    for endpoint in endpoints:
-        from urllib.parse import urlparse
-        parsed = urlparse(endpoint.url)
-        if parsed.hostname not in {"localhost", "127.0.0.1"}:
-            results.append({"endpoint_id": endpoint.id, "status": "rejected", "response_code": None})
-            continue
-        timestamp = str(int(utcnow().timestamp()))
-        signature = hmac.new(endpoint.secret.encode(), f"{timestamp}.{outbox.payload}".encode(), hashlib.sha256).hexdigest()
-        req = urllib.request.Request(endpoint.url, data=outbox.payload.encode(), method="POST",
-                headers={"Content-Type": "application/json", "Veltra-Signature": f"t={timestamp},v1={signature}"})
-        code, status = None, "failed"
-        try:
-            with urllib.request.urlopen(req, timeout=float(os.getenv("WEBHOOK_TIMEOUT_SECONDS", "5"))) as response:
-                code = response.status
-                status = "delivered" if 200 <= code < 300 else "failed"
-        except urllib.error.HTTPError as exc:
-            code = exc.code
-        except Exception:
-            pass
-        db.add(WebhookDelivery(event_id=outbox.id, endpoint_id=endpoint.id, attempt=1, status=status, response_code=code))
-        results.append({"endpoint_id": endpoint.id, "status": status, "response_code": code})
-    if endpoints and all(x["status"] == "delivered" for x in results):
-        outbox.delivered_at = utcnow()
+    from backend.webhook_worker import enqueue_pending
+    queued = enqueue_pending(db)
+    jobs = db.scalars(select(WebhookDeliveryJob).where(WebhookDeliveryJob.event_id == event_id)).all()
+    return {"event_id": event_id, "queued": queued, "deliveries": [
+        {"endpoint_id": job.endpoint_id, "status": job.status, "attempt_count": job.attempt_count,
+         "next_attempt_at": job.next_attempt_at}
+        for job in jobs
+    ]}
+
+
+@app.get("/v1/webhook_endpoints/{endpoint_id}/deliveries")
+def list_webhook_deliveries(endpoint_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    endpoint = db.scalar(select(WebhookEndpoint).where(
+        WebhookEndpoint.id == endpoint_id,
+        WebhookEndpoint.merchant_id == user.merchant_id,
+    ))
+    if not endpoint:
+        raise HTTPException(404, "Webhook endpoint not found")
+    jobs = db.execute(select(WebhookDeliveryJob, OutboxEvent).join(
+        OutboxEvent, OutboxEvent.id == WebhookDeliveryJob.event_id,
+    ).where(
+        WebhookDeliveryJob.endpoint_id == endpoint.id,
+        OutboxEvent.merchant_id == user.merchant_id,
+    ).order_by(WebhookDeliveryJob.created_at.desc()).limit(100)).all()
+    result = []
+    for job, event_row in jobs:
+        attempts = db.scalars(select(WebhookDelivery).where(
+            WebhookDelivery.event_id == event_row.id,
+            WebhookDelivery.endpoint_id == endpoint.id,
+        ).order_by(WebhookDelivery.attempted_at)).all()
+        result.append({
+            "event_id": event_row.id,
+            "event_type": event_row.event_type,
+            "status": job.status,
+            "attempt_count": job.attempt_count,
+            "next_attempt_at": job.next_attempt_at,
+            "last_error": job.last_error,
+            "attempts": [{"attempt": item.attempt, "status": item.status,
+                          "response_code": item.response_code, "attempted_at": item.attempted_at}
+                         for item in attempts],
+        })
+    return result
+
+
+@app.post("/v1/outbox/{event_id}/replay", status_code=202)
+def replay_event(event_id: str, body: WebhookReplayIn,
+                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    outbox = db.scalar(select(OutboxEvent).where(
+        OutboxEvent.id == event_id,
+        OutboxEvent.merchant_id == user.merchant_id,
+    ))
+    if not outbox:
+        raise HTTPException(404, "Event not found")
+    endpoint = db.scalar(select(WebhookEndpoint).where(
+        WebhookEndpoint.id == body.endpoint_id,
+        WebhookEndpoint.merchant_id == user.merchant_id,
+        WebhookEndpoint.enabled.is_(True),
+    ))
+    if not endpoint:
+        raise HTTPException(404, "Enabled webhook endpoint not found")
+    job = db.scalar(select(WebhookDeliveryJob).where(
+        WebhookDeliveryJob.event_id == event_id,
+        WebhookDeliveryJob.endpoint_id == endpoint.id,
+    ))
+    if job is None:
+        job = WebhookDeliveryJob(event_id=event_id, endpoint_id=endpoint.id,
+                                 status="pending", next_attempt_at=utcnow())
+        db.add(job)
+    else:
+        job.status = "pending"
+        job.attempt_count = 0
+        job.next_attempt_at = utcnow()
+        job.lease_until = None
+        job.last_error = None
+    outbox.delivered_at = None
     db.commit()
-    return {"event_id": event_id, "deliveries": results}
+    return {"event_id": event_id, "endpoint_id": endpoint.id,
+            "status": "pending", "replay": True}
 
 
 @app.get("/v1/events")

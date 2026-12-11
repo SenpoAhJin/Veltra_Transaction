@@ -17,7 +17,8 @@ erDiagram
   MERCHANT ||--o{ REFUND : issues
   PAYMENT_INTENT ||--o{ REFUND : refunds
   MERCHANT ||--o{ OUTBOX_EVENT : emits
-  OUTBOX_EVENT ||--o{ WEBHOOK_DELIVERY : attempts
+  OUTBOX_EVENT ||--o{ WEBHOOK_DELIVERY_JOB : schedules
+  WEBHOOK_DELIVERY_JOB ||--o{ WEBHOOK_DELIVERY : attempts
   MERCHANT ||--o{ WEBHOOK_ENDPOINT : configures
   WEBHOOK_ENDPOINT ||--o{ WEBHOOK_DELIVERY : receives
 ```
@@ -48,6 +49,7 @@ erDiagram
 | refunds | merchant_id, payment_intent_id, amount, status | Confidential financial data |
 | outbox_events | merchant_id, event_type, payload, delivery timestamp | Confidential event data |
 | webhook_endpoints | merchant_id, URL, secret, enabled | Restricted integration secret |
-| webhook_deliveries | event_id, endpoint_id, attempt, status, response code | Internal operational data |
+| webhook_delivery_jobs | event_id, endpoint_id, status, attempts, next retry, lease, last error | Internal operational data |
+| webhook_deliveries | event_id, endpoint_id, attempt, status, response code, attempted_at | Internal operational data |
 
 Retention and deletion policy is not implemented; see the launch gate register.

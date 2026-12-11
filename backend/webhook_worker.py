@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from sqlalchemy import and_, or_, select, update, func
+from sqlalchemy import and_, create_engine, event as sqlalchemy_event, or_, select, update, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -25,6 +25,19 @@ from backend.app import (OutboxEvent, SessionLocal, WebhookDelivery,
 MAX_ATTEMPTS = 5
 MAX_BACKOFF_SECONDS = 300
 LEASE_SECONDS = 60
+WORKER_DATABASE_URL = os.getenv("WORKER_DATABASE_URL")
+if WORKER_DATABASE_URL:
+    worker_connect_args = {"check_same_thread": False} if WORKER_DATABASE_URL.startswith("sqlite") else {}
+    worker_engine = create_engine(WORKER_DATABASE_URL, connect_args=worker_connect_args, pool_pre_ping=True)
+    if WORKER_DATABASE_URL.startswith(("postgresql:", "postgresql+")):
+        @sqlalchemy_event.listens_for(worker_engine, "connect")
+        def _assume_worker_role(dbapi_connection, _record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("SET ROLE veltra_worker")
+            cursor.close()
+    WorkerSessionLocal = sessionmaker(bind=worker_engine, expire_on_commit=False)
+else:
+    WorkerSessionLocal = SessionLocal
 
 
 def signature(secret: str, timestamp: int, event_id: str, body: bytes) -> str:
@@ -172,7 +185,7 @@ def _claim_one(factory: sessionmaker, now: datetime) -> str | None:
         return candidate.id
 
 
-def process_once(factory: sessionmaker = SessionLocal, *, now: datetime | None = None,
+def process_once(factory: sessionmaker = WorkerSessionLocal, *, now: datetime | None = None,
                  timeout: float | None = None) -> dict[str, int]:
     current = now or utcnow()
     with factory() as session:
@@ -220,7 +233,7 @@ def process_once(factory: sessionmaker = SessionLocal, *, now: datetime | None =
         }
 
 
-def run_forever(factory: sessionmaker = SessionLocal, *, poll_seconds: float = 1.0) -> None:
+def run_forever(factory: sessionmaker = WorkerSessionLocal, *, poll_seconds: float = 1.0) -> None:
     while True:
         result = process_once(factory)
         if not result["attempted"]:
@@ -234,6 +247,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.poll_seconds < 0.1:
         parser.error("--poll-seconds must be at least 0.1")
+    if os.getenv("DATABASE_URL", "").startswith(("postgresql:", "postgresql+")) and not WORKER_DATABASE_URL:
+        parser.error("PostgreSQL requires WORKER_DATABASE_URL with the separately provisioned worker role.")
     if args.once:
         print(json.dumps(process_once(), sort_keys=True))
     else:

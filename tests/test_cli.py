@@ -93,7 +93,7 @@ def test_confirmed_database_reset_backs_up_then_recreates_migrations(tmp_path, m
     assert list((project / "backups").glob("veltra-before-reset-*.sqlite3"))
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM merchants").fetchone() == (0,)
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0003_webhook_delivery_jobs",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004_postgresql_tenant_rls",)
 
 
 def test_destructive_database_helpers_reject_postgres_and_external_paths(tmp_path, monkeypatch):
@@ -135,3 +135,15 @@ def test_dashboard_open_requires_healthy_veltra_and_uses_local_url(monkeypatch, 
     assert main(["open"]) == 0
     assert opened == ["http://127.0.0.1:8000"]
     assert "Opened" in capsys.readouterr().out
+
+
+def test_webhook_worker_cli_supports_once_and_foreground_modes(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr("veltra.cli._project", lambda _explicit=None: tmp_path)
+    monkeypatch.setattr("veltra.cli._python", lambda _project: "python-test")
+    monkeypatch.setattr("veltra.cli.subprocess.run", lambda args, **kwargs: calls.append((args, kwargs)) or subprocess.CompletedProcess(args, 0))
+
+    assert main(["worker", "once"]) == 0
+    assert main(["worker", "run"]) == 0
+    assert calls[0][0][-3:] == ["-m", "backend.webhook_worker", "--once"]
+    assert calls[1][0][-2:] == ["-m", "backend.webhook_worker"]

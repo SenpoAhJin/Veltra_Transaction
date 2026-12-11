@@ -7,7 +7,7 @@ All gates below remain open. The sandbox prototype must not be treated as author
 | Legal entity, brand and operating model | Registration/trademark review and written Philippine counsel assessment of exact money flow | OPEN |
 | Regulatory obligations | Qualified review of BSP/payment-system perimeter, AML/CFT, consumer, privacy, tax and cross-border obligations | OPEN |
 | Payment partners | Executed agreements and approved method/capability matrix; clear settlement, disputes, loss and support owners | OPEN |
-| Security architecture | PostgreSQL RLS/least-privileged roles, MFA, rate limits, secrets management, audit coverage and independent penetration test | OPEN |
+| Security architecture | Prototype PostgreSQL RLS/restricted roles are implemented and locally tested; MFA, rate limits, managed secrets, audit coverage and independent penetration test remain required | OPEN |
 | Financial correctness | PostgreSQL concurrency, idempotency, unknown-outcome, reversals, ledger invariant, settlement and reconciliation tests | OPEN |
 | Privacy and PCI scope | Data inventory, controller/processor roles, retention/deletion, DPIA decision and qualified PCI scope assessment | OPEN |
 | Reliability | Backups and restore drills, recovery objectives, load results, monitoring, incident response and rollback evidence | OPEN |

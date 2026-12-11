@@ -10,7 +10,7 @@ Veltra is an original financial infrastructure prototype. This repository is a s
 4. Start the API: `python -m uvicorn backend.app:app --reload`.
 5. Open `http://127.0.0.1:8000/` for the local merchant console and `/docs` for OpenAPI.
 
-The local default is SQLite so the prototype can run without PostgreSQL or Docker. For PostgreSQL, start `docker compose up -d db`, set `DATABASE_URL=postgresql+psycopg://veltra_app:local_only_change_me@localhost:5432/veltra`, then run the migration. The migration chain and a sandbox API flow were verified on a disposable local PostgreSQL 18 cluster; this is not production database hardening. `requirements.lock.txt` captures the verified dependency set.
+The local default is SQLite so the prototype can run without PostgreSQL or Docker. For PostgreSQL, configure an administrative migration URL and apply migrations through revision 0004. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/postgres_roles.sql` as the database owner, provision separate LOGIN identities, grant `veltra_runtime` to the API login and `veltra_worker` to the worker login, then use the API login in `DATABASE_URL` and the worker login in `WORKER_DATABASE_URL`. RLS and tenant context were tested on PostgreSQL 18; this does not constitute production security approval. `requirements.lock.txt` captures the verified dependency set.
 
 Do not use synthetic records or SQLite for deployment. Live mode is intentionally unavailable.
 
@@ -40,4 +40,4 @@ SQLite database backup/restore/reset and synthetic seeding are available with sa
 - Database-derived dashboard totals and a simple responsive merchant console.
 - Read-only, merchant-scoped financial assistant with query provenance (no LLM or generated SQL).
 
-Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for verified scope and gaps.
+Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `CLI_GUIDE.md`, `TEST_RESULTS.md`, `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for operating guidance and verified scope.

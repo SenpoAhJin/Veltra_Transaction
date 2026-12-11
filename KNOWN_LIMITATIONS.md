@@ -1,8 +1,8 @@
 # Known limitations
 
 - Prototype only; no processor, live funds, acquiring, settlement or payout.
-- PostgreSQL 18 migrations through revision 0003 and the webhook worker idle path were verified on a disposable local cluster. The standard suite uses in-memory SQLite; restricted-role RLS tests and PostgreSQL backup/recovery are still unverified.
-- PostgreSQL row-level security, DB role separation, MFA, rate limiting, CSRF policy, webhook secret rotation and complete audit logging are not implemented.
+- PostgreSQL 18 migrations through revision 0004, restricted application-role API flows, tenant read/write isolation, checkout and pooled-context reset were verified on a disposable local cluster. The standard suite uses in-memory SQLite; PostgreSQL backup/recovery and concurrent worker/financial tests remain unverified.
+- PostgreSQL RLS is implemented and tested for the current schema; deployment-specific login provisioning and review remain required. MFA, rate limiting, CSRF policy, webhook secret rotation and complete audit logging are not implemented.
 - Authentication uses bearer sessions; there is no revocation UI, refresh token or email verification.
 - Ledger entries are balanced by application code and checked in tests, but append-only enforcement and currency/database constraints need stronger database controls.
 - Concurrent idempotency requests and concurrent refunds need serialization/locking and integration tests.

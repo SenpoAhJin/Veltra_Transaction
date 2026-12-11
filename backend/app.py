@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String,
-                        Text, UniqueConstraint, create_engine, func, select)
+                        Text, UniqueConstraint, create_engine, func, select, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.exc import IntegrityError
 
@@ -192,6 +192,17 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def set_db_context(db: Session, **values: str | bool | None) -> None:
+    """Set transaction-local PostgreSQL RLS context; SQLite remains a test/local fallback."""
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    for key, value in values.items():
+        db.execute(text("SELECT set_config(:setting, :value, true)"), {
+            "setting": f"app.{key}",
+            "value": "" if value is None else ("on" if value is True else "off" if value is False else str(value)),
+        })
+
+
 def password_hash(password: str, salt: bytes | None = None) -> str:
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
@@ -275,7 +286,9 @@ def current_user(authorization: str | None = Header(default=None), db: Session =
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Bearer session required")
     token = authorization.split(" ", 1)[1]
-    row = db.get(SessionToken, hashlib.sha256(token.encode()).hexdigest())
+    session_hash = hashlib.sha256(token.encode()).hexdigest()
+    set_db_context(db, session_hash=session_hash)
+    row = db.get(SessionToken, session_hash)
     expiry = row.expires_at if row else None
     if expiry is not None and expiry.tzinfo is None:
         expiry = expiry.replace(tzinfo=timezone.utc)
@@ -284,6 +297,7 @@ def current_user(authorization: str | None = Header(default=None), db: Session =
     user = db.get(User, row.user_id)
     if not user:
         raise HTTPException(401, "Session is invalid")
+    set_db_context(db, merchant_id=user.merchant_id, auth_lookup=False)
     return user
 
 
@@ -315,17 +329,22 @@ def health():
 @app.post("/v1/auth/register", status_code=201)
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
+    set_db_context(db, auth_lookup=True)
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists")
-    merchant = Merchant(name=body.merchant_name.strip())
+    set_db_context(db, auth_lookup=False)
+    merchant = Merchant(id=str(uuid4()), name=body.merchant_name.strip())
+    set_db_context(db, merchant_id=merchant.id)
     db.add(merchant)
     db.flush()
     user = User(merchant_id=merchant.id, email=email, password_hash=password_hash(body.password))
     db.add(user)
     db.flush()
     token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    set_db_context(db, session_hash=token_hash)
     ttl = int(os.getenv("SESSION_TTL_HOURS", "24"))
-    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,
+    db.add(SessionToken(token_hash=token_hash, user_id=user.id,
                         expires_at=utcnow() + timedelta(hours=ttl)))
     db.commit()
     return {"access_token": token, "token_type": "bearer", "merchant_id": merchant.id, "merchant_name": merchant.name}
@@ -333,11 +352,15 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 
 @app.post("/v1/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
+    set_db_context(db, auth_lookup=True)
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     if not user or not password_valid(body.password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect")
+    set_db_context(db, auth_lookup=False, merchant_id=user.merchant_id)
     token = secrets.token_urlsafe(32)
-    db.add(SessionToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    set_db_context(db, session_hash=token_hash)
+    db.add(SessionToken(token_hash=token_hash, user_id=user.id,
                         expires_at=utcnow() + timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "24")))))
     db.commit()
     return {"access_token": token, "token_type": "bearer", "merchant_id": user.merchant_id}
@@ -487,9 +510,11 @@ def list_payment_links(user: User = Depends(current_user), db: Session = Depends
 
 @app.get("/checkout/{link_id}", response_class=HTMLResponse)
 def checkout_page(link_id: str, db: Session = Depends(get_db)):
+    set_db_context(db, public_checkout=True)
     row = db.get(PaymentLink, link_id)
     if not row or not row.active:
         raise HTTPException(404, "Payment link is unavailable")
+    set_db_context(db, public_checkout=False, merchant_id=row.merchant_id)
     if row.payment_intent_id:
         return HTMLResponse("<h1>Payment link completed</h1><p>This sandbox payment link has already been used.</p>")
     amount = f"₱{row.amount / 100:,.2f}"
@@ -504,7 +529,16 @@ def checkout_page(link_id: str, db: Session = Depends(get_db)):
 def pay_payment_link(link_id: str, body: CheckoutIn,
                      idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                      db: Session = Depends(get_db)):
-    link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.active.is_(True)).with_for_update())
+    set_db_context(db, public_checkout=True)
+    link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.active.is_(True)))
+    if not link:
+        raise HTTPException(404, "Payment link is unavailable")
+    set_db_context(db, public_checkout=False, merchant_id=link.merchant_id)
+    link = db.scalar(select(PaymentLink).where(
+        PaymentLink.id == link_id,
+        PaymentLink.merchant_id == link.merchant_id,
+        PaymentLink.active.is_(True),
+    ).with_for_update())
     if not link:
         raise HTTPException(404, "Payment link is unavailable")
     if link.payment_intent_id:

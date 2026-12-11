@@ -7,9 +7,9 @@
 - Payment recovery now includes `POST /v1/payment_intents/{id}/resolve` for an uncertain sandbox outcome. It accepts only processing intents, scopes access to the merchant, and posts a balanced charge only once. Step-up authentication can finish before any ledger posting. These routes model sandbox behavior; they do not reconcile a real processor.
 - The Windows `veltra` CLI supports project discovery/configuration, status/doctor, managed API start/stop/restart, dashboard opening, log viewing/following, migration and marked test commands, module/progress reporting, safe Git status/log/fetch, and guarded SQLite backup/restore/reset plus synthetic seed operations.
 - SQLite maintenance commands reject PostgreSQL, external database paths and production mode. Reset/restore require exact confirmation and create validated backups. The seed uses a synthetic merchant/customer and a stable idempotency key; a local run twice returned the same succeeded payment. The password is neither displayed nor saved.
-- Current measured inventory: 16 / 38 original capabilities (42.1%) and 24 / 48 including CLI items (50.0%). Only TESTED rows count in `REQUIREMENTS_TRACEABILITY.md`; the 70% target remains unmet.
-- Verification: 25 tests passed on in-memory SQLite. The suite covers API flows, auth isolation, ledger outcomes, step-up and timeout resolution, real local webhook failure/retry/recovery and CLI log following, guarded database operations and migration reset in disposable SQLite projects. PostgreSQL 18 migrations and API smoke flows were verified separately; RLS is still unimplemented. The webhook migration through `0003_webhook_delivery_jobs` and an idle worker run were also verified against PostgreSQL 18.
-- The ignored `.pgtest/` PostgreSQL cluster and its synthetic test data are retained locally. No live processor, raw card handling, real identity data, regulatory approval or production readiness is present.
+- Current measured inventory: 17 / 38 original capabilities (44.7%) and 25 / 48 including CLI items (52.1%). Only TESTED rows count in `REQUIREMENTS_TRACEABILITY.md`; the 70% target remains unmet.
+- Verification: 26 tests passed on in-memory SQLite, plus 2 PostgreSQL-specific security tests passed against PostgreSQL 18 using a restricted login role. The suite covers API flows, auth isolation, ledger outcomes, step-up and timeout resolution, real local webhook failure/retry/recovery and CLI log following, guarded database operations and migration reset in disposable SQLite projects. PostgreSQL 18 migrations and API smoke flows were verified separately; Migration `0004_postgresql_tenant_rls` and webhook worker idle path were verified against PostgreSQL 18. RLS pooled-context reset, tenant reads/writes and restricted role attributes passed the opt-in database tests.
+- The ignored `.pgtest/` PostgreSQL cluster is running locally on port 55432 for continued verification; its synthetic test database remains local and untracked. No live processor, raw card handling, real identity data, regulatory approval or production readiness is present.
 
 ## CLI installation and GitHub
 
@@ -18,7 +18,7 @@
 
 ## Remaining work
 
-1. Add PostgreSQL row-level security and restricted-role tenant tests.
+1. Add PostgreSQL financial concurrency tests and database backup/restore drills.
 2. Build billing/subscriptions, disputes and settlement reconciliation.
 3. Add versioned risk rules and review workflows, then graph storage and evidence-backed exploration.
 4. Expand the broader prototype inventory and close the remaining gaps before claiming the 70% target.

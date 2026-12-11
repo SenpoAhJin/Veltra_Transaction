@@ -14,3 +14,9 @@
 - Added a forward-only migration for durable webhook delivery jobs and retry scheduling.
 - Added a separate worker with signed loopback delivery, backoff, leases, attempt history, dead-letter handling and authenticated event replay.
 - Added API history and replay endpoints and local HTTP receiver tests for failure, recovery, signature validation, tenant isolation and worker restart recovery.
+
+## 0.3.0 - PostgreSQL tenant enforcement
+
+- Added migration 0004 with forced RLS policies for merchant-owned tables, nested webhook records, sessions, login lookup and hosted public checkout.
+- Added transaction-local session and merchant context, including registration, login and anonymous hosted checkout paths.
+- Added separate NOLOGIN runtime and worker role groups and PostgreSQL-specific tests against restricted login roles.

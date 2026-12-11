@@ -26,7 +26,7 @@ Open a new PowerShell or Command Prompt window, then run `veltra --help`. The co
 
 Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra worker once`, `veltra worker run`, `veltra modules`, and `veltra progress`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
 
-SQLite database backup/restore/reset and synthetic seeding are available with safeguards. The `/billing` sandbox console supports catalog products/prices, invoice creation/payment, subscriptions and advancing the simulated billing clock. Disputes, settlement and later product modules remain future work. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
+SQLite database backup/restore/reset and synthetic seeding are available with safeguards. The `/billing` sandbox console supports catalog products/prices, invoice creation/payment, subscriptions and advancing the simulated billing clock. Dispute evidence workflows and synthetic settlement reconciliation are included; they do not connect to processors or ingest a real provider file. Graph exploration, deterministic risk rules/reviews, and scenario-only financial forecasts are also available through the API. Identity, Connect, Automate, admin and later product modules remain future work. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
 
 ## Included slice
 
@@ -37,6 +37,8 @@ SQLite database backup/restore/reset and synthetic seeding are available with sa
 - Balanced ledger posting on simulated capture (append-only at the API layer; database enforcement remains unfinished).
 - Transactional outbox with a separate durable webhook worker, HMAC-signed requests, retry scheduling, delivery history, dead-letter state and authorized replay. Delivery is at-least-once; receivers should deduplicate on the stable `Veltra-Event-Id`.
 - Sandbox products, PHP prices, invoice snapshots, line items, retryable simulated payment attempts, monthly/yearly subscriptions and merchant-scoped sandbox clock renewals.
+- Dispute evidence workflows and JSON settlement batch reconciliation against captured sandbox payments and refunds.
+- Versioned deterministic amount/velocity risk rules, a human review queue, evidence-backed customer/payment graph links, and deterministic financial forecast snapshots with explicit uncertainty.
 - Partial refunds with refundable-balance checks and balancing ledger entries.
 - Database-derived dashboard totals and a simple responsive merchant console.
 - Read-only, merchant-scoped financial assistant with query provenance (no LLM or generated SQL).

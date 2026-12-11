@@ -231,6 +231,148 @@ class SandboxClock(Base):
     current_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class Dispute(Base):
+    __tablename__ = "disputes"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    payment_intent_id: Mapped[str] = mapped_column(ForeignKey("payment_intents.id"), index=True, nullable=False)
+    processor_reference: Mapped[str] = mapped_column(String(128), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="needs_response", nullable=False)
+    response_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "processor_reference", name="uq_dispute_merchant_reference"),
+                      CheckConstraint("amount > 0", name="ck_dispute_amount_positive"),
+                      CheckConstraint("status IN ('needs_response','won','lost')", name="ck_dispute_status"))
+
+
+class DisputeEvidence(Base):
+    __tablename__ = "dispute_evidence"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    dispute_id: Mapped[str] = mapped_column(ForeignKey("disputes.id", ondelete="CASCADE"), index=True, nullable=False)
+    evidence_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class SettlementBatch(Base):
+    __tablename__ = "settlement_batches"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    source_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    matched_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    missing_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    duplicate_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    mismatch_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "source_id", name="uq_settlement_batch_source"),)
+
+
+class SettlementRow(Base):
+    __tablename__ = "settlement_rows"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("settlement_batches.id", ondelete="CASCADE"), index=True, nullable=False)
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    external_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    payment_intent_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    expected_amount: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason: Mapped[str] = mapped_column(String(160), nullable=False)
+    __table_args__ = (UniqueConstraint("batch_id", "row_number", name="uq_settlement_batch_row_number"),
+                      CheckConstraint("amount > 0", name="ck_settlement_amount_positive"),
+                      CheckConstraint("status IN ('matched','missing','duplicate','mismatch')", name="ck_settlement_row_status"))
+
+
+class RiskRule(Base):
+    __tablename__ = "risk_rules"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    rule_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    rule_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    threshold: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    window_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    points: Mapped[int] = mapped_column(Integer, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "rule_key", "version", name="uq_risk_rule_version"),
+                      CheckConstraint("rule_type IN ('amount_threshold','payment_velocity')", name="ck_risk_rule_type"),
+                      CheckConstraint("threshold > 0 AND points BETWEEN 1 AND 100", name="ck_risk_rule_bounds"))
+
+
+class RiskAssessment(Base):
+    __tablename__ = "risk_assessments"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    payment_intent_id: Mapped[str] = mapped_column(ForeignKey("payment_intents.id"), index=True, nullable=False)
+    ruleset_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    reasons_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "payment_intent_id", "ruleset_hash", name="uq_risk_assessment_ruleset"),
+                      CheckConstraint("decision IN ('allow','review','block')", name="ck_risk_assessment_decision"))
+
+
+class RiskReview(Base):
+    __tablename__ = "risk_reviews"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    assessment_id: Mapped[str] = mapped_column(ForeignKey("risk_assessments.id"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    decision_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (UniqueConstraint("merchant_id", "assessment_id", name="uq_risk_review_assessment"),
+                      CheckConstraint("status IN ('pending','approved','rejected')", name="ck_risk_review_status"))
+
+
+class GraphRelationship(Base):
+    __tablename__ = "graph_relationships"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    source_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    relation: Mapped[str] = mapped_column(String(48), nullable=False)
+    target_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(String(128), nullable=False)
+    evidence_summary: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "source_type", "source_id", "relation", "target_type", "target_id", name="uq_graph_relationship_identity"),)
+
+
+class FinancialInsight(Base):
+    __tablename__ = "financial_insights"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    horizon_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    observed_payment_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    observed_net_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    forecast_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    lower_bound: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    upper_bound: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    uncertainty: Mapped[str] = mapped_column(String(240), nullable=False)
+    evidence_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("horizon_days IN (7,30,90)", name="ck_insight_horizon"),
+                      CheckConstraint("observed_payment_count >= 0 AND observed_net_amount >= 0", name="ck_insight_observed_nonnegative"))
+
+
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -389,6 +531,61 @@ class SubscriptionCancelIn(BaseModel):
 
 class ClockAdvanceIn(BaseModel):
     days: int = Field(gt=0, le=3650)
+
+
+class DisputeIn(BaseModel):
+    payment_intent_id: str = Field(min_length=1, max_length=36)
+    processor_reference: str = Field(min_length=1, max_length=128)
+    amount: int = Field(gt=0, le=100_000_000_00)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class DisputeEvidenceIn(BaseModel):
+    evidence_type: str = Field(min_length=1, max_length=48)
+    description: str = Field(min_length=3, max_length=1000)
+
+
+class DisputeDecisionIn(BaseModel):
+    outcome: str = Field(min_length=1, max_length=16)
+
+
+class SettlementRowIn(BaseModel):
+    external_id: str = Field(min_length=1, max_length=128)
+    payment_intent_id: str = Field(min_length=1, max_length=36)
+    amount: int = Field(gt=0, le=100_000_000_00)
+    currency: str = Field(default="PHP", min_length=3, max_length=3)
+
+
+class SettlementImportIn(BaseModel):
+    source_id: str = Field(min_length=1, max_length=128)
+    rows: list[SettlementRowIn] = Field(min_items=1, max_items=1000)
+
+
+class RiskRuleIn(BaseModel):
+    rule_key: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=160)
+    rule_type: str = Field(min_length=1, max_length=32)
+    threshold: int = Field(gt=0, le=100_000_000_00)
+    window_minutes: int = Field(default=0, ge=0, le=1440)
+    points: int = Field(ge=1, le=100)
+    enabled: bool = True
+
+
+class RiskAssessmentIn(BaseModel):
+    payment_intent_id: str = Field(min_length=1, max_length=36)
+
+
+class RiskReviewDecisionIn(BaseModel):
+    outcome: str = Field(min_length=1, max_length=16)
+    note: str = Field(min_length=3, max_length=1000)
+
+
+class GraphBuildIn(BaseModel):
+    customer_id: str | None = Field(default=None, min_length=1, max_length=36)
+
+
+class InsightIn(BaseModel):
+    horizon_days: int = Field(default=30)
 
 
 class PaymentLinkIn(BaseModel):
@@ -920,3 +1117,12 @@ let token=localStorage.getItem('veltra_token');const headers=()=>({'Authorizatio
 
 from backend.billing_api import router as billing_router
 app.include_router(billing_router)
+
+from backend.disputes_api import router as disputes_router
+app.include_router(disputes_router)
+
+from backend.risk_api import router as risk_router
+app.include_router(risk_router)
+
+from backend.graph_insights_api import router as graph_insights_router
+app.include_router(graph_insights_router)

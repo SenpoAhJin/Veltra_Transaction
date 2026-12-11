@@ -5,6 +5,10 @@
 - Added sandbox product and price catalog, invoice snapshots and payment retries, monthly/yearly subscriptions, cancellation, merchant billing clocks and a billing console.
 - Added migration 0005 and forced PostgreSQL tenant policies for billing records; verified clean PostgreSQL 18 migration and restricted-role tenant tests.
 - Limited webhook worker table grants to delivery queue tables and added billing lifecycle and balance tests.
+- Added merchant-scoped dispute evidence workflows and synthetic settlement reconciliation for matched, missing, duplicate and mismatched payment rows.
+- Added versioned deterministic risk rules and reviews, evidence-backed graph relationships and persisted forecast snapshots with uncertainty ranges.
+
+- Added migrations 0006 through 0008 for disputes, settlement imports, risk, graph links and insights, with forced tenant policies and immutable history triggers.
 
 ## 0.1.0 — Initial sandbox slice
 

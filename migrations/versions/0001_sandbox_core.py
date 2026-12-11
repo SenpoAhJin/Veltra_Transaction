@@ -12,6 +12,9 @@ def upgrade():
     later_tables = {
         "payment_links", "webhook_delivery_jobs", "products", "prices", "subscriptions",
         "invoices", "invoice_line_items", "billing_idempotency", "sandbox_clocks",
+        "disputes", "dispute_evidence", "settlement_batches", "settlement_rows",
+        "risk_rules", "risk_assessments", "risk_reviews",
+        "graph_relationships", "financial_insights",
     }
     tables = [table for table in Base.metadata.sorted_tables if table.name not in later_tables]
     Base.metadata.create_all(bind=op.get_bind(), tables=tables)

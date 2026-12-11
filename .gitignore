@@ -9,6 +9,7 @@ veltra.db
 .pgtest/
 .pgdata/
 postgres-data/
+backups/
 .env
 .env.*
 !.env.example

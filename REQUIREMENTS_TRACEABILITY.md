@@ -9,7 +9,7 @@ This is the fixed, broad prototype inventory used for the current completion mea
 | VLT-003 | Blueprint pp. 6, 169 | Tenant scoped reads and mutations prevent cross-merchant payment access | Security | Cross-tenant tests | TESTED |
 | VLT-004 | Blueprint pp. 2, 25–29 | Merchant can create a customer under its account | Customers | Customer create test | TESTED |
 | VLT-005 | Supplement pp. 5–8; blueprint pp. 4, 160 | Merchant creates a PHP payment intent using integer minor units | Payments | API flow test | TESTED |
-| VLT-006 | Blueprint pp. 4, 35, 115, 170 | Simulator supports success, decline, timeout, and step-up state | Payments | Outcome tests (step-up missing) | PARTIAL |
+| VLT-006 | Blueprint pp. 4, 35, 115, 170 | Simulator supports success, decline, timeout, and step-up state | Payments | Success, decline, timeout/uncertain resolution and step-up completion tests | TESTED |
 | VLT-007 | Blueprint pp. 4, 111, 160 | Payment creation idempotency replays matching requests and rejects changed requests | Payments | Replay/conflict test | TESTED |
 | VLT-008 | Blueprint pp. 4, 159 | Captures/refunds post equal debits and credits in minor units | Ledger | Persisted balance tests | TESTED |
 | VLT-009 | Supplement pp. 6, 36 | Refunds enforce cumulative limits and are idempotent | Refunds | Partial refund/replay/limit test | TESTED |
@@ -34,18 +34,18 @@ This is the fixed, broad prototype inventory used for the current completion mea
 | VLT-028 | Blueprint pp. 12–18, 167–170 | Connected account allocations remain simulated and balanced | Connect | Not implemented | DEFERRED |
 | VLT-029 | Blueprint pp. 12–18, 78, 167–168 | Event automation has policy bounds, approvals, audit and kill switch | Automate | Not implemented | DEFERRED |
 | VLT-030 | Blueprint pp. 6, 49, 62, 137 | Admin tools record actor, reason, entity and state changes | Administration | Not implemented | DEFERRED |
-| VLT-031 | Blueprint pp. 6, 169 | PostgreSQL RLS independently enforces tenant boundaries | Security | No PostgreSQL runtime/policies | DEFERRED |
+| VLT-031 | Blueprint pp. 6, 169 | PostgreSQL RLS independently enforces tenant boundaries | Security | PostgreSQL 18 schema and API smoke tests were completed; RLS policies and restricted-role tests are not implemented | DEFERRED |
 | VLT-032 | Blueprint pp. 6, 168–169 | MFA, rate limits, key rotation, security logging and access reviews | Security | Basic bearer sessions only | PARTIAL |
 | VLT-033 | Blueprint pp. 3, 6, 42, 151–154 | Data inventory, retention, deletion and privacy roles are documented | Privacy | Limitations noted; complete inventory absent | PARTIAL |
-| VLT-034 | Blueprint pp. 5, 9, 54, 112, 172 | Synthetic seed, reset and persistence recovery are repeatable | Reliability | Local persistence works; seed/recovery script absent | PARTIAL |
+| VLT-034 | Blueprint pp. 5, 9, 54, 112, 172 | Synthetic seed, reset and persistence recovery are repeatable | Reliability | CLI seed repeated against the local sandbox; reset/migration and validated backup/restore tested in disposable SQLite projects | TESTED |
 | VLT-035 | Blueprint pp. 9, 20–29, 41, 143 | Merchant UI connects to real API with responsive checkout/dashboard | Web | Console and checkout work; remaining screens absent | PARTIAL |
-| VLT-036 | Blueprint pp. 4, 9, 20, 65 | Critical financial invariants, tenant security and lifecycle tests run | QA | 8 tests pass; concurrency/PostgreSQL suites absent | PARTIAL |
+| VLT-036 | Blueprint pp. 4, 9, 20, 65 | Critical financial invariants, tenant security and lifecycle tests run | QA | Current suite: 19 tests pass; PostgreSQL smoke testing was separate; no concurrency or dedicated PostgreSQL regression suite | PARTIAL |
 | VLT-037 | Blueprint pp. 6, 8, 49, 137–139 | Incident, recovery, webhook, dispute and security runbooks exist | Operations | Not implemented | DEFERRED |
 | VLT-038 | Blueprint pp. 3, 6, 9–10 | Legal/partner/security launch gates are explicit and live mode unavailable | Governance | No live path; gates documented as unresolved | PARTIAL |
 
 ## Measured completion
 
-Verified completion: 13 / 38 = 34.2%. Only TESTED rows count; partial rows do not. Evidence: 9 tests pass on in-memory SQLite; both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; live local HTTP smoke flows created a payment and hosted payment link, completed simulated capture and refund, read database-derived dashboard values, and obtained a provenance-backed assistant answer. PostgreSQL smoke data used a disposable local trust-authenticated cluster; it was stopped after verification. This 34.2% is the actual measured status for this broad inventory; the requested 70% sandbox target has not been reached.
+Verified completion: 15 / 38 = 39.5%. Only TESTED rows count; partial rows do not. Evidence: the current suite has 19 passing tests on in-memory SQLite; both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; local HTTP smoke flows covered registration, payment capture/refund, checkout, dashboard metrics and the read-only assistant. The CLI synthetic seed was run twice and returned the same succeeded payment; database reset, migration and validated backup/restore were exercised in disposable SQLite projects. PostgreSQL smoke data used a disposable local trust-authenticated cluster; it was stopped after verification. The requested 70% sandbox target has not been reached.
 
 ## Expanded prototype inventory — CLI and repository workflow
 
@@ -58,10 +58,10 @@ These additions are tracked independently and do not change the fixed 38-item ba
 | CLI-003 | Project discovery/configuration works without a hardcoded developer path | User config written under `%LOCALAPPDATA%\Veltra`; project found outside workspace | TESTED |
 | CLI-004 | Status and diagnostics report live observations | API probe, git and dependency checks are performed at runtime | PARTIAL |
 | CLI-005 | API start/stop/restart manage only the Veltra process | Started the actual local API, received `/health` 200 in simulated mode, then stopped the recorded process from `%TEMP%` | TESTED |
-| CLI-006 | Open dashboard and inspect/follow service logs | Implemented; browser interaction and log following not yet verified | PARTIAL |
-| CLI-007 | Run automated tests and Alembic migrations from CLI | `veltra test` passed all 9 tests; `veltra db migrate` and `db status` completed using the workspace Python environment | TESTED |
+| CLI-006 | Open dashboard and inspect/follow service logs | Local dashboard open command verified with URL dispatch; log follow verified against appended service log lines and clean Ctrl+C exit | TESTED |
+| CLI-007 | Run automated tests and Alembic migrations from CLI | Current 19-test suite passes; CLI migration and applied-revision status commands were verified | TESTED |
 | CLI-008 | Report modules, requirements and implementation progress | `modules` and `progress` render current workspace inventory and status docs | TESTED |
-| CLI-009 | Destructive database reset/restore and seed are confirmation-safe | Not implemented; commands refuse instead of simulating success | DEFERRED |
+| CLI-009 | Destructive database reset/restore and seed are confirmation-safe | Exact confirmation required; reset/restore create validated backups and were tested in disposable SQLite projects; real synthetic seed run twice returned the same payment | TESTED |
 | CLI-010 | Git fetch/status/log are available and push is restricted to authorized destination | Push is disabled until write permission is granted | PARTIAL |
 
-The expanded set contains 48 capabilities (38 original + 10 CLI/workflow items). Seven new CLI items are verified; thus the expanded measured completion is 20 / 48 = 41.7%. The original result remains 13 / 38 = 34.2%. The global installer modifies only user-level PATH and configuration. Write access to the authorized public GitHub repository is currently absent, so the existing local history has not been uploaded.
+The expanded set contains 48 capabilities (38 original + 10 CLI/workflow items). Eight CLI items are verified (CLI-001, 002, 003, 005, 006, 007, 008, and 009); VLT-006 and VLT-034 are also verified. The measured completion is 23 / 48 = 47.9%; the original 38-item inventory is 15 / 38 = 39.5%. The global installer modifies only user-level PATH and configuration. Write access to the authorized public GitHub repository is currently absent, so the existing local history has not been uploaded.

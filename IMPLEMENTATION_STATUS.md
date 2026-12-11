@@ -1,29 +1,25 @@
 # Implementation status
 
-## Current milestone: sandbox payment slice
+## Current milestone: sandbox payments and developer CLI
 
-- Repository started empty; no user files were overwritten.
-- Source blueprint has 175 pages. Extracted text from all pages; consolidated commercial chapters and technical requirements are summarized in `SOURCE_TRACEABILITY.md`.
-- Implemented: owner registration/login, merchant-scoped customers/payments, deterministic simulator, idempotency records, simulated capture/refund ledger, single-use hosted sandbox checkout links, transactional outbox, localhost webhook configuration, database-derived metrics, read-only financial assistant and merchant console.
-- Acceptance suite: 9 passed, 0 failed (in-memory SQLite); both Alembic migrations applied from empty SQLite and PostgreSQL 18 databases; local server smoke flows succeeded for registration, capture, partial refund, hosted payment-link checkout, database-derived dashboard metrics and the read-only financial assistant.
-- Verified broad inventory count: 13 / 38 = 34.2%, measured from `REQUIREMENTS_TRACEABILITY.md`. The requested 70% sandbox target remains unmet.
-- A disposable local PostgreSQL cluster validated schema and API behavior, then was stopped. Its ignored test data remains in `.pgtest/` because the environment blocked the recursive cleanup command.
-- No live processor, raw card handling, identity data, regulatory approval, or production readiness.
+- The repository began empty; no pre-existing user files were overwritten. The 175-page source blueprint is text-extracted and traced in `SOURCE_TRACEABILITY.md`, including page 11 and pages 20 through 29.
+- The payment slice includes owner registration/login, merchant-scoped customers and payment intents, deterministic simulated outcomes, request idempotency, capture/refund ledger entries, single-use hosted sandbox checkout, transactional outbox, localhost webhook configuration, database-derived metrics, a read-only financial assistant and merchant console.
+- Payment recovery now includes `POST /v1/payment_intents/{id}/resolve` for an uncertain sandbox outcome. It accepts only processing intents, scopes access to the merchant, and posts a balanced charge only once. Step-up authentication can finish before any ledger posting. These routes model sandbox behavior; they do not reconcile a real processor.
+- The Windows `veltra` CLI supports project discovery/configuration, status/doctor, managed API start/stop/restart, dashboard opening, log viewing/following, migration and marked test commands, module/progress reporting, safe Git status/log/fetch, and guarded SQLite backup/restore/reset plus synthetic seed operations.
+- SQLite maintenance commands reject PostgreSQL, external database paths and production mode. Reset/restore require exact confirmation and create validated backups. The seed uses a synthetic merchant/customer and a stable idempotency key; a local run twice returned the same succeeded payment. The password is neither displayed nor saved.
+- Current measured inventory: 15 / 38 original capabilities (39.5%) and 23 / 48 including CLI items (47.9%). Only TESTED rows count in `REQUIREMENTS_TRACEABILITY.md`; the 70% target remains unmet.
+- Verification: 19 tests passed on in-memory SQLite. The suite covers API flows, auth isolation, ledger outcomes, step-up and timeout resolution, CLI log following, guarded database operations and migration reset in disposable SQLite projects. PostgreSQL 18 migrations and API smoke flows were verified separately; RLS is still unimplemented.
+- A disposable PostgreSQL cluster was stopped after the smoke test. Its ignored `.pgtest/` test data remains in place. No live processor, raw card handling, real identity data, regulatory approval or production readiness is present.
 
-## CLI and GitHub milestone
+## CLI installation and GitHub
 
-- Added a Python console entry point (`veltra`) and a current-user Windows installer with project discovery/configuration, status/doctor, managed API start/stop/restart, dashboard opening, logs, migration/test commands, module/progress reporting and safe Git status/log/fetch commands.
-- Installed the command for the current Windows user. Windows PowerShell and Command Prompt resolve command capitalization case-insensitively; text launchers are used because this environment's application-control policy blocked the generated PE launcher. Verified version and status commands from `%TEMP%`, and started, health-checked and stopped the managed API there. A new terminal receives the command through the user's PATH setting.
-- Unsupported destructive and unfinished actions return a nonzero status. `git push` is guarded pending write authorization.
-- Configured `origin` to the explicitly authorized repository and renamed the local branch to `main`. The repository is public and empty, but Git transport returned HTTP 403 and connected GitHub metadata reports `push: false` for the authenticated account `Ajhin-CodeTalker`. No commit was uploaded; existing local commits are preserved.
-- No change to the original capability denominator: 13 / 38 = 34.2%. The new CLI inventory and status are tracked separately in `REQUIREMENTS_TRACEABILITY.md`.
-- CLI test categories currently invoke the complete available test suite because no separate marker-based suites exist. `db status` queries Alembic's applied revision rather than inferring state from migration filenames.
+- The current-user Windows installer places text launchers under the user Python Scripts directory and adds that location to user PATH. The command was installed and invoked outside the repository. A managed local API was health-checked and stopped through the CLI.
+- `origin` is configured to the explicitly authorized public repository and the local branch is `main`. GitHub returned HTTP 403 for push, and connected account metadata reports no push permission for `Ajhin-CodeTalker`. No commit was uploaded. Local commits remain available for later push if access changes.
 
-## Next work, in priority order
+## Remaining work
 
-1. Run the suite, fix defects, and verify persisted ledger balance.
-2. Test webhook delivery and implement durable retries/replay behavior.
-3. Add tenant controls and PostgreSQL RLS when PostgreSQL is available.
-4. Add billing/subscriptions, disputes and reconciliation.
-5. Add risk rules and review queue, then graph relationships and a read-only assistant.
-6. Expand the capability inventory before measuring the broader 70% target.
+1. Implement durable webhook delivery retries, replay and delivery history.
+2. Add PostgreSQL row-level security and restricted-role tenant tests.
+3. Build billing/subscriptions, disputes and settlement reconciliation.
+4. Add versioned risk rules and review workflows, then graph storage and evidence-backed exploration.
+5. Expand the broader prototype inventory and close the remaining gaps before claiming the 70% target.

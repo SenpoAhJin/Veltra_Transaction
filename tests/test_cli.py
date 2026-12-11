@@ -1,0 +1,137 @@
+import pytest
+import sqlite3
+import os
+import subprocess
+import sys
+import shutil
+from contextlib import closing
+
+from veltra.cli import _db_reset, _db_restore, _follow_logs, _normalize, _project, _sqlite_backup, _sqlite_database, main
+
+
+pytestmark = pytest.mark.unit
+
+
+def test_command_normalization_preserves_case_sensitive_paths():
+    path = r"C:\Users\Demo\STATUS"
+    assert _normalize(["VeLtRa", "CoNfIg", "SeT-PrOjEcT", path]) == ["veltra", "config", "set-project", path]
+    assert _normalize(["--project", path, "Status"]) == ["--project", path, "status"]
+
+
+def test_logs_follow_option_and_command_words_are_case_insensitive():
+    assert _normalize(["VELTRA", "LOGS", "--FOLLOW"]) == ["veltra", "logs", "follow"]
+    assert _normalize(["VeLtRa", "TeSt", "FiNaNcIaL"]) == ["veltra", "test", "financial"]
+    assert _normalize(["db", "reset", "--confirm", "RESET"]) == ["db", "reset", "--confirm", "RESET"]
+
+
+def test_project_discovery_uses_explicit_workspace(tmp_path, monkeypatch):
+    (tmp_path / "backend").mkdir()
+    (tmp_path / "backend" / "app.py").write_text("# synthetic fixture", encoding="utf-8")
+    unrelated = tmp_path / "elsewhere"
+    unrelated.mkdir()
+    monkeypatch.chdir(unrelated)
+    assert _project(str(tmp_path)) == tmp_path.resolve()
+
+
+def _write_synthetic_db(path, merchant_name):
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE alembic_version (version_num TEXT)")
+        db.execute("INSERT INTO alembic_version VALUES ('0002_payment_links')")
+        db.execute("CREATE TABLE merchants (id TEXT, name TEXT)")
+        db.execute("INSERT INTO merchants VALUES ('synthetic-1', ?)", (merchant_name,))
+        db.execute("CREATE TABLE payment_intents (id TEXT)")
+        db.commit()
+
+
+def test_sqlite_backup_and_confirmed_restore_validate_the_snapshot(tmp_path, monkeypatch):
+    source = tmp_path / "source.sqlite3"
+    target = tmp_path / "veltra.db"
+    backup = tmp_path / "backups" / "known-good.sqlite3"
+    _write_synthetic_db(source, "before")
+    _write_synthetic_db(target, "after")
+    _sqlite_backup(source, backup)
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./veltra.db")
+    monkeypatch.setattr("veltra.cli._port_open", lambda: False)
+
+    result = _db_restore(tmp_path, backup.name, ["restore", backup.name, "--confirm", "RESTORE"])
+
+    assert result == 0
+    with closing(sqlite3.connect(target)) as db:
+        assert db.execute("SELECT name FROM merchants WHERE id='synthetic-1'").fetchone() == ("before",)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_database_reset_refuses_without_exact_confirmation(tmp_path, monkeypatch):
+    database = tmp_path / "veltra.db"
+    _write_synthetic_db(database, "keep")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./veltra.db")
+
+    assert _db_reset(tmp_path, ["reset"]) == 2
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT name FROM merchants").fetchone() == ("keep",)
+
+
+def test_confirmed_database_reset_backs_up_then_recreates_migrations(tmp_path, monkeypatch):
+    project = tmp_path
+    shutil.copy2("alembic.ini", project / "alembic.ini")
+    shutil.copytree("migrations", project / "migrations", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree("backend", project / "backend", ignore=shutil.ignore_patterns("__pycache__"))
+    env = {**os.environ, "DATABASE_URL": "sqlite:///./veltra.db", "VELTRA_ENV": "sandbox"}
+    migrated = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=project, env=env, capture_output=True, text=True)
+    assert migrated.returncode == 0, migrated.stderr
+    database = project / "veltra.db"
+    with closing(sqlite3.connect(database)) as db:
+        db.execute("INSERT INTO merchants (id,name,created_at) VALUES ('seed-merchant','Synthetic',CURRENT_TIMESTAMP)")
+        db.commit()
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./veltra.db")
+    monkeypatch.setenv("VELTRA_ENV", "sandbox")
+    monkeypatch.setattr("veltra.cli._port_open", lambda: False)
+
+    result = _db_reset(project, ["reset", "--confirm", "RESET"])
+
+    assert result == 0
+    assert list((project / "backups").glob("veltra-before-reset-*.sqlite3"))
+    with closing(sqlite3.connect(database)) as db:
+        assert db.execute("SELECT COUNT(*) FROM merchants").fetchone() == (0,)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0002_payment_links",)
+
+
+def test_destructive_database_helpers_reject_postgres_and_external_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://sandbox@localhost/veltra")
+    with pytest.raises(ValueError, match="local SQLite"):
+        _sqlite_database(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///../outside.db")
+    with pytest.raises(ValueError, match="inside the configured Veltra workspace"):
+        _sqlite_database(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./veltra.db")
+    monkeypatch.setenv("VELTRA_ENV", "production")
+    with pytest.raises(ValueError, match="disabled when VELTRA_ENV is production"):
+        _sqlite_database(tmp_path)
+
+
+def test_logs_follow_streams_new_lines_and_stops_cleanly(tmp_path, monkeypatch, capsys):
+    log = tmp_path / "api.log"
+    log.write_text("already written\n", encoding="utf-8")
+    calls = 0
+
+    def append_then_cancel(_delay):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            with log.open("a", encoding="utf-8") as stream:
+                stream.write("new delivery attempt\n")
+        else:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr("veltra.cli.time.sleep", append_then_cancel)
+    assert _follow_logs(log) == 0
+    assert "new delivery attempt" in capsys.readouterr().out
+
+
+def test_dashboard_open_requires_healthy_veltra_and_uses_local_url(monkeypatch, capsys):
+    opened = []
+    monkeypatch.setattr("veltra.cli._api_health", lambda: (True, "ok"))
+    monkeypatch.setattr("veltra.cli.webbrowser.open", lambda url: opened.append(url) or True)
+    assert main(["open"]) == 0
+    assert opened == ["http://127.0.0.1:8000"]
+    assert "Opened" in capsys.readouterr().out

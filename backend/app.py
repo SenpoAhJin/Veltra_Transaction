@@ -420,6 +420,36 @@ def confirm_payment(payment_id: str, body: ConfirmIn, user: User = Depends(curre
     return row
 
 
+@app.post("/v1/payment_intents/{payment_id}/resolve", response_model=PaymentOut)
+def resolve_processing_payment(payment_id: str, body: ConfirmIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Resolve an uncertain sandbox attempt once a deterministic outcome is known."""
+    row = db.scalar(select(PaymentIntent).where(
+        PaymentIntent.id == payment_id,
+        PaymentIntent.merchant_id == user.merchant_id,
+    ).with_for_update())
+    if not row:
+        raise HTTPException(404, "Payment intent not found")
+    # A repeated or late callback cannot change a terminal outcome or repost the ledger.
+    if row.status in {"succeeded", "failed"}:
+        return row
+    if row.status != "processing":
+        raise HTTPException(409, f"Cannot resolve a payment in {row.status} state")
+    outcome = simulate_outcome(body.payment_token)
+    if outcome not in {"succeeded", "failed"}:
+        raise HTTPException(422, "Resolution requires a final sandbox outcome token")
+    row.status = outcome
+    if outcome == "succeeded":
+        post_ledger(db, user.merchant_id, row.id, "charge", "provider_clearing", "merchant_payable", row.amount, row.currency)
+    event(db, user.merchant_id, f"payment_intent.{outcome}", {
+        "payment_intent_id": row.id,
+        "amount": row.amount,
+        "currency": row.currency,
+        "resolution": "sandbox_unknown_outcome",
+    })
+    db.commit()
+    return row
+
+
 @app.post("/v1/payment_links", status_code=201)
 def create_payment_link(body: PaymentLinkIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = PaymentLink(merchant_id=user.merchant_id, amount=body.amount, currency="PHP", description=body.description)

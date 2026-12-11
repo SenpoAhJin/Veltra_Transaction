@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
+import getpass
 import json
 import os
 import shutil
+import socket
+import sqlite3
 import subprocess
 import sys
 import time
@@ -14,6 +18,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 from typing import Sequence
+from uuid import uuid4
 
 from . import __version__
 
@@ -83,7 +88,11 @@ def _api_health() -> tuple[bool, str]:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(f"{APP_URL}/health", timeout=2) as response:
             body = json.loads(response.read().decode("utf-8"))
-            return response.status == 200, f"HTTP {response.status}: {body}"
+            expected = {"status": "ok", "mode": "simulated", "live_processing": False}
+            healthy = response.status == 200 and body == expected
+            if response.status == 200 and not healthy:
+                return False, f"HTTP 200 from an unexpected service; expected Veltra sandbox health payload, got {body}"
+            return healthy, f"HTTP {response.status}: {body}"
     except (OSError, ValueError, urllib.error.URLError) as exc:
         return False, str(exc)
 
@@ -91,6 +100,252 @@ def _api_health() -> tuple[bool, str]:
 def _python(project: Path) -> str:
     candidates = [project / ".venv312/Scripts/python.exe", project / ".venv/Scripts/python.exe", project / ".venv/bin/python"]
     return str(next((candidate for candidate in candidates if candidate.is_file()), Path(sys.executable)))
+
+
+def _sqlite_database(project: Path) -> Path:
+    if os.environ.get("VELTRA_ENV", "sandbox").lower() in {"prod", "production"}:
+        raise ValueError("Destructive database operations are disabled when VELTRA_ENV is production.")
+    url = os.environ.get("DATABASE_URL", "sqlite:///./veltra.db")
+    prefix = "sqlite:///"
+    if not url.startswith(prefix) or "?" in url or "#" in url:
+        raise ValueError("This operation is restricted to a local SQLite sandbox database.")
+    filename = url[len(prefix):]
+    if not filename or filename == ":memory:":
+        raise ValueError("A file-backed SQLite sandbox database is required.")
+    path = Path(filename).expanduser()
+    if not path.is_absolute():
+        path = project / path
+    path = path.resolve()
+    try:
+        path.relative_to(project.resolve())
+    except ValueError as exc:
+        raise ValueError("Database files must be inside the configured Veltra workspace for destructive operations.") from exc
+    return path
+
+
+def _validate_sqlite(path: Path, require_veltra: bool = True) -> None:
+    if not path.is_file():
+        raise ValueError(f"SQLite database does not exist: {path}")
+    uri = path.resolve().as_uri() + "?mode=ro"
+    try:
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            integrity = db.execute("PRAGMA integrity_check").fetchone()
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.DatabaseError as exc:
+        raise ValueError("File is not a readable SQLite database.") from exc
+    if not integrity or integrity[0] != "ok":
+        raise ValueError("SQLite integrity check failed.")
+    if require_veltra and not {"alembic_version", "merchants", "payment_intents"}.issubset(tables):
+        raise ValueError("Database does not contain the required Veltra schema.")
+
+
+def _replace_file(source: Path, destination: Path) -> None:
+    # Windows antivirus and SQLite file scanners can briefly hold a closed database file.
+    delays = (0.02, 0.05, 0.1, 0.2, 0.4, 0.8)
+    for attempt, delay in enumerate((*delays, None)):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError:
+            if delay is None:
+                raise
+            time.sleep(delay)
+
+
+def _sqlite_backup(source: Path, destination: Path, require_veltra: bool = True) -> Path:
+    _validate_sqlite(source, require_veltra=require_veltra)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise ValueError(f"Backup destination already exists: {destination}")
+    temp = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+    try:
+        source_uri = source.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(source_uri, uri=True)) as src, closing(sqlite3.connect(temp)) as dst:
+            src.backup(dst)
+            dst.commit()
+            result = dst.execute("PRAGMA integrity_check").fetchone()
+            if not result or result[0] != "ok":
+                raise ValueError("Backup integrity verification failed.")
+        _replace_file(temp, destination)
+        if os.name != "nt":
+            os.chmod(destination, 0o600)
+        return destination
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _backup_dir(project: Path) -> Path:
+    path = (project / "backups").resolve()
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _port_open() -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", 8000), timeout=0.25):
+            return True
+    except OSError:
+        return False
+
+
+def _confirmation(command: Sequence[str], expected: str, prompt: str) -> bool:
+    supplied = None
+    for index, item in enumerate(command[:-1]):
+        if item == "--confirm":
+            supplied = command[index + 1]
+            break
+    if supplied == expected:
+        return True
+    if sys.stdin.isatty():
+        try:
+            return input(f"{prompt} Type {expected} to continue: ").strip() == expected
+        except (EOFError, KeyboardInterrupt):
+            return False
+    print(f"Confirmation required: pass `--confirm {expected}`.", file=sys.stderr)
+    return False
+
+
+def _db_backup(project: Path, destination_arg: str | None = None) -> int:
+    try:
+        source = _sqlite_database(project)
+        name = destination_arg or f"veltra-{time.strftime('%Y%m%d-%H%M%S')}.sqlite3"
+        destination = Path(name).expanduser()
+        if not destination.is_absolute():
+            destination = _backup_dir(project) / destination
+        destination = destination.resolve()
+        destination.relative_to(project.resolve())
+        _sqlite_backup(source, destination)
+    except (ValueError, OSError) as exc:
+        print(f"Backup failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Verified SQLite backup created: {destination}")
+    return 0
+
+
+def _db_restore(project: Path, backup_arg: str, command: Sequence[str]) -> int:
+    if not _confirmation(command, "RESTORE", "This replaces the local Veltra database."):
+        print("Restore cancelled.", file=sys.stderr)
+        return 2
+    if _port_open():
+        print("Stop services using port 8000 before restoring the database.", file=sys.stderr)
+        return 1
+    try:
+        target = _sqlite_database(project)
+        backup_path = Path(backup_arg).expanduser()
+        if not backup_path.is_absolute():
+            backup_path = project / backup_path if backup_path.parts and backup_path.parts[0].lower() == "backups" else _backup_dir(project) / backup_path
+        backup = backup_path.resolve(strict=True)
+        backup.relative_to(_backup_dir(project).resolve())
+        _validate_sqlite(backup)
+        if backup == target:
+            raise ValueError("Restore source and database target are the same file.")
+        if target.exists():
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            _sqlite_backup(target, _backup_dir(project) / f"veltra-before-restore-{stamp}.sqlite3")
+        temp = target.with_name(f".{target.name}.{uuid4().hex}.restore")
+        try:
+            _sqlite_backup(backup, temp)
+            _replace_file(temp, target)
+        finally:
+            temp.unlink(missing_ok=True)
+    except (ValueError, OSError) as exc:
+        print(f"Restore failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Restored and integrity-checked Veltra database: {target}")
+    return 0
+
+
+def _db_reset(project: Path, command: Sequence[str]) -> int:
+    if not _confirmation(command, "RESET", "This clears the local sandbox database."):
+        print("Reset cancelled.", file=sys.stderr)
+        return 2
+    if _port_open():
+        print("Stop services using port 8000 before resetting the database.", file=sys.stderr)
+        return 1
+    try:
+        database = _sqlite_database(project)
+        saved = None
+        if database.exists():
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            saved = _sqlite_backup(database, _backup_dir(project) / f"veltra-before-reset-{stamp}.sqlite3")
+            database.unlink()
+            Path(str(database) + "-wal").unlink(missing_ok=True)
+            Path(str(database) + "-shm").unlink(missing_ok=True)
+        migration = subprocess.run([_python(project), "-m", "alembic", "upgrade", "head"], cwd=project)
+        if migration.returncode:
+            if saved:
+                shutil.copy2(saved, database)
+            return migration.returncode
+    except (ValueError, OSError) as exc:
+        print(f"Reset failed: {exc}", file=sys.stderr)
+        return 1
+    print("Local sandbox database reset and migrated. Existing data was backed up first." if saved else "Empty sandbox database created and migrated.")
+    return 0
+
+
+def _sandbox_seed(project: Path) -> int:
+    healthy, _ = _api_health()
+    if not healthy and _start(project) != 0:
+        return 1
+    password = os.environ.get("VELTRA_SEED_PASSWORD", "")
+    if not password and sys.stdin.isatty():
+        try:
+            password = getpass.getpass("Password for synthetic demo merchant (12+ characters): ")
+        except (EOFError, KeyboardInterrupt):
+            return 2
+    if len(password) < 12:
+        print("Seeding requires an interactive password or VELTRA_SEED_PASSWORD (12+ characters).", file=sys.stderr)
+        return 2
+    email = "sandbox-merchant@example.test"
+
+    def request(path: str, payload: dict, headers: dict | None = None) -> tuple[int, dict]:
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(APP_URL + path, data=data, headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(req, timeout=5) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            try:
+                return exc.code, json.loads(exc.read().decode("utf-8"))
+            finally:
+                exc.close()
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise RuntimeError("Could not reach the local Veltra sandbox API.") from exc
+
+    status, auth = request("/v1/auth/register", {"merchant_name": "Veltra Synthetic Demo", "email": email, "password": password})
+    if status == 409:
+        status, auth = request("/v1/auth/login", {"email": email, "password": password})
+    if status != 201 and status != 200:
+        print(f"Synthetic merchant registration/login failed (HTTP {status}).", file=sys.stderr)
+        return 1
+    bearer = {"Authorization": f"Bearer {auth['access_token']}"}
+    status, customers = request("/v1/customers", {"email": "buyer@example.test", "name": "Synthetic Buyer"}, bearer)
+    if status == 409:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request(APP_URL + "/v1/customers", headers=bearer)
+        with opener.open(req, timeout=5) as response:
+            customers = json.loads(response.read().decode("utf-8"))
+        customer = next((row for row in customers if row["email"] == "buyer@example.test"), None)
+    elif status == 201:
+        customer = customers
+    else:
+        print(f"Synthetic customer setup failed (HTTP {status}).", file=sys.stderr)
+        return 1
+    if not customer:
+        print("Synthetic customer could not be resolved.", file=sys.stderr)
+        return 1
+    status, payment = request("/v1/payment_intents", {"amount": 50000, "currency": "PHP", "customer_id": customer["id"], "description": "Synthetic Veltra CLI seed"}, {**bearer, "Idempotency-Key": "veltra-cli-seed-v1"})
+    if status not in (200, 201):
+        print(f"Synthetic payment setup failed (HTTP {status}).", file=sys.stderr)
+        return 1
+    status, result = request(f"/v1/payment_intents/{payment['id']}/confirm", {"payment_token": "tok_success"}, bearer)
+    if status != 200 or result.get("status") != "succeeded":
+        print(f"Synthetic payment confirmation failed (HTTP {status}).", file=sys.stderr)
+        return 1
+    print(f"Synthetic demo data is ready for {email}; payment {payment['id']} is succeeded (PHP 500.00).")
+    print("The configured merchant password was used but not displayed or saved.")
+    return 0
 
 
 def _print_project(project: Path | None) -> bool:
@@ -127,9 +382,13 @@ def _doctor(project: Path | None) -> int:
     report("Backend", healthy, detail)
     if project:
         report("Dependencies", Path(_python(project)).exists(), _python(project))
-        report("Migrations", (project / "migrations/versions").is_dir(), "Alembic migration directory present")
+        migration = subprocess.run([_python(project), "-m", "alembic", "current"], cwd=project, text=True, capture_output=True)
+        migration_state = (migration.stdout + migration.stderr).strip()
+        applied = migration.returncode == 0 and bool(migration.stdout.strip())
+        report("Database/migrations", applied, migration_state or "no applied Alembic revision")
         remotes = _git(project, "remote", "-v")
-        report("GitHub remote", remotes.returncode == 0 and REPO_URL in remotes.stdout, remotes.stdout.splitlines()[0] if remotes.stdout else "authorized Veltra origin not configured")
+        report("GitHub remote", remotes.returncode == 0 and REPO_URL in remotes.stdout, "authorized repository configured" if REPO_URL in remotes.stdout else "authorized Veltra origin not configured")
+    report("CLI on PATH", shutil.which("veltra") is not None, shutil.which("veltra") or "current launcher was invoked, but veltra is not on PATH")
     print("Note: PostgreSQL, frontend and worker services are not part of the current runnable slice.")
     return 1 if failures else 0
 
@@ -141,10 +400,18 @@ def _start(project: Path | None) -> int:
     if healthy:
         print(f"Veltra is already responding at {APP_URL}")
         return 0
+    if _port_open():
+        print("Port 8000 is occupied by a service that did not identify itself as Veltra; left it untouched.", file=sys.stderr)
+        return 1
     python = _python(project)
     if not (project / "backend/app.py").is_file():
         print("Backend entry point is missing.", file=sys.stderr)
         return 2
+    migration = subprocess.run([python, "-m", "alembic", "upgrade", "head"], cwd=project, text=True, capture_output=True)
+    if migration.returncode:
+        print("Database migration failed; API was not started.", file=sys.stderr)
+        print(migration.stdout + migration.stderr, file=sys.stderr)
+        return migration.returncode
     state = _config_path().parent / "runtime"
     state.mkdir(parents=True, exist_ok=True)
     pidfile, logfile = state / "api.pid", state / "api.log"
@@ -255,6 +522,23 @@ def _logs(project: Path | None) -> int:
     return 0
 
 
+def _follow_logs(path: Path) -> int:
+    if not path.exists():
+        print("No Veltra API log exists yet.")
+        return 0
+    try:
+        with path.open(encoding="utf-8", errors="replace") as log:
+            log.seek(0, os.SEEK_END)
+            while True:
+                line = log.readline()
+                if line:
+                    print(line, end="", flush=True)
+                else:
+                    time.sleep(0.25)
+    except KeyboardInterrupt:
+        return 0
+
+
 def _test(project: Path | None, args: Sequence[str] = ()) -> int:
     if not project:
         return 2
@@ -287,7 +571,12 @@ def _normalize(argv: Sequence[str]) -> list[str]:
     words = list(argv)
     known = {"help", "status", "doctor", "config", "show", "set-project", "validate", "start", "stop", "restart", "open", "dashboard", "logs", "follow", "db", "migrate", "seed", "backup", "restore", "reset", "sandbox", "scenarios", "payment", "test", "unit", "integration", "e2e", "security", "financial", "progress", "modules", "requirements", "health", "docs", "git", "log", "fetch", "push", "api", "webhooks", "worker"}
     for index, word in enumerate(words):
-        if index > 0 and words[index - 1].lower() == "--project":
+        if index > 0 and words[index - 1].lower() in {"--confirm", "--project"}:
+            continue
+        if index > 1 and words[index - 2].lower() == "db" and words[index - 1].lower() in {"backup", "restore"}:
+            continue
+        if word.lower() == "--follow" and index > 0 and words[index - 1].lower() == "logs":
+            words[index] = "follow"
             continue
         if index > 1 and words[index - 2].lower() == "config" and words[index - 1].lower() == "set-project":
             continue
@@ -311,10 +600,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="veltra", description="Veltra development CLI (sandbox only)")
     parser.add_argument("--version", action="version", version=f"Veltra {__version__}")
     parser.add_argument("--project", help="Veltra workspace path")
+    parser.add_argument("--confirm", help="Required exact confirmation word for destructive database operations")
     parser.add_argument("command", nargs="*", help="status, doctor, start, stop, restart, open, logs, test, db, sandbox, progress, modules, requirements, docs, git, api, webhooks, worker, config")
     parsed = parser.parse_args(args)
     project = _project(parsed.project)
     command = parsed.command
+    if parsed.confirm is not None:
+        command.extend(("--confirm", parsed.confirm))
     if not command:
         parser.print_help()
         return 0
@@ -356,25 +648,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if head == "logs":
         if len(command) > 1 and command[1] == "follow":
-            path = _config_path().parent / "runtime" / "api.log"
-            if not path.exists():
-                print("No Veltra API log exists yet.")
-                return 0
-            try:
-                with path.open(encoding="utf-8", errors="replace") as log:
-                    log.seek(0, os.SEEK_END)
-                    while True:
-                        line = log.readline()
-                        if line:
-                            print(line, end="", flush=True)
-                        else:
-                            time.sleep(0.25)
-            except KeyboardInterrupt:
-                return 0
+            return _follow_logs(_config_path().parent / "runtime" / "api.log")
         return _logs(project)
     if head == "test":
-        if len(command) > 1 and command[1] in ("unit", "integration", "e2e", "security", "financial"):
-            print("This prototype does not yet split tests into categories; running the complete available suite.")
+        categories = {"unit": "unit", "integration": "integration", "e2e": "e2e", "security": "security", "financial": "financial"}
+        if len(command) > 1:
+            marker = categories.get(command[1])
+            if marker:
+                return _test(project, ("-m", marker))
+            print(f"Unknown test category: {command[1]}", file=sys.stderr)
+            return 2
         return _test(project)
     if head == "progress":
         return _progress(project)
@@ -406,17 +689,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         if command[1] == "push":
             print("Push is disabled until the authorized GitHub account has write access to the configured repository.", file=sys.stderr)
             return 2
-    if head == "db" and len(command) > 1 and command[1] in ("status", "migrate"):
+    if head == "db" and len(command) > 1:
         if not project:
             return 2
         if command[1] == "status":
             result = subprocess.run([_python(project), "-m", "alembic", "current"], cwd=project, text=True, capture_output=True)
             print(result.stdout or result.stderr)
             return result.returncode
-        return subprocess.run([_python(project), "-m", "alembic", "upgrade", "head"], cwd=project).returncode
-    if head == "sandbox" and len(command) > 1 and command[1] == "scenarios":
-        print("tok_success, tok_declined, tok_timeout, tok_requires_action")
-        return 0
+        if command[1] == "migrate":
+            return subprocess.run([_python(project), "-m", "alembic", "upgrade", "head"], cwd=project).returncode
+        if command[1] == "backup":
+            name = command[2] if len(command) > 2 and not command[2].startswith("--") else None
+            return _db_backup(project, name)
+        if command[1] == "restore" and len(command) > 2:
+            return _db_restore(project, command[2], command)
+        if command[1] == "reset":
+            return _db_reset(project, command)
+        if command[1] == "seed":
+            return _sandbox_seed(project)
+    if head == "sandbox" and len(command) > 1:
+        if command[1] == "scenarios":
+            print("tok_success, tok_declined, tok_timeout, tok_requires_action")
+            return 0
+        if command[1] == "status":
+            return _status(project)
+        if command[1] == "seed" and project:
+            return _sandbox_seed(project)
+        if command[1] == "reset" and project:
+            return _db_reset(project, command[1:])
     implemented = {"config", "db", "sandbox", "git"}
     if head in implemented or head in {"seed", "backup", "restore", "reset", "scenarios", "payment", "integration", "e2e", "security", "financial", "follow", "webhooks", "worker"}:
         print(f"`veltra {' '.join(command)}` is not implemented in this sandbox slice.", file=sys.stderr)

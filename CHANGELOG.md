@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added sandbox product and price catalog, invoice snapshots and payment retries, monthly/yearly subscriptions, cancellation, merchant billing clocks and a billing console.
+- Added migration 0005 and forced PostgreSQL tenant policies for billing records; verified clean PostgreSQL 18 migration and restricted-role tenant tests.
+- Limited webhook worker table grants to delivery queue tables and added billing lifecycle and balance tests.
+
 ## 0.1.0 — Initial sandbox slice
 
 - Added FastAPI modular-monolith foundation and SQLAlchemy data model.

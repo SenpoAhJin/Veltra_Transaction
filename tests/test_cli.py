@@ -93,7 +93,7 @@ def test_confirmed_database_reset_backs_up_then_recreates_migrations(tmp_path, m
     assert list((project / "backups").glob("veltra-before-reset-*.sqlite3"))
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM merchants").fetchone() == (0,)
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004_postgresql_tenant_rls",)
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0005_billing_core",)
 
 
 def test_destructive_database_helpers_reject_postgres_and_external_paths(tmp_path, monkeypatch):

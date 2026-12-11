@@ -1,6 +1,6 @@
 # Implemented data model
 
-The diagram shows the current implemented schema only; it is not the full commercial platform ERD. PostgreSQL migration 0004 enables forced row-level policies on all tenant-owned tables.
+The diagram shows the current implemented schema only; it is not the full commercial platform ERD. PostgreSQL migrations 0004 and 0005 enable forced row-level policies on all tenant-owned tables, including billing catalog, invoices, subscriptions, billing idempotency and sandbox clocks.
 
 ```mermaid
 erDiagram

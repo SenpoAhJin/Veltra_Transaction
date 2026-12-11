@@ -134,6 +134,103 @@ class Refund(Base):
     __table_args__ = (CheckConstraint("amount > 0", name="ck_refund_amount_positive"),)
 
 
+class Product(Base):
+    __tablename__ = "products"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Price(Base):
+    __tablename__ = "prices"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True, nullable=False)
+    unit_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="PHP", nullable=False)
+    interval: Mapped[str] = mapped_column(String(16), default="one_time", nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (CheckConstraint("unit_amount > 0", name="ck_price_amount_positive"),
+                      CheckConstraint("interval IN ('one_time','monthly','yearly')", name="ck_price_interval"))
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True, nullable=False)
+    price_id: Mapped[str] = mapped_column(ForeignKey("prices.id"), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="active", index=True, nullable=False)
+    payment_outcome: Mapped[str] = mapped_column(String(16), default="success", nullable=False)
+    current_period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    current_period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    next_payment_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    canceled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True, nullable=False)
+    subscription_id: Mapped[str | None] = mapped_column(ForeignKey("subscriptions.id"), index=True, nullable=True)
+    payment_intent_id: Mapped[str | None] = mapped_column(ForeignKey("payment_intents.id"), nullable=True)
+    invoice_number: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="open", index=True, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="PHP", nullable=False)
+    subtotal: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_payment_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "invoice_number", name="uq_invoice_merchant_number"),
+                      UniqueConstraint("subscription_id", "period_start", name="uq_invoice_subscription_period"),
+                      CheckConstraint("subtotal >= 0 AND total >= 0", name="ck_invoice_totals_nonnegative"),
+                      CheckConstraint("attempt_count >= 0", name="ck_invoice_attempt_nonnegative"))
+
+
+class InvoiceLineItem(Base):
+    __tablename__ = "invoice_line_items"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), index=True, nullable=False)
+    price_id: Mapped[str | None] = mapped_column(ForeignKey("prices.id"), nullable=True)
+    description: Mapped[str] = mapped_column(String(240), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    __table_args__ = (CheckConstraint("quantity > 0", name="ck_invoice_line_quantity_positive"),
+                      CheckConstraint("unit_amount > 0 AND amount > 0", name="ck_invoice_line_amount_positive"))
+
+
+class BillingIdempotency(Base):
+    __tablename__ = "billing_idempotency"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    key: Mapped[str] = mapped_column(String(255), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    resource_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (UniqueConstraint("merchant_id", "key", name="uq_billing_idempotency_merchant_key"),)
+
+
+class SandboxClock(Base):
+    __tablename__ = "sandbox_clocks"
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), primary_key=True)
+    current_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -252,6 +349,46 @@ class EndpointIn(BaseModel):
 
 class WebhookReplayIn(BaseModel):
     endpoint_id: str = Field(min_length=1, max_length=36)
+
+
+class ProductIn(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=500)
+
+
+class PriceIn(BaseModel):
+    product_id: str = Field(min_length=1, max_length=36)
+    unit_amount: int = Field(gt=0, le=100_000_000_00)
+    currency: str = Field(default="PHP", min_length=3, max_length=3)
+    interval: str = Field(default="one_time", max_length=16)
+
+
+class InvoiceLineIn(BaseModel):
+    price_id: str = Field(min_length=1, max_length=36)
+    quantity: int = Field(gt=0, le=1000)
+
+
+class InvoiceIn(BaseModel):
+    customer_id: str = Field(min_length=1, max_length=36)
+    lines: list[InvoiceLineIn] = Field(min_items=1, max_items=50)
+
+
+class SubscriptionIn(BaseModel):
+    customer_id: str = Field(min_length=1, max_length=36)
+    price_id: str = Field(min_length=1, max_length=36)
+    payment_token: str = Field(min_length=1, max_length=100)
+
+
+class SubscriptionScenarioIn(BaseModel):
+    payment_token: str = Field(min_length=1, max_length=100)
+
+
+class SubscriptionCancelIn(BaseModel):
+    at_period_end: bool = False
+
+
+class ClockAdvanceIn(BaseModel):
+    days: int = Field(gt=0, le=3650)
 
 
 class PaymentLinkIn(BaseModel):
@@ -757,7 +894,21 @@ def list_events(user: User = Depends(current_user), db: Session = Depends(get_db
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return HTMLResponse(DASHBOARD_HTML)
+    return HTMLResponse(DASHBOARD_HTML.replace(
+        '<h1 id="welcome">Overview</h1>',
+        '<h1 id="welcome">Overview</h1><a href="/billing" style="display:inline-block;padding:10px 14px;background:#157d70;color:white;border-radius:8px;text-decoration:none">Open billing</a>',
+    ))
+
+
+@app.get("/billing", response_class=HTMLResponse)
+def billing_console():
+    return HTMLResponse(BILLING_HTML)
+
+
+BILLING_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra billing sandbox</title><style>
+:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#17232b;background:#f3f6f7}*{box-sizing:border-box}body{margin:0}.bar{background:#102e35;color:white;padding:18px 5vw;display:flex;justify-content:space-between}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}.card{background:white;border:1px solid #e2e9ea;border-radius:14px;padding:18px;margin-bottom:16px}input,select,button{font:inherit;width:100%;padding:10px;border:1px solid #ccd8da;border-radius:8px;margin:5px 0}button{background:#157d70;color:white;border:0;font-weight:650;cursor:pointer}.muted{color:#62747a}.row{display:flex;gap:10px;align-items:center}li{padding:9px;border-bottom:1px solid #edf1f1}.pill{background:#d9f3e7;padding:4px 8px;border-radius:20px}.notice{padding:10px;background:#fff4dd;border-radius:8px}@media(max-width:620px){.row{display:block}}</style></head><body><header class="bar"><b>VELTRA · BILLING SANDBOX</b><a href="/" style="color:white">Merchant overview</a></header><div class="wrap"><p class="notice">Simulated billing only. Uses PHP minor units, synthetic payment outcomes and a merchant-specific sandbox clock.</p><div id="auth" class="card"><h2>Sign in to manage billing</h2><input id="email" type="email" placeholder="Owner email"><input id="password" type="password" placeholder="Password"><button onclick="login()">Sign in</button><p id="authmsg" class="muted"></p></div><div id="content" class="hidden"><div class="grid"><section class="card"><h2>Create product and price</h2><input id="pname" placeholder="Product name"><input id="pdesc" placeholder="Description"><input id="amount" type="number" min="1" placeholder="Amount in centavos"><select id="interval"><option value="one_time">One time</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><button onclick="createPrice()">Create product and price</button><p id="productmsg" class="muted"></p></section><section class="card"><h2>Create invoice</h2><select id="customer"></select><select id="oneprice"></select><input id="quantity" type="number" min="1" max="1000" value="1"><button onclick="createInvoice()">Create invoice</button><p id="invoicemsg" class="muted"></p></section><section class="card"><h2>Start subscription</h2><select id="subcustomer"></select><select id="recurring"></select><select id="scenario"><option value="tok_success">Simulate success</option><option value="tok_declined">Simulate decline</option></select><button onclick="createSubscription()">Create subscription</button><p id="submsg" class="muted"></p></section></div><section class="card"><h2>Create billing customer</h2><div class="row"><input id="cname" placeholder="Customer name"><input id="cemail" type="email" placeholder="Customer email"><button onclick="createCustomer()">Add customer</button></div><p id="customermsg" class="muted"></p></section><section class="card"><h2>Sandbox clock</h2><div class="row"><span id="clock"></span><input id="days" type="number" min="1" max="3650" value="30"><button onclick="advanceClock()">Advance days</button></div><p id="clockmsg" class="muted"></p></section><section class="card"><h2>Invoices</h2><ul id="invoices"></ul></section><section class="card"><h2>Subscriptions</h2><ul id="subscriptions"></ul></section></div></div><script>
+let token=localStorage.getItem('veltra_token');const authHeaders=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...authHeaders(),...(opt.headers||{})}});const x=await r.json();if(!r.ok)throw Error(x.detail||'Request failed');return x}async function login(){try{const x=await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);await load()}catch(e){document.querySelector('#authmsg').textContent=e.message}}function option(select,label,value){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}async function load(){try{await api('/v1/me');document.querySelector('#auth').classList.add('hidden');document.querySelector('#content').classList.remove('hidden');const [customers,prices,invoices,subs,clock]=await Promise.all([api('/v1/customers'),api('/v1/prices'),api('/v1/invoices'),api('/v1/subscriptions'),api('/v1/billing/clock')]);for(const id of ['customer','subcustomer']){const s=document.querySelector('#'+id);s.replaceChildren();customers.forEach(c=>option(s,c.name+' · '+c.email,c.id))}for(const [id,filter] of [['oneprice',p=>p.interval==='one_time'],['recurring',p=>p.interval!=='one_time']]){const s=document.querySelector('#'+id);s.replaceChildren();prices.filter(filter).forEach(p=>option(s,(p.unit_amount/100).toLocaleString('en-PH',{style:'currency',currency:p.currency})+' · '+p.interval,p.id))}renderList('invoices',invoices,x=>x.invoice_number+' · '+x.status+' · '+(x.total/100).toLocaleString('en-PH',{style:'currency',currency:x.currency}));renderList('subscriptions',subs,x=>x.status+' · '+x.id.slice(0,8)+' · renews '+new Date(x.current_period_end).toLocaleDateString());document.querySelector('#clock').textContent=new Date(clock.current_time).toLocaleString()}catch(e){document.querySelector('#auth').classList.remove('hidden');document.querySelector('#authmsg').textContent=e.message}}function renderList(id,rows,label){const ul=document.querySelector('#'+id);ul.replaceChildren();if(!rows.length){const li=document.createElement('li');li.textContent='No records yet';ul.append(li)}rows.forEach(x=>{const li=document.createElement('li');li.textContent=label(x);ul.append(li)})}async function createPrice(){try{const p=await api('/v1/products',{method:'POST',body:JSON.stringify({name:document.querySelector('#pname').value,description:document.querySelector('#pdesc').value})});const price=await api('/v1/prices',{method:'POST',body:JSON.stringify({product_id:p.id,unit_amount:Number(document.querySelector('#amount').value),interval:document.querySelector('#interval').value,currency:'PHP'})});document.querySelector('#productmsg').textContent='Created '+p.name+' · '+price.interval;await load()}catch(e){document.querySelector('#productmsg').textContent=e.message}}async function createInvoice(){try{const x=await api('/v1/invoices',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:document.querySelector('#customer').value,lines:[{price_id:document.querySelector('#oneprice').value,quantity:Number(document.querySelector('#quantity').value)}]})});const token=prompt('Sandbox scenario: tok_success or tok_declined','tok_success');if(token)await api('/v1/invoices/'+x.id+'/pay',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({payment_token:token})});document.querySelector('#invoicemsg').textContent='Invoice '+x.invoice_number+' created';await load()}catch(e){document.querySelector('#invoicemsg').textContent=e.message}}async function createSubscription(){try{const x=await api('/v1/subscriptions',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:document.querySelector('#subcustomer').value,price_id:document.querySelector('#recurring').value,payment_token:document.querySelector('#scenario').value})});document.querySelector('#submsg').textContent='Subscription '+x.status+' · '+x.id;await load()}catch(e){document.querySelector('#submsg').textContent=e.message}}async function createCustomer(){try{const x=await api('/v1/customers',{method:'POST',body:JSON.stringify({name:document.querySelector('#cname').value,email:document.querySelector('#cemail').value})});document.querySelector('#customermsg').textContent='Added '+x.name;await load()}catch(e){document.querySelector('#customermsg').textContent=e.message}}async function advanceClock(){try{const x=await api('/v1/billing/clock/advance',{method:'POST',body:JSON.stringify({days:Number(document.querySelector('#days').value)})});document.querySelector('#clockmsg').textContent='Processed '+x.subscription_invoices_processed+' renewal or retry invoice(s)';await load()}catch(e){document.querySelector('#clockmsg').textContent=e.message}}if(token)load();
+</script></body></html>'''
 
 
 DASHBOARD_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra — Sandbox</title><style>
@@ -765,3 +916,7 @@ DASHBOARD_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 </style></head><body><header class="bar"><div class="brand">VELTRA</div><span class="badge">SANDBOX · NO REAL MONEY</span></header><div class="wrap"><div id="auth" class="card"><h2>Merchant console</h2><p class="muted">Create a sandbox workspace or sign in.</p><div class="row"><input id="merchant" placeholder="Business name (registration)"><input id="email" type="email" placeholder="Email"></div><input id="password" type="password" placeholder="Password (12+ characters)"><div class="row"><button onclick="register()">Create account</button><button class="secondary" onclick="login()">Sign in</button></div><p id="authmsg" class="muted"></p></div><div id="app" class="hidden"><h1 id="welcome">Overview</h1><p class="muted">Your financial records are calculated from this sandbox database.</p><div class="grid"><div class="card"><span class="muted">Payments</span><div id="count" class="metric">—</div></div><div class="card"><span class="muted">Succeeded</span><div id="succeeded" class="metric">—</div></div><div class="card"><span class="muted">Gross volume</span><div id="volume" class="metric">—</div></div><div class="card"><span class="muted">Refunded</span><div id="refunded" class="metric">—</div></div></div><main><section><h2>Create sandbox payment</h2><label>Amount in centavos<input id="amount" type="number" min="1" value="125000"></label><label>Description<input id="description" value="Demo order"></label><button onclick="createPayment()">Create payment</button><div id="created"></div><p class="muted"><small>Use tok_success, tok_declined, tok_timeout, or tok_requires_action to simulate outcomes.</small></p></section><section><h2>Recent payments</h2><ul id="payments"></ul></section></main><section style="margin-top:16px"><h2>Ask Veltra</h2><p class="muted">Answers use read-only calculations from this merchant's sandbox records.</p><div class="row"><input id="question" placeholder="What is my payment volume?"/><button onclick="askAssistant()">Ask</button></div><p id="answer" aria-live="polite"></p><small id="provenance" class="muted"></small></section><div class="warn">SIMULATED: no real money moves. Do not enter real card or identity information.</div><button class="secondary" style="width:auto;margin-top:14px" onclick="logout()">Sign out</button></div></div><script>
 let token=localStorage.getItem('veltra_token');const headers=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});async function api(path,opt={}){let r=await fetch(path,{...opt,headers:{...headers(),...(opt.headers||{})}});let x=await r.json();if(!r.ok)throw Error(x.detail||'Request failed');return x}function showAuth(m=''){document.querySelector('#auth').classList.remove('hidden');document.querySelector('#app').classList.add('hidden');document.querySelector('#authmsg').textContent=m}async function register(){try{let x=await api('/v1/auth/register',{method:'POST',body:JSON.stringify({merchant_name:document.querySelector('#merchant').value,email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);load()}catch(e){showAuth(e.message)}}async function login(){try{let x=await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);load()}catch(e){showAuth(e.message)}}function logout(){localStorage.removeItem('veltra_token');token=null;showAuth()}async function load(){try{let [me,s,p]=await Promise.all([api('/v1/me'),api('/v1/dashboard/summary'),api('/v1/payment_intents')]);document.querySelector('#auth').classList.add('hidden');document.querySelector('#app').classList.remove('hidden');document.querySelector('#welcome').textContent=me.merchant_name+' overview';document.querySelector('#count').textContent=s.payment_count;document.querySelector('#succeeded').textContent=s.succeeded_count;document.querySelector('#volume').textContent=(s.gross_volume/100).toLocaleString('en-PH',{style:'currency',currency:'PHP'});document.querySelector('#refunded').textContent=(s.refunded_amount/100).toLocaleString('en-PH',{style:'currency',currency:'PHP'});let list=document.querySelector('#payments');list.replaceChildren();if(!p.length){let li=document.createElement('li');li.className='muted';li.textContent='No payments yet';list.append(li)}p.forEach(x=>{let li=document.createElement('li'),b=document.createElement('b'),small=document.createElement('small');b.textContent=x.status;li.append(b,document.createTextNode(' ? '+(x.amount/100).toLocaleString('en-PH',{style:'currency',currency:x.currency})));small.className='muted';small.textContent=x.description+' ? '+new Date(x.created_at).toLocaleString();li.append(small);list.append(li)})}catch(e){logout()}}async function askAssistant(){try{let x=await api('/v1/assistant/ask',{method:'POST',body:JSON.stringify({question:document.querySelector('#question').value})});document.querySelector('#answer').textContent=x.answer;document.querySelector('#provenance').textContent='Source: '+x.source+' ? '+x.period}catch(e){document.querySelector('#answer').textContent=e.message}}async function createPayment(){try{let x=await api('/v1/payment_intents',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({amount:Number(document.querySelector('#amount').value),currency:'PHP',description:document.querySelector('#description').value})});let t=prompt('Sandbox token: tok_success / tok_declined / tok_timeout / tok_requires_action','tok_success');if(t){let y=await api('/v1/payment_intents/'+x.id+'/confirm',{method:'POST',body:JSON.stringify({payment_token:t})});document.querySelector('#created').textContent='Payment '+y.status+' · '+y.id;await load()}}catch(e){document.querySelector('#created').textContent=e.message}}if(token)load();
 </script></body></html>'''
+
+
+from backend.billing_api import router as billing_router
+app.include_router(billing_router)

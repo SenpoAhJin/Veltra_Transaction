@@ -14,9 +14,11 @@ END $$;
 
 GRANT USAGE ON SCHEMA public TO veltra_runtime, veltra_worker;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO veltra_runtime;
+-- The worker bypasses RLS, so keep its table grants limited to the delivery queue.
+REVOKE SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public FROM veltra_worker;
 GRANT SELECT, INSERT, UPDATE ON outbox_events, webhook_endpoints, webhook_deliveries, webhook_delivery_jobs TO veltra_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE ON TABLES TO veltra_runtime;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE ON TABLES TO veltra_worker;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT, INSERT, UPDATE ON TABLES FROM veltra_worker;
 
 -- Provision LOGIN identities and passwords outside this script, then grant:
 -- GRANT veltra_runtime TO veltra_api_login;

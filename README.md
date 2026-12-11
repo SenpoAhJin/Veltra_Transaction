@@ -10,7 +10,7 @@ Veltra is an original financial infrastructure prototype. This repository is a s
 4. Start the API: `python -m uvicorn backend.app:app --reload`.
 5. Open `http://127.0.0.1:8000/` for the local merchant console and `/docs` for OpenAPI.
 
-The local default is SQLite so the prototype can run without PostgreSQL or Docker. For PostgreSQL, configure an administrative migration URL and apply migrations through revision 0004. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/postgres_roles.sql` as the database owner, provision separate LOGIN identities, grant `veltra_runtime` to the API login and `veltra_worker` to the worker login, then use the API login in `DATABASE_URL` and the worker login in `WORKER_DATABASE_URL`. RLS and tenant context were tested on PostgreSQL 18; this does not constitute production security approval. `requirements.lock.txt` captures the verified dependency set.
+The local default is SQLite so the prototype can run without PostgreSQL or Docker. For PostgreSQL, configure an administrative migration URL and apply migrations through the current head. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/postgres_roles.sql` as the database owner, provision separate LOGIN identities, grant `veltra_runtime` to the API login and `veltra_worker` to the worker login, then use the API login in `DATABASE_URL` and the worker login in `WORKER_DATABASE_URL`. RLS and tenant context were tested on PostgreSQL 18; this does not constitute production security approval. `requirements.lock.txt` captures the verified dependency set.
 
 Do not use synthetic records or SQLite for deployment. Live mode is intentionally unavailable.
 
@@ -26,7 +26,7 @@ Open a new PowerShell or Command Prompt window, then run `veltra --help`. The co
 
 Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra worker once`, `veltra worker run`, `veltra modules`, and `veltra progress`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
 
-SQLite database backup/restore/reset and synthetic seeding are available with safeguards. Billing and most future product commands remain unavailable. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
+SQLite database backup/restore/reset and synthetic seeding are available with safeguards. The `/billing` sandbox console supports catalog products/prices, invoice creation/payment, subscriptions and advancing the simulated billing clock. Disputes, settlement and later product modules remain future work. `veltra git push` is guarded and currently reports that the connected GitHub account lacks write access to the authorized repository. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
 
 ## Included slice
 
@@ -36,6 +36,7 @@ SQLite database backup/restore/reset and synthetic seeding are available with sa
 - Deterministic payment simulator, idempotent creation/confirmation, and captured/declined outcomes.
 - Balanced ledger posting on simulated capture (append-only at the API layer; database enforcement remains unfinished).
 - Transactional outbox with a separate durable webhook worker, HMAC-signed requests, retry scheduling, delivery history, dead-letter state and authorized replay. Delivery is at-least-once; receivers should deduplicate on the stable `Veltra-Event-Id`.
+- Sandbox products, PHP prices, invoice snapshots, line items, retryable simulated payment attempts, monthly/yearly subscriptions and merchant-scoped sandbox clock renewals.
 - Partial refunds with refundable-balance checks and balancing ledger entries.
 - Database-derived dashboard totals and a simple responsive merchant console.
 - Read-only, merchant-scoped financial assistant with query provenance (no LLM or generated SQL).

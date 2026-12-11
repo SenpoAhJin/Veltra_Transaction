@@ -9,8 +9,11 @@ depends_on = None
 
 def upgrade():
     # The model metadata grows over time; keep this revision's historical table set stable.
-    tables = [table for table in Base.metadata.sorted_tables
-              if table.name not in {"payment_links", "webhook_delivery_jobs"}]
+    later_tables = {
+        "payment_links", "webhook_delivery_jobs", "products", "prices", "subscriptions",
+        "invoices", "invoice_line_items", "billing_idempotency", "sandbox_clocks",
+    }
+    tables = [table for table in Base.metadata.sorted_tables if table.name not in later_tables]
     Base.metadata.create_all(bind=op.get_bind(), tables=tables)
 
 def downgrade():

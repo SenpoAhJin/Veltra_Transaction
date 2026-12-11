@@ -60,6 +60,18 @@ def test_postgresql_rls_restricted_role_context_and_pool_reuse(restricted_postgr
         customer_two = client.post("/v1/customers", headers=two,
                                    json={"email": "two@example.test", "name": "Tenant Two"})
         assert customer_one.status_code == customer_two.status_code == 201
+        product = client.post("/v1/products", headers=one,
+                              json={"name": "RLS test product", "description": "synthetic"})
+        assert product.status_code == 201, product.text
+        price = client.post("/v1/prices", headers=one,
+                            json={"product_id": product.json()["id"], "unit_amount": 1234,
+                                  "currency": "PHP", "interval": "one_time"})
+        assert price.status_code == 201, price.text
+        invoice = client.post("/v1/invoices", headers={**one, "Idempotency-Key": uuid4().hex},
+                              json={"customer_id": customer_one.json()["id"],
+                                    "lines": [{"price_id": price.json()["id"], "quantity": 1}]})
+        assert invoice.status_code == 201, invoice.text
+        assert client.get("/v1/invoices", headers=two).json() == []
         payment = client.post("/v1/payment_intents", headers={**one, "Idempotency-Key": uuid4().hex},
                               json={"amount": 3450, "customer_id": customer_one.json()["id"]})
         assert payment.status_code == 201, payment.text
@@ -92,13 +104,19 @@ def test_postgresql_rls_restricted_role_context_and_pool_reuse(restricted_postgr
                 WHERE n.nspname='public' AND c.relkind='r'
                   AND c.relname IN ('merchants','users','sessions','customers','payment_intents',
                     'payment_links','idempotency_records','ledger_transactions','ledger_entries',
-                    'refunds','outbox_events','webhook_endpoints','webhook_deliveries','webhook_delivery_jobs')
+                    'refunds','outbox_events','webhook_endpoints','webhook_deliveries','webhook_delivery_jobs',
+                    'products','prices','subscriptions','invoices','invoice_line_items',
+                    'billing_idempotency','sandbox_clocks')
                   AND c.relrowsecurity AND c.relforcerowsecurity
             """)).scalars().all()
-            assert len(protected) == 14
+            assert len(protected) == 21
             set_db_context(db, merchant_id=merchant_a)
             assert db.scalar(select(Customer).where(Customer.merchant_id == merchant_b)) is None
             assert db.scalar(select(LedgerEntry).where(LedgerEntry.merchant_id == merchant_b)) is None
+            assert db.execute(text("SELECT COUNT(*) FROM invoices WHERE merchant_id=:mid"),
+                              {"mid": merchant_b}).scalar_one() == 0
+            assert db.execute(text("SELECT COUNT(*) FROM products WHERE merchant_id=:mid"),
+                              {"mid": merchant_b}).scalar_one() == 0
             db.add(PaymentIntent(id=str(uuid4()), merchant_id=merchant_b, amount=777,
                                 currency="PHP", status="requires_payment_method", description="cross tenant",
                                 livemode=False, created_at=utcnow(), updated_at=utcnow()))
@@ -129,5 +147,7 @@ def test_postgresql_worker_uses_separate_non_superuser_bypass_role():
     with WorkerSessionLocal() as db:
         role = db.execute(text("SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user")).one()
         assert role == ("veltra_worker", False, True)
+        assert db.execute(text("SELECT has_table_privilege(current_user, 'invoices', 'SELECT')")).scalar_one() is False
+        assert db.execute(text("SELECT has_table_privilege(current_user, 'webhook_delivery_jobs', 'SELECT')")).scalar_one() is True
     result = process_once(WorkerSessionLocal)
     assert set(result) == {"enqueued", "attempted", "delivered", "retried", "dead_lettered"}

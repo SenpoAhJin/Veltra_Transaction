@@ -15,5 +15,9 @@ The Windows current-user install is available through the `veltra` command. Star
 | `veltra worker run` | Run the sandbox webhook worker until interrupted.
 | `veltra test [unit|integration|e2e|security|financial]` | Run the selected marked pytest suite.
 | `veltra modules`, `veltra progress` | Report implementation inventory and status.
+| `veltra git status`, `git log`, `git fetch`, `git doctor` | Inspect local/remote history, synchronization and GitHub authorization.
+| `veltra git push` | Push committed changes only to the authorized Veltra repository; checks destination, tree state, history for common secret patterns and remote fast-forward status, then verifies the remote commit.
 
 Webhook destinations must resolve to loopback. Deliveries are at-least-once; receiver code should validate `Veltra-Signature` and deduplicate on `Veltra-Event-Id`.
+
+`git doctor` reports the active GitHub CLI identity and repository write permission when `gh` is installed. `git push` will not bypass a read-only account or repository rules. After a successful fetch or push, the CLI records the synchronization check time in the current user's Veltra config.

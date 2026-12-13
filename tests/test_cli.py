@@ -6,7 +6,7 @@ import sys
 import shutil
 from contextlib import closing
 
-from veltra.cli import _db_reset, _db_restore, _follow_logs, _normalize, _project, _sqlite_backup, _sqlite_database, main
+from veltra.cli import _db_reset, _db_restore, _follow_logs, _git_push, _normalize, _project, _sqlite_backup, _sqlite_database, main
 
 
 pytestmark = pytest.mark.unit
@@ -22,6 +22,17 @@ def test_logs_follow_option_and_command_words_are_case_insensitive():
     assert _normalize(["VELTRA", "LOGS", "--FOLLOW"]) == ["veltra", "logs", "follow"]
     assert _normalize(["VeLtRa", "TeSt", "FiNaNcIaL"]) == ["veltra", "test", "financial"]
     assert _normalize(["db", "reset", "--confirm", "RESET"]) == ["db", "reset", "--confirm", "RESET"]
+
+
+def test_git_push_rejects_an_unauthorized_remote_without_network_access(tmp_path, capsys):
+    subprocess.run(["git", "init", "-b", "main"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/other.git"],
+                   cwd=tmp_path, check=True, capture_output=True)
+
+    result = _git_push(tmp_path)
+
+    assert result == 2
+    assert "authorized repository" in capsys.readouterr().err
 
 
 def test_project_discovery_uses_explicit_workspace(tmp_path, monkeypatch):

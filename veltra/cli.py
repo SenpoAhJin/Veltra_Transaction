@@ -26,14 +26,14 @@ REPO_URL = "https://github.com/SenpoAhJin/Veltra_Transaction.git"
 APP_URL = "http://127.0.0.1:8000"
 PRODUCTS = {
     "Payments": "Implemented sandbox intents, checkout links, capture and refunds",
-    "Billing": "Not implemented",
+    "Billing": "Sandbox catalog, invoices, subscriptions, retries and simulated clock",
     "Ledger": "Partial: capture and refund postings",
-    "Risk": "Not implemented",
-    "Graph": "Not implemented",
+    "Risk": "Versioned deterministic rules and human review queue",
+    "Graph": "Evidence-backed customer and payment relationships",
     "Identity": "Partial: merchant password login; synthetic verification not implemented",
     "Insights": "Partial: database driven dashboard summary",
     "Intelligence": "Partial: read-only deterministic financial assistant",
-    "Reconcile": "Not implemented",
+    "Reconcile": "Synthetic settlement imports and exception classification",
     "Connect": "Not implemented",
     "Automate": "Partial: transactional outbox; automation workflows not implemented",
     "Developers": "Partial: OpenAPI and sandbox endpoints; CLI added in this milestone",
@@ -560,16 +560,195 @@ def _progress(project: Path | None) -> int:
 def _git_status(project: Path | None) -> int:
     if not project:
         return 2
-    result = _git(project, "status", "--short", "--branch")
-    print(result.stdout or result.stderr)
-    print(_git(project, "remote", "-v").stdout, end="")
-    return result.returncode
+    branch = _git(project, "branch", "--show-current")
+    head = _git(project, "rev-parse", "HEAD")
+    remote = _git(project, "remote", "get-url", "origin")
+    if branch.returncode or head.returncode or remote.returncode:
+        print("Git repository, branch, HEAD, or origin is unavailable.", file=sys.stderr)
+        return 1
+    name = branch.stdout.strip()
+    remote_url = remote.stdout.strip()
+    fetch = _git(project, "fetch", "--quiet", "origin")
+    if fetch.returncode:
+        print(f"Remote fetch failed: {(fetch.stderr or fetch.stdout).strip()}", file=sys.stderr)
+    remote_ref = f"refs/remotes/origin/{name}"
+    remote_head = _git(project, "rev-parse", "--verify", remote_ref)
+    remote_hash = remote_head.stdout.strip() if remote_head.returncode == 0 else "(branch not present)"
+    local_hash = head.stdout.strip()
+    ahead = behind = "unknown"
+    if remote_head.returncode == 0:
+        counts = _git(project, "rev-list", "--left-right", "--count", f"{remote_ref}...HEAD")
+        if counts.returncode == 0:
+            behind, ahead = counts.stdout.split()
+    elif fetch.returncode == 0:
+        ahead = _git(project, "rev-list", "--count", "HEAD").stdout.strip()
+        behind = "0"
+    changes = _git(project, "status", "--porcelain")
+    if fetch.returncode == 0:
+        _record_git_sync()
+    last_sync = _load_config().get("last_git_sync", "not recorded")
+    print(f"Repository: {remote_url}")
+    print(f"Branch: {name}")
+    print(f"Local HEAD: {local_hash}")
+    print(f"Remote {name}: {remote_hash}")
+    print(f"Ahead/behind: {ahead}/{behind}")
+    print(f"Working tree: {'clean' if not changes.stdout.strip() else 'has uncommitted changes'}")
+    print(f"Last successful fetch/push recorded: {last_sync}")
+    return 0 if fetch.returncode == 0 else fetch.returncode
+
+
+def _record_git_sync() -> None:
+    config = _load_config()
+    config["last_git_sync"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    try:
+        _save_config(config)
+    except OSError:
+        pass
+
+
+def _git_doctor(project: Path | None) -> int:
+    if not project:
+        print("Veltra project was not found.", file=sys.stderr)
+        return 2
+    failures = 0
+
+    def report(name: str, ok: bool | None, detail: str) -> None:
+        nonlocal failures
+        if ok is False:
+            failures += 1
+        label = "PASS" if ok is True else "FAIL" if ok is False else "UNKNOWN"
+        print(f"{label} {name}: {detail}")
+
+    git_path = shutil.which("git")
+    report("Git", bool(git_path), git_path or "not found")
+    if not git_path:
+        return 1
+    branch = _git(project, "branch", "--show-current")
+    report("Branch", branch.returncode == 0 and bool(branch.stdout.strip()), branch.stdout.strip() or "detached or unavailable")
+    remote = _git(project, "remote", "get-url", "origin")
+    remote_url = remote.stdout.strip() if remote.returncode == 0 else "not configured"
+    valid_remote = remote_url.rstrip("/").removesuffix(".git").lower() == REPO_URL.removesuffix(".git").lower()
+    report("Authorized origin", valid_remote, remote_url)
+    helper = _git(project, "config", "--get-all", "credential.helper")
+    report("Credential helper", None if helper.returncode else True,
+           ", ".join(line for line in helper.stdout.splitlines() if line) or "Git default/no explicit helper")
+    gh = shutil.which("gh")
+    report("GitHub CLI", None if not gh else True, gh or "not installed; Git credentials may still work")
+    if gh:
+        account = subprocess.run([gh, "api", "user", "--jq", ".login"], text=True, capture_output=True)
+        report("GitHub account", account.returncode == 0,
+               account.stdout.strip() if account.returncode == 0 else "not authenticated; run `gh auth login`")
+        permission = subprocess.run(
+            [gh, "api", "repos/SenpoAhJin/Veltra_Transaction", "--jq", ".permissions.push // false"],
+            text=True, capture_output=True,
+        )
+        if permission.returncode == 0:
+            can_push = permission.stdout.strip().lower() == "true"
+            report("Repository write permission", can_push,
+                   "push allowed" if can_push else "read-only; repository administrator must grant write access")
+        else:
+            report("Repository write permission", None, "could not verify through GitHub CLI")
+    status = _git(project, "status", "--porcelain")
+    report("Working tree", status.returncode == 0 and not status.stdout.strip(),
+           "clean" if status.returncode == 0 and not status.stdout.strip() else "uncommitted changes")
+    return 1 if failures else 0
+
+
+def _git_secret_scan(project: Path) -> list[tuple[str, str]]:
+    patterns = (
+        ("private key", r"BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY"),
+        ("GitHub token", r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
+        ("AWS access key", r"AKIA[0-9A-Z]{16}"),
+        ("credential assignment", r"(password|secret|api[_-]?key|access[_-]?token)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{10,}['\"]"),
+    )
+    revisions = _git(project, "rev-list", "--all")
+    if revisions.returncode:
+        return [("Git history", "could not enumerate commits")]
+    findings: set[tuple[str, str]] = set()
+    for revision in revisions.stdout.splitlines():
+        for label, pattern in patterns:
+            result = _git(project, "grep", "-I", "-i", "-l", "-E", pattern, revision, "--")
+            if result.returncode == 0:
+                paths = result.stdout.splitlines()
+                if label == "credential assignment":
+                    # Test files deliberately carry synthetic passwords and signing secrets.
+                    paths = [path for path in paths if ":tests/" not in path.replace("\\", "/")]
+                findings.update((label, path) for path in paths)
+    return sorted(findings)
+
+
+def _git_push(project: Path | None) -> int:
+    if not project:
+        return 2
+    remote = _git(project, "remote", "get-url", "origin")
+    remote_url = remote.stdout.strip()
+    if remote.returncode or remote_url.rstrip("/").removesuffix(".git").lower() != REPO_URL.removesuffix(".git").lower():
+        print(f"Push blocked: origin must be the authorized repository ({REPO_URL}).", file=sys.stderr)
+        return 2
+    branch = _git(project, "branch", "--show-current")
+    if branch.returncode or not branch.stdout.strip():
+        print("Push blocked: checkout a named branch first.", file=sys.stderr)
+        return 2
+    branch_name = branch.stdout.strip()
+    changes = _git(project, "status", "--porcelain")
+    if changes.returncode or changes.stdout.strip():
+        print("Push blocked: commit or discard working tree changes first.", file=sys.stderr)
+        return 2
+    findings = _git_secret_scan(project)
+    if findings:
+        print("Push blocked: potential sensitive content was found in Git history:", file=sys.stderr)
+        for label, path in findings:
+            print(f"  {label}: {path}", file=sys.stderr)
+        return 2
+    gh = shutil.which("gh")
+    if gh:
+        permission = subprocess.run(
+            [gh, "api", "repos/SenpoAhJin/Veltra_Transaction", "--jq", ".permissions.push // false"],
+            text=True, capture_output=True,
+        )
+        if permission.returncode == 0 and permission.stdout.strip().lower() != "true":
+            print("Push not attempted: the authenticated GitHub account has read-only access. Ask a repository administrator for write access.", file=sys.stderr)
+            return 1
+    fetch = _git(project, "fetch", "origin")
+    if fetch.returncode:
+        print(fetch.stderr or fetch.stdout, file=sys.stderr, end="")
+        return fetch.returncode
+    remote_ref = f"refs/remotes/origin/{branch_name}"
+    remote_head = _git(project, "rev-parse", "--verify", remote_ref)
+    if remote_head.returncode == 0:
+        counts = _git(project, "rev-list", "--left-right", "--count", f"{remote_ref}...HEAD")
+        if counts.returncode or int(counts.stdout.split()[0]) > 0:
+            print("Push blocked: local branch is behind origin; integrate remote commits first.", file=sys.stderr)
+            return 2
+        pending = _git(project, "rev-list", "--count", f"{remote_ref}..HEAD").stdout.strip()
+    else:
+        pending = _git(project, "rev-list", "--count", "HEAD").stdout.strip()
+    if pending == "0":
+        print("No commits to push; local branch is already synchronized.")
+        return 0
+    print(f"Pushing {pending} commit(s) to {remote_url} branch {branch_name}.")
+    pushed = _git(project, "push", "--set-upstream", "origin", branch_name)
+    if pushed.stdout:
+        print(pushed.stdout, end="")
+    if pushed.returncode:
+        if pushed.stderr:
+            print(pushed.stderr, file=sys.stderr, end="")
+        return pushed.returncode
+    verify = _git(project, "ls-remote", "origin", f"refs/heads/{branch_name}")
+    local_head = _git(project, "rev-parse", "HEAD").stdout.strip()
+    remote_hash = verify.stdout.split()[0] if verify.returncode == 0 and verify.stdout.split() else ""
+    if verify.returncode or remote_hash != local_head:
+        print("Push command succeeded but remote verification did not match local HEAD.", file=sys.stderr)
+        return 1
+    _record_git_sync()
+    print(f"Verified remote {branch_name} at {remote_hash}.")
+    return 0
 
 
 def _normalize(argv: Sequence[str]) -> list[str]:
     """Normalize command words only; option values and paths retain their case."""
     words = list(argv)
-    known = {"help", "status", "doctor", "config", "show", "set-project", "validate", "start", "stop", "restart", "open", "dashboard", "logs", "follow", "db", "migrate", "seed", "backup", "restore", "reset", "sandbox", "scenarios", "payment", "test", "unit", "integration", "e2e", "security", "financial", "progress", "modules", "requirements", "health", "docs", "git", "log", "fetch", "push", "api", "webhooks", "worker"}
+    known = {"help", "status", "doctor", "config", "show", "set-project", "validate", "start", "stop", "restart", "open", "dashboard", "logs", "follow", "db", "migrate", "seed", "backup", "restore", "reset", "sandbox", "scenarios", "payment", "test", "unit", "integration", "e2e", "security", "financial", "progress", "modules", "requirements", "health", "docs", "git", "log", "fetch", "push", "doctor", "api", "webhooks", "worker"}
     for index, word in enumerate(words):
         if index > 0 and words[index - 1].lower() in {"--confirm", "--project"}:
             continue
@@ -678,6 +857,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if head == "git" and len(command) > 1:
         if command[1] == "status":
             return _git_status(project)
+        if command[1] == "doctor":
+            return _git_doctor(project)
         if command[1] == "log" and project:
             result = _git(project, "log", "--oneline", "-10")
             print(result.stdout or result.stderr)
@@ -685,10 +866,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if command[1] == "fetch" and project:
             result = _git(project, "fetch", "origin")
             print(result.stdout or result.stderr)
+            if result.returncode == 0:
+                _record_git_sync()
             return result.returncode
         if command[1] == "push":
-            print("Push is disabled until the authorized GitHub account has write access to the configured repository.", file=sys.stderr)
-            return 2
+            return _git_push(project)
     if head == "db" and len(command) > 1:
         if not project:
             return 2

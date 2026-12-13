@@ -1,3 +1,11 @@
+## Sandbox integration extension — 2026-12-13
+
+The existing FastAPI modular monolith now includes `connect_api`, `automation_api`/`automation_worker`, `governance_api` and `security_api`. Native HTML/CSS/JavaScript operations pages share existing assets and call bearer-authorized APIs. No frontend framework was added. Fernet encryption protects synthetic TOTP seeds; bearer/API secrets remain hashed. A separately stored local/operator key is required for MFA custody.
+
+Connect serializes allocations/refunds on the payment, then seller mutations on the connected-account row. Refund compensation posts in the same transaction as the core refund. Automation serializes merchant policy/control/effects, commits an execution lease, then atomically commits the allowlisted scenario effect and result; stale tokens cannot complete another worker's lease. The worker uses a tenant-scoped restricted API connection, not the webhook worker's bypass role. Platform reads derive privileged roles from live authenticated sessions; tenant context changes follow explicit role checks.
+
+New migrations 0010–0014 add reviewer-read policy, Connect/automation/governance/security tables, forced RLS and immutable version/history triggers. Historical revision 0001's dynamic-metadata exclusions were extended only to avoid creating future tables prematurely. Local database records were preserved through migration.
+
 # Architecture (implemented sandbox slice)
 
 ```mermaid

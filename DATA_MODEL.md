@@ -1,3 +1,12 @@
+## Integration tables — 2026-12-13
+
+- `connected_accounts`: merchant-owned synthetic seller state. `connect_allocations`: one immutable full payment split with `seller_amount + platform_fee = amount`. `connect_compensations`: one immutable entry per refund, preserving cumulative integer rounding. `connect_payouts`: idempotent simulated payout; post-refund debt remains visible. `connect_audit`: immutable actor/state history.
+- `automation_controls`: merchant kill switch. `automation_rules`: immutable keyed versions. `automation_executions`: unique rule/event, approval actor, status/attempts/lease/result; `automation_audit`: immutable transitions. Only non-financial scenario generation is permitted.
+- `governance_audit`: immutable security/privacy/admin decisions with actor, role, time, reason, entity, prior and resulting state.
+- `mfa_credentials`: encrypted synthetic TOTP secret, anti-replay counter and hashed recovery codes. `api_credentials`: token hash, display prefix, scopes, expiry and revocation. `security_rate_limits`: atomic minute-window counters; operational expired-counter cleanup remains a limitation.
+
+PostgreSQL tables enforce tenant RLS. Read-only reviewer/admin policies derive roles from the authenticated session; ordinary merchants cannot use platform APIs. Original financial identities and immutable history are retained by synthetic contact anonymization.
+
 # Implemented data model
 
 The diagram shows the current implemented schema only; it is not the full commercial platform ERD. PostgreSQL migrations 0004 through 0008 enable forced row-level policies on all tenant-owned tables, including billing catalog, invoices, subscriptions, billing idempotency, sandbox clocks, dispute evidence, settlement imports, versioned risk, graph links and forecast snapshots.

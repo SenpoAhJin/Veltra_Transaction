@@ -1,3 +1,25 @@
+Implementation commit `d6d7e2e` also passed both GitHub Actions jobs in [run 49084424913](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/49084424913).
+
+## Final patch integration verification — 2026-12-13
+
+Command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/final-integration.xml`, with the disposable PostgreSQL restricted API and separate webhook-worker URLs configured.
+
+**123 passed, 0 failed, 0 skipped**, in 106.90 seconds. Categories overlap: **36 actual Chromium workflows**, **13 PostgreSQL tests**, **21 financial tests**. Two upstream warnings remain (Starlette/AnyIO alias and Alembic path separator); neither was suppressed.
+
+- All six requested mobile dimensions plus 1440×900 desktop passed supported navigation/form/dialog/scroll/empty/error/loading checks. Screenshots remain ignored under `.artifacts/operations-browser/`.
+- Customer creation/XSS/backend validation, dispute evidence, settlement classifications, risk decisions/reasons, graph evidence, scenario evidence, delivery history and tenant isolation passed.
+- Billing creation/payment/download, renewal retry/cancellation, sandbox clock and uncertain invoice response recovery passed. Identity merchant/reviewer/admin browser actions passed, including requirement-level requests and capture restrictions.
+- Connect races verified duplicate allocations, competing payouts/refunds, allocation versus refund, and a forced same-key concurrent refund yielding one refund and one compensation. Ledger and split/refund invariants passed.
+- Two separate restricted-role automation processes produced one approved scenario. Approval, stale leases, bounded retries, kill switch, version supersession, tenant isolation and forbidden financial/recursive actions passed.
+- MFA browser enrollment and recovery login passed after fixing recovery-code line formatting. PostgreSQL competing same-TOTP logins produced one success/one rejection. Scoped API keys, rotation/revocation, memberships/privilege escalation, sessions and access review passed.
+- Both original patch and canonical installer tests passed separately: 2 passed. Repeat canonical dry-run: no changes. All frontend JavaScript files passed `node --check`; `pip check` found no broken requirements.
+- Final disposable PostgreSQL recovery drill matched **46 table digests**, ledger balance, refund ceilings, balanced Connect splits and restored RLS. It used new source/restore databases and did not overwrite existing data. Local report: `.artifacts/recovery/94d8345b3c3c408fa4637bf7885aa496/report.json`.
+- `veltra doctor` observed live API/frontend HTTP responses and local SQLite migration `0014_security_controls`; the original database was backed up before migration. Missing/migrated database diagnostic regression passed.
+
+Earlier failures were reproduced and corrected: installer Windows path/encoding portability, PostgreSQL aggregate serialization in refund compensation, stale migration-head test expectation, and recovery-code display formatting. The final run has no failures/skips. Figma tool quota, broader privacy/retention and actual launch approvals remain outside verified completion. Current fixed inventory: 35/38 original; 45/48 expanded.
+
+## Historical verification checkpoints
+
 # Verification on 2026-12-13
 
 Latest full run after the Figma/browser milestone: **84 passed, 0 failed, 0 skipped** in 71.08 seconds using `.venv312/Scripts/python.exe -m pytest -q`, with restricted API/worker PostgreSQL 18 connections on loopback port 55433. One existing Starlette/AnyIO deprecation warning remains. The final rerun passed after fixing a duplicate-create rollback/RLS failure found during this work; the earlier expanded run had 83 passes and 1 failure. The test now forces conflicting inserts rather than relying only on simultaneous HTTP starts.
@@ -25,21 +47,3 @@ Latest local full-suite run: 40 passed and 4 PostgreSQL-only tests skipped on 20
 Webhook acceptance exercises a controlled HTTP receiver returning 503 then 204, request HMAC/timestamp validation, stable event ID across retries, exponential backoff scheduling, attempt history, dead-lettering after five attempts, expired-lease recovery, tampered localhost URL rejection, and merchant-scoped replay/history APIs.
 
 All eight migrations were applied to a fresh PostgreSQL 18 database; PostgreSQL-specific tests exercise a non-superuser/non-BYPASSRLS API login, cross-tenant reads and writes for payment, billing, dispute, settlement, risk, graph and insight records, hosted checkout, transaction-local context reset on a reused pooled connection, and the separate restricted worker role. Concurrency coverage runs same-key payment creation and duplicate confirmations in parallel, then attempts two partial refunds in parallel and verifies one is rejected at the captured amount ceiling while ledger debits and credits remain equal. Risk coverage verifies versioned amount/velocity rules, reason snapshots, ruleset replay, tenant-scoped review decisions and reviewer notes. Graph/insight coverage verifies evidence-backed customer-payment links, idempotent graph construction, source payment/refund lists, deterministic forecast snapshots and explicit uncertainty bands. Dispute coverage verifies refund-adjusted dispute amounts, evidence-required resolution, immutable evidence and audit events. Settlement coverage verifies source idempotency/conflict and matched/missing/duplicate/mismatch results, including net amounts after refunds. Billing API coverage verifies merchant-owned catalog data, invoice snapshot/idempotency, decline and success attempts, balanced ledger rows, CSV safety, subscription retry/renewal/cancellation and month-end dates. The tests do not establish production backup/restore, broad financial concurrency, real processor behavior or production readiness.
-## Final patch integration verification — 2026-12-13
-
-Command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/final-integration.xml`, with the disposable PostgreSQL restricted API and separate webhook-worker URLs configured.
-
-**123 passed, 0 failed, 0 skipped**, in 106.90 seconds. Categories overlap: **36 actual Chromium workflows**, **13 PostgreSQL tests**, **21 financial tests**. Two upstream warnings remain (Starlette/AnyIO alias and Alembic path separator); neither was suppressed.
-
-- All six requested mobile dimensions plus 1440×900 desktop passed supported navigation/form/dialog/scroll/empty/error/loading checks. Screenshots remain ignored under `.artifacts/operations-browser/`.
-- Customer creation/XSS/backend validation, dispute evidence, settlement classifications, risk decisions/reasons, graph evidence, scenario evidence, delivery history and tenant isolation passed.
-- Billing creation/payment/download, renewal retry/cancellation, sandbox clock and uncertain invoice response recovery passed. Identity merchant/reviewer/admin browser actions passed, including requirement-level requests and capture restrictions.
-- Connect races verified duplicate allocations, competing payouts/refunds, allocation versus refund, and a forced same-key concurrent refund yielding one refund and one compensation. Ledger and split/refund invariants passed.
-- Two separate restricted-role automation processes produced one approved scenario. Approval, stale leases, bounded retries, kill switch, version supersession, tenant isolation and forbidden financial/recursive actions passed.
-- MFA browser enrollment and recovery login passed after fixing recovery-code line formatting. PostgreSQL competing same-TOTP logins produced one success/one rejection. Scoped API keys, rotation/revocation, memberships/privilege escalation, sessions and access review passed.
-- Both original patch and canonical installer tests passed separately: 2 passed. Repeat canonical dry-run: no changes. All frontend JavaScript files passed `node --check`; `pip check` found no broken requirements.
-- Final disposable PostgreSQL recovery drill matched **46 table digests**, ledger balance, refund ceilings, balanced Connect splits and restored RLS. It used new source/restore databases and did not overwrite existing data. Local report: `.artifacts/recovery/94d8345b3c3c408fa4637bf7885aa496/report.json`.
-- `veltra doctor` observed live API/frontend HTTP responses and local SQLite migration `0014_security_controls`; the original database was backed up before migration. Missing/migrated database diagnostic regression passed.
-
-Earlier failures were reproduced and corrected: installer Windows path/encoding portability, PostgreSQL aggregate serialization in refund compensation, stale migration-head test expectation, and recovery-code display formatting. The final run has no failures/skips. Figma tool quota, broader privacy/retention and actual launch approvals remain outside verified completion. Current fixed inventory: 35/38 original; 45/48 expanded.
-

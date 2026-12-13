@@ -51,4 +51,63 @@ Three inventory requirements remain PARTIAL: VLT-033 (broader privacy/export/era
 
 ## Git synchronization
 
-The implementation commit, matching remote HEAD and actual CI result will be reported after commit/push verification. No force push is authorized or used.
+Implementation commit `d6d7e2ef807cdd76b70781cfc1282591197ac62b` was pushed to the authorized repository's `main` branch. `git ls-remote origin refs/heads/main` returned that exact hash. No force push was used. GitHub Actions [49084424913](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/49084424913) passed both the PostgreSQL/Linux and Windows jobs for this implementation commit. The final chat report records the final remote tip after the evidence-only follow-up. A tracked-file credential-pattern scan found zero matches; this is a bounded scan, not a security certification.
+
+## Files changed in the implementation commit
+
+- `.gitignore`
+- `CHANGELOG.md`
+- `CLI_GUIDE.md`
+- `FIGMA_IMPLEMENTATION.md`
+- `IMPLEMENTATION_STATUS.md`
+- `INTEGRATION_REPORT.md`
+- `KNOWN_LIMITATIONS.md`
+- `NEXT_ACTIONS.md`
+- `OPERATIONAL_RUNBOOKS.md`
+- `README.md`
+- `REQUIREMENTS_TRACEABILITY.md`
+- `SECURITY.md`
+- `TEST_RESULTS.md`
+- `backend/app.py`
+- `backend/automation_api.py`
+- `backend/automation_worker.py`
+- `backend/connect_api.py`
+- `backend/diagnostics.py`
+- `backend/governance_api.py`
+- `backend/identity_api.py`
+- `backend/security_api.py`
+- `backend/security_key.py`
+- `backend/ui/operations.css`
+- `backend/ui/operations.html`
+- `backend/ui/operations.js`
+- `backend/ui/workspace.html`
+- `backend/ui/workspace.js`
+- `migrations/versions/0001_sandbox_core.py`
+- `migrations/versions/0010_identity_review_queue.py`
+- `migrations/versions/0011_sandbox_connect.py`
+- `migrations/versions/0012_governed_automation.py`
+- `migrations/versions/0013_governance.py`
+- `migrations/versions/0014_security_controls.py`
+- `pytest.ini`
+- `requirements.lock.txt`
+- `requirements.txt`
+- `scripts/apply_operations_ui.py`
+- `scripts/postgres_recovery_drill.py`
+- `tests/test_automation.py`
+- `tests/test_automation_postgres.py`
+- `tests/test_billing.py`
+- `tests/test_cli.py`
+- `tests/test_connect.py`
+- `tests/test_connect_postgres.py`
+- `tests/test_diagnostics.py`
+- `tests/test_financial_inputs.py`
+- `tests/test_governance.py`
+- `tests/test_identity.py`
+- `tests/test_identity_postgres.py`
+- `tests/test_identity_queue.py`
+- `tests/test_mobile.py`
+- `tests/test_operations_browser.py`
+- `tests/test_operations_installer.py`
+- `tests/test_security_governance_postgres.py`
+- `tests/test_security_settings.py`
+- `veltra/cli.py`

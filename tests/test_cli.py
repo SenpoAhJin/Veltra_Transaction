@@ -7,9 +7,34 @@ import shutil
 from contextlib import closing
 
 from veltra.cli import _db_reset, _db_restore, _follow_logs, _git_push, _normalize, _project, _sqlite_backup, _sqlite_database, main
+from veltra.cli import _progress
 
 
 pytestmark = pytest.mark.unit
+
+
+def test_progress_counts_inventory_and_rejects_missing_requirements(tmp_path, capsys):
+    from pathlib import Path
+    inventory = Path('REQUIREMENTS_TRACEABILITY.md').read_text(encoding='utf-8')
+    path = tmp_path / 'REQUIREMENTS_TRACEABILITY.md'
+    path.write_text(inventory, encoding='utf-8')
+    assert _progress(tmp_path) == 0
+    output = capsys.readouterr().out
+    assert 'Original verified: 29/38 (76.3%)' in output
+    assert 'Expanded verified: 38/48 (79.2%)' in output
+    assert 'VLT-027: PARTIAL' in output
+    path.write_text('\n'.join(line for line in inventory.splitlines() if not line.startswith('| VLT-028 |')), encoding='utf-8')
+    assert _progress(tmp_path) == 2
+    assert 'missing: VLT-028' in capsys.readouterr().err
+
+
+def test_progress_rejects_duplicate_rows(tmp_path, capsys):
+    from pathlib import Path
+    inventory = Path('REQUIREMENTS_TRACEABILITY.md').read_text(encoding='utf-8')
+    row = next(line for line in inventory.splitlines() if line.startswith('| VLT-001 |'))
+    (tmp_path / 'REQUIREMENTS_TRACEABILITY.md').write_text(inventory + '\n' + row, encoding='utf-8')
+    assert _progress(tmp_path) == 2
+    assert 'duplicate inventory row' in capsys.readouterr().err
 
 
 def test_command_normalization_preserves_case_sensitive_paths():

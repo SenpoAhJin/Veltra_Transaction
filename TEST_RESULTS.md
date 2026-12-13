@@ -1,8 +1,10 @@
 # Verification on 2026-12-13
 
-The project `.venv312` full suite passed **53 tests, 0 failed, 0 skipped** with PostgreSQL 18 URLs for the restricted API and worker roles. The ordinary system Python lacks FastAPI; use the project environment. One upstream Starlette/AnyIO deprecation warning remains.
+The project `.venv312` full suite passed **59 tests, 0 failed, 0 skipped** with PostgreSQL 18 URLs for the restricted API and worker roles. The ordinary system Python lacks FastAPI; use the project environment. One upstream Starlette/AnyIO deprecation warning remains.
 
 The initial unchanged SQLite baseline passed 40 tests and skipped 4 PostgreSQL checks. New tests cover server-side logout, session independence and expiry, bounded login inputs, synthetic identity transitions, reviewer authorization, charge suspension, refunds under restrictions, expiry/reverification, PostgreSQL tenant read/write isolation and immutable review history. Existing PostgreSQL payment/refund concurrency tests passed. Empty-to-0008 migration followed by upgrade to 0009 passed locally; no identity table existed at 0008. Browser interaction, identity concurrency and complete application acceptance are not yet verified.
+
+Four additional standalone processes (Python, JavaScript, TypeScript and PowerShell) passed against a separately started Uvicorn server with a migrated disposable SQLite database. Each asserted known totals of PHP 175.00 gross and PHP 25.00 refunded, plus payment/checkout/webhook configuration/logout workflows. Two CLI tests verify progress derives from the full inventory and refuses missing or duplicate requirements. CI at commit 7231a8f passed both PostgreSQL and Windows jobs; subsequent client/CI changes require their own run.
 
 ## Historical evidence
 

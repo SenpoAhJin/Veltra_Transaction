@@ -19,6 +19,30 @@ $env:VELTRA_OWNER_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 
 $env:VELTRA_API_URL = 'http://127.0.0.1:8000'
 ```
 
+## Executed standalone clients
+
+The `examples/` clients use a new synthetic merchant per run, never print credentials, and assert payment capture, persisted payment status, partial refund, single-use checkout, webhook endpoint creation/secret redaction, database-derived totals and session revocation. They require a loopback sandbox API and reject other destinations. Python uses the standard library; JavaScript and TypeScript require Node 24+; PowerShell works with Windows PowerShell or PowerShell 7.
+
+With the API running at `http://127.0.0.1:8000` (override with `VELTRA_API_URL`):
+
+```powershell
+python examples/integration.py
+node examples/integration.mjs
+node examples/integration.mts
+powershell -NoProfile -File examples/integration.ps1
+```
+
+Run `python -m pytest -q tests/test_integration_clients.py` to start an isolated, migrated real HTTP server and execute all four clients automatically. On 2026-12-13 all four passed locally. Missing language runtimes are reported as skips; they do not count as verification. CI explicitly installs Node 24 and runs the clients on Windows as well as the full PostgreSQL job.
+
+These clients configure webhooks and verify event records. They do not run a webhook receiver: `tests/test_webhooks.py` separately asserts actual HMAC-signed delivery, failure, retry, recovery and replay. Do not point clients at a live environment. API keys/scopes and request logs remain incomplete.
+
+For a cURL status check:
+
+```sh
+curl --fail http://127.0.0.1:8000/health
+curl --fail http://127.0.0.1:8000/v1/me -H "Authorization: Bearer $VELTRA_SESSION_TOKEN"
+```
+
 ## Python
 
 This example uses only the Python standard library.

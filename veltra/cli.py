@@ -549,11 +549,36 @@ def _test(project: Path | None, args: Sequence[str] = ()) -> int:
 def _progress(project: Path | None) -> int:
     if not project:
         return 2
-    for filename in ("IMPLEMENTATION_STATUS.md", "REQUIREMENTS_TRACEABILITY.md"):
-        path = project / filename
-        if path.exists():
-            print(f"\n--- {filename} ---")
-            print(path.read_text(encoding="utf-8", errors="replace")[:5000])
+    path = project / "REQUIREMENTS_TRACEABILITY.md"
+    try:
+        inventory = path.read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"Cannot read requirement inventory: {error}", file=sys.stderr)
+        return 2
+    expected = {f"VLT-{n:03d}" for n in range(1, 39)} | {f"CLI-{n:03d}" for n in range(1, 11)}
+    statuses = {}
+    allowed = {"NOT_STARTED", "IN_PROGRESS", "PARTIAL", "IMPLEMENTED", "TESTED", "BLOCKED", "DEFERRED"}
+    for line in inventory.splitlines():
+        columns = [column.strip() for column in line.strip().strip("|").split("|")]
+        if columns[0] not in expected:
+            continue
+        identifier, status = columns[0], columns[-1]
+        if identifier in statuses or status not in allowed:
+            print(f"Invalid or duplicate inventory row: {identifier}", file=sys.stderr)
+            return 2
+        statuses[identifier] = status
+    missing = expected - statuses.keys()
+    if missing:
+        print("Incomplete inventory; missing: " + ", ".join(sorted(missing)), file=sys.stderr)
+        return 2
+    original = sum(status == "TESTED" for identifier, status in statuses.items() if identifier.startswith("VLT-"))
+    expanded = sum(status == "TESTED" for status in statuses.values())
+    print(f"Original verified: {original}/38 ({original / 38:.1%})")
+    print(f"Expanded verified: {expanded}/48 ({expanded / 48:.1%})")
+    print("Only TESTED rows count; partial, blocked and skipped work does not.")
+    for identifier, status in sorted(statuses.items()):
+        if status != "TESTED":
+            print(f"{identifier}: {status}")
     return 0
 
 

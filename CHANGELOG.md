@@ -1,3 +1,11 @@
+# 2026-12-13
+
+- Added synthetic verification lifecycle, purpose-scoped platform decisions, merchant/reviewer interface, capture restrictions, immutable audit history and PostgreSQL RLS migration 0009.
+- Fixed browser-only sign-out with server-side session revocation and bounded login credentials.
+- Added executed Python, JavaScript, TypeScript and PowerShell standalone clients and real-HTTP integration tests.
+- Fixed progress reporting to validate and count the complete fixed inventory.
+- Updated GitHub Actions runtimes and explicit Node 24 client coverage.
+
 # Changelog
 
 ## Unreleased

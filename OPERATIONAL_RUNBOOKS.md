@@ -1,0 +1,63 @@
+# Sandbox operations runbooks
+
+These procedures apply to the local Veltra prototype in simulated mode. They do not authorize live payment activity. Do not put customer card data, passwords, bearer tokens, webhook signing secrets or personal identity documents in incident notes.
+
+## 1. Triage and service recovery
+
+1. Record incident time, environment, affected synthetic merchant, request or event IDs, and observed symptom. Keep credentials and secret headers out of logs and screenshots.
+2. From the configured project, run `veltra status`, `veltra doctor`, `veltra git status`, and `veltra logs --follow` (press Ctrl+C to stop following). Confirm the API is in sandbox mode and inspect the latest application error.
+3. Check `GET /health` and the generated API reference at `http://127.0.0.1:8000/docs`. Do not retry a payment mutation unless its idempotency key and resulting state are understood.
+4. If the local API is stopped, use `veltra start`; to stop it use `veltra stop`. Use `veltra restart` only after recording relevant request IDs and checking for in-flight work.
+5. After recovery, verify `/health`, inspect the affected merchant-scoped resource, and record the observed outcome. Do not claim a real processor or external partner was reconciled.
+
+## 2. Unknown sandbox payment outcome
+
+1. Locate the intent with the owning merchant session: `GET /v1/payment_intents`. Check its ID and status.
+2. If it is still `processing`, call `POST /v1/payment_intents/{id}/resolve` with one documented simulator value (`tok_success` or `tok_declined`). This endpoint models deterministic sandbox resolution only.
+3. If already terminal, do not resolve again. Inspect `GET /v1/ledger/entries` and the payment intent. A successful capture must have balanced ledger postings.
+4. If state and ledger disagree, stop manual mutations, preserve the local database and logs, and escalate as a prototype defect. There is no real-processor reconciliation path.
+
+## 3. Webhook delivery failure
+
+1. Check `veltra status`, `veltra logs`, and deliveries using `GET /v1/webhook_endpoints/{endpoint_id}/deliveries` with the owning merchant session.
+2. Confirm the receiver is an intentional loopback URL, running, and returns a 2xx response. The sandbox rejects non-loopback destinations and does not follow redirects.
+3. For transient failures, keep `veltra worker run` running or execute `veltra worker once` for one poll/attempt. Delivery is at least once; handlers must validate `Veltra-Signature` and deduplicate by `Veltra-Event-Id`.
+4. For a dead-lettered event, inspect delivery history and receiver logs first. After correcting the receiver, use `POST /v1/outbox/{event_id}/replay` with the supported replay request and owning merchant session. Verify the new attempt and final history.
+5. Do not disclose webhook secrets in an incident ticket. The prototype has no dedicated endpoint-secret rotation workflow.
+
+## 4. Dispute evidence and decision
+
+1. Use `GET /v1/disputes` and `GET /v1/disputes/{dispute_id}` under the owning merchant account. Confirm it is open and check the amount against captured value less prior refunds.
+2. Add required evidence with `POST /v1/disputes/{dispute_id}/evidence`. Evidence is append-only; do not include real identity documents or sensitive payment credentials.
+3. Resolve through `POST /v1/disputes/{dispute_id}/resolve` with a supported decision and rationale. Verify the resulting state and audit event.
+4. If dispute or evidence appears cross-merchant, stop and preserve IDs/logs. Do not directly edit ownership or erase history.
+
+## 5. Settlement import exception
+
+1. Inspect `GET /v1/settlements` and the affected batch detail. Imported batches are synthetic and immutable.
+2. Review missing, duplicate or mismatched rows against source payment IDs and expected net captured activity.
+3. Correct the synthetic source file and submit a new import using its documented source identifier. Replaying the same source is idempotent; conflicting replay is rejected.
+4. Do not alter a persisted batch to force a match. Preserve both source files for debugging.
+
+## 6. Local SQLite backup and restore
+
+These CLI database commands are restricted to the project's local SQLite database. They reject PostgreSQL, external database paths and production mode.
+
+1. Stop local services with `veltra stop` and create a backup: `veltra db backup`.
+2. Preserve the generated file under the project's `backups/` directory. The CLI validates SQLite integrity and expected Veltra schema.
+3. To restore, run `veltra db restore <backup-file> --confirm RESTORE`. The current database is saved before replacement.
+4. Run `veltra db status`, `veltra doctor`, and `veltra start`; verify `/health` and affected synthetic records.
+5. If restore validation fails, stop and retain both original and backup. Do not copy a database from outside the project into the restore path.
+
+## 7. Security incident and data handling
+
+1. Stop the affected local process with `veltra stop`; preserve timestamps, request IDs and relevant redacted logs. Do not paste tokens, passwords, private keys or personal data into issues or chat.
+2. Revoke exposed local credentials through the relevant local account/configuration mechanism. The prototype does not implement MFA, API key rotation, centralized security monitoring or a production identity provider.
+3. Check `SECURITY.md`, `KNOWN_LIMITATIONS.md` and `PRODUCTION_READINESS.md` before deciding what the prototype can establish. Notify the responsible project owner through the approved channel.
+4. Resume only after the defect is understood, a regression test or verification is recorded, and the local sandbox is healthy. This is not a production incident-response plan.
+
+## 8. Known recovery limits
+
+- PostgreSQL backup/restore and disaster-recovery drills are not implemented or verified by the `veltra db` CLI; its database commands must not be used for PostgreSQL.
+- There is no live processor, real settlement feed, real merchant verification, MFA, production alerting, service-level objective, or live-money recovery procedure.
+- No third-party payment, bank, identity, or webhook provider was exercised. Simulator state is not evidence of a real financial outcome.

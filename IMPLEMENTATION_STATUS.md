@@ -13,6 +13,8 @@
 - Current measured inventory: 28 / 38 original capabilities (73.7%) and 37 / 48 including CLI items (77.1%). Only TESTED rows count in `REQUIREMENTS_TRACEABILITY.md`.
 - Verification: combined SQLite/API/CLI and PostgreSQL 18 run passed 44 tests (40 non-PostgreSQL and 4 PostgreSQL-specific); the PostgreSQL tests used restricted roles. The concurrency tests also passed five consecutive additional PostgreSQL runs. They cover same-key concurrent payment creation, duplicate concurrent confirmation and competing partial refunds, with balanced ledger and refund-ceiling assertions. The suite also covers auth isolation, ledger outcomes, step-up and timeout resolution, real local webhook failure/retry/recovery and CLI log following, guarded database operations and migration reset in disposable SQLite projects. All eight PostgreSQL 18 migrations were applied from an empty verification database; restricted-role billing, dispute, settlement, risk, graph and insight isolation, RLS pooled-context reset, tenant reads/writes, immutable-history enforcement, role attributes and webhook worker idle path were verified.
 - The CLI Git workflow reports live local/remote heads and ahead/behind state, records successful fetch checks, inspects GitHub CLI identity/write access, scans committed history for common secret patterns and permits a non-forced push only to the authorized origin after preflight checks. GitHub device authentication completed as `SenpoAhJin` with repository `ADMIN` permission. The guarded push uploaded the complete local history; remote `main` was verified at `c0e759c754f06d5f3d56c56b2bdda67e339cac80`.
+- Added `OPERATIONAL_RUNBOOKS.md` with sandbox triage and recovery steps for uncertain payments, webhook failures, disputes, settlement exceptions, SQLite backup/restore and security incidents. It records PostgreSQL and production recovery gaps; VLT-037 remains PARTIAL pending drills and broader operational controls.
+- Added `.github/workflows/ci.yml`: a PostgreSQL 18 job applies migrations and creates restricted API/worker logins before running the complete suite, and a Windows job exercises the case-insensitive CLI and CLI tests. The workflow uses read-only repository permissions and does not deploy. Remote Actions results are pending workflow execution.
 - The ignored `.pgtest/` PostgreSQL data directory remains local and untracked. Its server is currently stopped; restarting it failed because this execution environment denied binding localhost TCP sockets. The database files were preserved. No live processor, raw card handling, real identity data, regulatory approval or production readiness is present.
 
 ## CLI installation and GitHub
@@ -23,5 +25,5 @@
 ## Remaining work
 
 1. Extend PostgreSQL race coverage to invoice payment, subscription renewal, settlement replay, dispute adjustments and webhook/automation workers.
-2. Add PostgreSQL backup/restore drills and recovery documentation.
+2. Add PostgreSQL backup/restore drills and validate the documented recovery procedures.
 3. Continue incomplete identity, Connect, Automate, administration, developer, security/privacy, UI and operations requirements.

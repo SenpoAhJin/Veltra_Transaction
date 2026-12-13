@@ -40,7 +40,7 @@ This is the fixed, broad prototype inventory used for the current completion mea
 | VLT-034 | Blueprint pp. 5, 9, 54, 112, 172 | Synthetic seed, reset and persistence recovery are repeatable | Reliability | CLI seed repeated against the local sandbox; reset/migration and validated backup/restore tested in disposable SQLite projects | TESTED |
 | VLT-035 | Blueprint pp. 9, 20–29, 41, 143 | Merchant UI connects to real API with responsive checkout/dashboard | Web | Console and checkout work; remaining screens absent | PARTIAL |
 | VLT-036 | Blueprint pp. 4, 9, 20, 65 | Critical financial invariants, tenant security and lifecycle tests run | QA | Combined run: 40 SQLite/API/CLI tests plus 4 PostgreSQL 18 tests under restricted roles; concurrent duplicate creation/capture and refund-limit races preserve one payment, one charge and balanced ledger postings | TESTED |
-| VLT-037 | Blueprint pp. 6, 8, 49, 137–139 | Incident, recovery, webhook, dispute and security runbooks exist | Operations | Not implemented | DEFERRED |
+| VLT-037 | Blueprint pp. 6, 8, 49, 137–139 | Incident, recovery, webhook, dispute and security runbooks exist | Operations | Added sandbox procedures for service triage, unknown outcomes, webhook failures, disputes, settlement exceptions, SQLite recovery and security incidents; PostgreSQL and production drills remain unverified | PARTIAL |
 | VLT-038 | Blueprint pp. 3, 6, 9–10 | Legal/partner/security launch gates are explicit and live mode unavailable | Governance | No live path; gates documented as unresolved | PARTIAL |
 
 ## Measured completion
@@ -59,7 +59,7 @@ These additions are tracked independently and do not change the fixed 38-item ba
 | CLI-004 | Status and diagnostics report live observations | API probe, git and dependency checks are performed at runtime | PARTIAL |
 | CLI-005 | API start/stop/restart manage only the Veltra process | Started the actual local API, received `/health` 200 in simulated mode, then stopped the recorded process from `%TEMP%` | TESTED |
 | CLI-006 | Open dashboard and inspect/follow service logs | Local dashboard open command verified with URL dispatch; log follow verified against appended service log lines and clean Ctrl+C exit | TESTED |
-| CLI-007 | Run automated tests and Alembic migrations from CLI | Current 39-test SQLite suite passes; CLI migration and applied-revision status commands were verified | TESTED |
+| CLI-007 | Run automated tests and Alembic migrations from CLI | Current 40-test non-PostgreSQL suite passes; CLI migration and applied-revision status commands were verified | TESTED |
 | CLI-008 | Report modules, requirements and implementation progress | `modules` and `progress` render current workspace inventory and status docs | TESTED |
 | CLI-009 | Destructive database reset/restore and seed are confirmation-safe | Exact confirmation required; reset/restore create validated backups and were tested in disposable SQLite projects; real synthetic seed run twice returned the same payment | TESTED |
 | CLI-010 | Git fetch/status/log are available and push is restricted to authorized destination | Dynamic status/doctor, destination and history checks, permission-aware push path and guarded non-forced push verified against authorized origin; remote `main` hash matched local `c0e759c` | TESTED |

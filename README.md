@@ -43,4 +43,6 @@ SQLite database backup/restore/reset and synthetic seeding are available with sa
 - Database-derived dashboard totals and a simple responsive merchant console.
 - Read-only, merchant-scoped financial assistant with query provenance (no LLM or generated SQL).
 
-Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `DEVELOPER_GUIDE.md` for Python, JavaScript, TypeScript and PowerShell examples. See `CLI_GUIDE.md`, `TEST_RESULTS.md`, `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for operating guidance and verified scope.
+Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `DEVELOPER_GUIDE.md` for Python, JavaScript, TypeScript and PowerShell examples, and `OPERATIONAL_RUNBOOKS.md` for sandbox recovery procedures. See `CLI_GUIDE.md`, `TEST_RESULTS.md`, `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for verified scope and limitations.
+
+GitHub Actions runs the locked Python suite against PostgreSQL 18 with restricted API and worker roles, plus a Windows CLI smoke test. It has read-only repository permissions and does not deploy.

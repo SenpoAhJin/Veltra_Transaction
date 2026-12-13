@@ -1,0 +1,66 @@
+name: sandbox-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: veltra
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veltra"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://veltra_api_login:ci-api-password@127.0.0.1:5432/veltra
+      VELTRA_RLS_TEST_URL: postgresql+psycopg://veltra_api_login:ci-api-password@127.0.0.1:5432/veltra
+      WORKER_DATABASE_URL: postgresql+psycopg://veltra_worker_login:ci-worker-password@127.0.0.1:5432/veltra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - name: Install locked dependencies and project
+        run: python -m pip install -r requirements.lock.txt -e .
+      - name: Apply migrations and restricted database roles
+        shell: bash
+        run: |
+          DATABASE_URL='postgresql+psycopg://postgres:postgres@127.0.0.1:5432/veltra' python -m alembic upgrade head
+          psql 'postgresql://postgres:postgres@127.0.0.1:5432/veltra' -v ON_ERROR_STOP=1 -f scripts/postgres_roles.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:5432/veltra' -v ON_ERROR_STOP=1 -c "CREATE ROLE veltra_api_login LOGIN PASSWORD 'ci-api-password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; GRANT veltra_runtime TO veltra_api_login; CREATE ROLE veltra_worker_login LOGIN PASSWORD 'ci-worker-password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; GRANT veltra_worker TO veltra_worker_login;"
+      - name: Run API, financial, security, CLI and PostgreSQL tests
+        run: python -m pytest -q
+
+  windows-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - name: Install locked dependencies and project
+        run: python -m pip install -r requirements.lock.txt -e .
+      - name: Verify case-insensitive command and CLI suite
+        shell: pwsh
+        run: |
+          veltra STATUS
+          python -m pytest -q tests/test_cli.py

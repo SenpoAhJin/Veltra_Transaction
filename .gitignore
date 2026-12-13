@@ -33,3 +33,7 @@ credentials/
 private-data/
 .artifacts/
 *.egg-info/
+
+# Supplied integration bundle; canonical source and tests are retained separately.
+VELTRA_Unavailable_UI_Implementation_Patch/
+VELTRA_Unavailable_UI_Implementation_Patch.zip

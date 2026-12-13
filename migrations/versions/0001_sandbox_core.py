@@ -16,6 +16,10 @@ def upgrade():
         "risk_rules", "risk_assessments", "risk_reviews",
         "graph_relationships", "financial_insights",
         "verification_cases", "verification_history",
+        "connected_accounts", "connect_allocations", "connect_compensations", "connect_payouts", "connect_audit",
+        "automation_controls", "automation_rules", "automation_executions", "automation_audit",
+        "governance_audit",
+        "mfa_credentials", "api_credentials", "security_rate_limits",
     }
     tables = [table for table in Base.metadata.sorted_tables if table.name not in later_tables]
     Base.metadata.create_all(bind=op.get_bind(), tables=tables)

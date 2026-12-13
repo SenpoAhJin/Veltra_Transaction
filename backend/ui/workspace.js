@@ -24,6 +24,7 @@ async function busy(button, work, message) {
 async function authenticate(register, button) {
   await busy(button, async () => {
     const payload = {email: $('#email').value, password: $('#password').value};
+    if (!register) payload.code = $('#otp').value;
     if (register) payload.merchant_name = $('#merchant').value;
     const result = await post('/v1/auth/' + (register ? 'register' : 'login'), payload);
     token = result.access_token; localStorage.setItem('veltra_token', token); $('#password').value = ''; $('#authmsg').textContent = ''; await load();

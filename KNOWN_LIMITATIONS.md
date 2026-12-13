@@ -1,3 +1,16 @@
+## Current integration limitations — 2026-12-13
+
+- Figma Starter tool limit prevents remaining high-fidelity translations. All supported navigation destinations have real API workflows; visual completeness is not claimed.
+- Automate permits only owner-approved scenario generation on captured-payment/refund events. No automated financial mutations exist. A scan processes up to 1000 unprocessed events per current policy; subsequent polls continue discovery. Rules and audit are immutable; execution state is mutable and leased.
+- Connect supports one full seller/platform split per captured payment before its first refund. A refund after a simulated payout records negative seller availability; it never fabricates returned funds. No bank or seller-document integration exists.
+- Memberships are within one merchant. Owners cannot provision platform roles. Administrative tools expose bounded oversight/investigations; identity decisions require the separate reviewer role. Lists are bounded and are not an enterprise analytics/administration platform.
+- MFA key custody is local sandbox configuration, using an ignored key file or operator environment variable. Back up that key separately. Enterprise KMS, encryption-key rotation/recovery drills and identity-provider integration remain unverified.
+- Rate limits persist per email/credential across processes. They do not replace edge/IP abuse controls; expired counter cleanup still needs an operational retention mechanism.
+- Privacy supports an allowlisted export and synthetic customer contact anonymization. Approved retention schedules, comprehensive erasure/export and legal bases remain incomplete; financial/audit history is retained.
+- Recovery was drilled only with newly created local PostgreSQL databases. No live database was overwritten. Off-site durability, production RPO/RTO and actual incident operations are unverified.
+- Live processing, real identity documents and commercial/regulatory launch approvals remain unavailable.
+
+
 # Known limitations
 
 - Prototype only; no processor, live funds, acquiring, provider settlement or payout transfer.

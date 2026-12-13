@@ -1,0 +1,24 @@
+/* Extends existing Veltra design tokens rather than replacing the payment shell. */
+.ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ops-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ops-panel{background:#fff;border-radius:13px;padding:22px;min-width:0;margin-bottom:18px}
+.ops-panel h2{margin-bottom:14px}.ops-panel .intro{margin-top:0}
+.ops-form{display:grid;gap:16px}.ops-form.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ops-form .wide{grid-column:1/-1}.ops-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ops-list{display:grid;gap:12px}.ops-record{border:1px solid #dfe5ee;border-radius:10px;padding:15px;background:#fbfcff;min-width:0}
+.ops-record h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}.ops-record p{margin:4px 0;font-size:12px;overflow-wrap:anywhere}
+.ops-record .actions{justify-content:flex-start;margin-top:12px}
+.ops-muted{color:var(--muted)}.ops-number{font-size:26px;font-weight:700;color:#18243a;overflow-wrap:anywhere}
+.ops-status{display:inline-block;border-radius:24px;padding:6px 10px;background:#f0edff;color:#6443b4;font-size:11px;font-weight:600}
+.ops-status.matched,.ops-status.approved,.ops-status.succeeded{background:#e3f5ec;color:#127a5a}
+.ops-status.missing,.ops-status.pending,.ops-status.review,.ops-status.needs_response{background:#fff3da;color:#8b4c0b}
+.ops-status.mismatch,.ops-status.duplicate,.ops-status.rejected,.ops-status.block{background:#fdebed;color:#b93f50}
+.ops-code{background:#0d1930;color:#e2e8f7;border-radius:9px;padding:16px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.ops-feedback{min-height:20px;color:#596a83;line-height:1.5}
+.ops-controls button{min-height:44px}.ops-form textarea{min-height:90px;width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#f5f7fb;color:inherit}
+.ops-form select,.ops-form input{max-width:100%}.ops-detail{display:grid;grid-template-columns:150px 1fr;gap:12px;overflow-wrap:anywhere}
+.ops-detail dt{color:#596a83}.ops-detail dd{margin:0;white-space:pre-wrap}
+.ops-table{width:100%;min-width:640px}.ops-table button{min-height:44px}.ops-help{background:#eaf0ff;padding:12px;border-radius:9px;color:#244780}
+.ops-tag{color:#596a83;font-size:11px;margin-bottom:8px}.ops-links{display:flex;gap:14px;flex-wrap:wrap}
+@media(max-width:1000px){.ops-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ops-grid,.ops-grid.three{grid-template-columns:1fr}.ops-form.two{grid-template-columns:1fr}.ops-panel{padding:18px}.ops-controls button{flex:1}.ops-detail{grid-template-columns:1fr;gap:3px}.ops-detail dd{margin-bottom:9px}}

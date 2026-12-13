@@ -5,4 +5,5 @@ psycopg[binary]>=3.2,<4
 alembic>=1.14,<2
 httpx>=0.24,<0.25
 pydantic==1.10.27
+cryptography==51.0.1
 --no-binary=pydantic

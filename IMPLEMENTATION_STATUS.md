@@ -1,3 +1,16 @@
+## 2026-12-13 patch and sandbox workflow integration
+
+The extracted patch was found at `VELTRA_Unavailable_UI_Implementation_Patch/veltra_ui_patch`. README, installer, assets and fixture test were inspected; dry-run reported five intended files; installation created ignored backups. Its Windows path/encoding test defect was fixed and both supplied/canonical installer tests passed. The refined canonical installer now reports no changes on repeat dry-run. Extracted duplicates, caches, backups, databases and secrets are excluded from Git.
+
+New routes: `/customers`, `/disputes`, `/reconcile`, `/risk`, `/insights`, `/developers`, `/connect`, `/automate`, `/administration`, `/privacy`, `/security`. Billing and Identity now use the shared shell. Actual APIs supply data and mutations; empty/error/loading states and text-only untrusted rendering are exercised. Administration remains role restricted; supported scope is stated on each page. No static financial sample records replace API results.
+
+Connect adds balanced allocations, synthetic onboarding, idempotent payouts, compensating refunds, debt accounting and immutable audit. Automate adds immutable policy versions, approvals, a tenant-scoped worker, leases/retries/kill switch and audit; its sole permitted action generates non-financial scenarios. Identity adds a purpose-scoped reviewer queue, case history and requirement-level requests. Security adds encrypted TOTP/recovery, scoped keys/rotation, persistent rate limits, memberships, session management and access review. Privacy exports omit credentials and preserve immutable financial records during contact anonymization. Separate admin/reviewer roles prevent ordinary merchant platform access.
+
+Migrations: `0010_identity_review_queue` through `0014_security_controls`; forced PostgreSQL RLS and immutable financial/audit triggers cover the new tables. A deterministic same-key concurrent refund regression exposed a stale pre-lock idempotency read; the refund endpoint now rechecks after acquiring the payment lock, yielding one refund and one compensation.
+
+Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, Connect `3:2`, Automate `3:80`. The Figma Starter tool limit blocked subsequent Administration inspection; remaining design translations are not claimed complete. Privacy retention approvals, broader erasure/export, remaining visual work and commercial approvals remain unresolved. Verified inventory: **35/38 original; 45/48 expanded**. Historical sections below retain their earlier evidence.
+
+
 # Implementation status
 
 ## Figma and browser continuation ? 2026-12-13

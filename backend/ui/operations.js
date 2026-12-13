@@ -1,0 +1,383 @@
+'use strict';
+/* Veltra operations: only calls the existing merchant-scoped sandbox API.
+   DOM construction uses textContent; no user/provider data is rendered as HTML. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const section = location.pathname.slice(1).replace(/\/$/, '');
+  const pages = {
+    customers: ['Customers', 'Manage customers attached to your synthetic merchant workspace.'],
+    disputes: ['Disputes', 'Review sandbox dispute cases and immutable evidence history.'],
+    reconcile: ['Reconciliation', 'Compare synthetic settlement imports to captured payments.'],
+    risk: ['Risk & graph', 'Inspect deterministic policy decisions and source-backed relationships.'],
+    insights: ['Financial insights', 'Scenario forecasts with evidence and explicitly uncalibrated uncertainty.'],
+    developers: ['Developers', 'Inspect sandbox webhooks, event deliveries and API documentation.'],
+    billing: ['Billing', 'Products, invoices and recurring subscriptions with understandable status.'],
+    identity: ['Identity verification', 'Keep sensitive reviews clear, auditable and explicitly synthetic.'],
+    connect: ['Connect', 'Simulated connected accounts and balanced financial allocations.'],
+    automate: ['Automate', 'Rules are transparent, bounded and auditable, with approval for every execution.'],
+    administration: ['Administration', 'Role-separated sandbox oversight and documented investigations.'],
+    privacy: ['Privacy', 'Synthetic data inventory, exports and eligible contact anonymization.'],
+    security: ['Security settings', 'Manage authenticators, scoped credentials, sessions and merchant access.']
+  };
+  const page = pages[section];
+  if (!page) { location.replace('/'); return; }
+  $('page-title').textContent = page[0];
+  $('subtitle').textContent = page[1];
+  $('breadcrumb').textContent = 'Workspace / ' + page[0];
+  document.title = 'Veltra · ' + page[0];
+  for (const link of document.querySelectorAll('#sidebar a[href]')) {
+    if (link.getAttribute('href') === '/' + section) link.setAttribute('aria-current', 'page');
+  }
+  const authToken = () => localStorage.getItem('veltra_token');
+  const money = (minor, currency='PHP') => Number.isSafeInteger(minor)&&currency==='PHP' ? (minor/100).toLocaleString('en-PH', {style:'currency',currency}) : 'Unavailable';
+  const short = value => String(value ?? '—').slice(0, 16);
+  const displayDate = value => value ? new Date(value).toLocaleString('en-PH', {timeZone:'Asia/Manila'}) : '—';
+  const el = (tag, content, cls) => {
+    const n = document.createElement(tag); if (content !== undefined && content !== null) n.textContent = String(content);
+    if (cls) n.className = cls; return n;
+  };
+  const add = (parent, ...children) => {parent.append(...children); return parent;};
+  function field(label, type='text', required=true) {
+    const wrap=el('label',label); const input=document.createElement(type==='textarea'?'textarea':'input');
+    if(type!=='textarea')input.type=type; input.required=required; wrap.append(input); return {wrap,input};
+  }
+  function box(title, text) {const b=el('section',undefined,'ops-panel');add(b,el('h2',title));if(text)add(b,el('p',text,'intro'));return b;}
+  function button(text,fn,secondary=false){const b=el('button',text,secondary?'secondary':'');b.type='button';b.addEventListener('click',fn);return b;}
+  const status = value => el('span',String(value||'unknown').replaceAll('_',' '),'ops-status '+String(value||'').replace(/[^a-z_]/gi,''));
+  function rec(title, meta, state){const r=el('article',undefined,'ops-record');add(r,el('h3',title),el('p',meta));if(state)r.append(status(state));return r;}
+  function empty(text){return el('p',text,'ops-muted');}
+  const feedback = target => {const n=el('p','', 'ops-feedback');n.setAttribute('role','status');target.append(n);return n;};
+  function detail(title, obj){$('detail-title').textContent=title;const root=$('detail-content');root.replaceChildren();const dl=el('dl',undefined,'ops-detail');
+    Object.entries(obj).forEach(([k,v])=>add(dl,el('dt',k),el('dd',v===null||v===undefined?'—':v)));root.append(dl);if(!$('detail-dialog').open)$('detail-dialog').showModal();return root;}
+  $('close-detail').onclick=()=>$('detail-dialog').close();
+  $('detail-dialog').addEventListener('close',()=>$('detail-content').replaceChildren());
+  $('menu').onclick=()=>{const opened=document.body.classList.toggle('menu-open');$('menu').setAttribute('aria-expanded',String(opened));};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('menu-open');$('menu').setAttribute('aria-expanded','false');}});
+  async function api(path,opts={}) {
+    const token=authToken();if(!token){location.replace('/');throw Error('Sign in to access merchant operations.');}
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+token,...opts.headers};
+    const resp=await fetch(path,{...opts,headers});let result;try{result=await resp.json();}catch{result={};}
+    if(resp.status===401){localStorage.removeItem('veltra_token');location.replace('/');throw Error('Your session has expired. Sign in again.');}
+    if(!resp.ok){const error=Error(typeof result.detail==='string'?result.detail:`Request failed (${resp.status})`);error.status=resp.status;throw error;}
+    const listPaths=['/v1/customers','/v1/payment_intents','/v1/disputes','/v1/settlements','/v1/risk/reviews','/v1/risk/assessments','/v1/risk/rules','/v1/graph/relationships','/v1/insights/forecasts','/v1/webhook_endpoints','/v1/events','/v1/security/members','/v1/admin/identity','/v1/admin/merchants'];
+    if((!opts.method||opts.method==='GET')&&(listPaths.includes(path.split('?')[0])||/^\/v1\/webhook_endpoints\/[^/]+\/deliveries$/.test(path))&&!Array.isArray(result))throw Error('The service returned an unexpected data format. Refresh or contact the sandbox operator.');
+    return result;
+  }
+  const post=(path,payload,headers={})=>api(path,{method:'POST',body:JSON.stringify(payload),headers});
+  async function guarded(b, message, action){if(b.disabled)return;b.disabled=true;message.textContent='Working…';try{const result=await action();message.textContent=result||'Completed.';}catch(e){message.textContent=e.message;}finally{b.disabled=false;}}
+  function confirmText(text){return window.confirm(text+'\n\nSynthetic sandbox only. No real financial processing.');}
+  async function boot(){
+    $('loading').hidden=false;$('error').hidden=true;$('content').replaceChildren();
+    try{const me=await api('/v1/me');$('merchant-name').textContent=me.merchant_name||'Merchant workspace';
+      const handlers={customers,disputes,reconcile,risk,insights,developers,billing,identity,connect,automate,administration,privacy,security};await handlers[section](me);
+    }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+    finally{$('loading').hidden=true;}
+  }
+  $('logout').onclick=async()=>{try{await post('/v1/auth/logout',{});}catch{}finally{localStorage.removeItem('veltra_token');location.replace('/');}};
+  $('refresh').onclick=boot;
+  async function customers(){const list=await api('/v1/customers');const root=$('content');const layout=el('div',undefined,'ops-grid');const formPanel=box('Add customer','Only synthetic contact details are permitted.');const form=el('form',undefined,'ops-form');const name=field('Customer name'),email=field('Email','email');name.input.maxLength=160;email.input.maxLength=254;
+    const message=feedback(form);const submit=button('Create customer',()=>{});submit.type='submit';add(form,name.wrap,email.wrap,submit,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(submit,message,async()=>{const x=await post('/v1/customers',{name:name.input.value,email:email.input.value});form.reset();await boot();return 'Customer created: '+x.id;});});formPanel.append(form);
+    const records=box('Customers',`${list.length} merchant-scoped record(s)`);const holder=el('div',undefined,'ops-list');list.forEach(c=>{const r=rec(c.name,c.email);r.append(button('View details',()=>detail('Customer', {ID:c.id,Name:c.name,Email:c.email,Created:displayDate(c.created_at)}),true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty('No customers yet. Create a synthetic customer.'));add(layout,formPanel,records);root.append(layout);
+  }
+  async function disputes(){const [list,payments]=await Promise.all([api('/v1/disputes'),api('/v1/payment_intents')]);const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Dispute cases',`${list.length} cases • evidence is append-only`);const holder=el('div',undefined,'ops-list');
+    list.forEach(c=>{const r=rec(short(c.id)+' · '+money(c.amount,c.currency),'Payment '+short(c.payment_intent_id)+' · '+c.reason,c.status);r.append(button('Review case',async()=>{try{const row=await api('/v1/disputes/'+encodeURIComponent(c.id));const panel=detail('Dispute '+short(row.id),{ID:row.id,Payment:row.payment_intent_id,Amount:money(row.amount,row.currency),Status:row.status,Reason:row.reason,'Response due':displayDate(row.response_due_at)});const evidence=box('Evidence history');if(!row.evidence?.length)evidence.append(empty('No evidence submitted.'));(row.evidence||[]).forEach(v=>evidence.append(rec(v.evidence_type,v.description+' · '+displayDate(v.created_at))));panel.append(evidence);if(row.status==='needs_response'){const form=el('form',undefined,'ops-form');const type=field('Evidence type'),desc=field('Evidence description','textarea');const message=feedback(form);const b=button('Add evidence',()=>{});b.type='submit';add(form,type.wrap,desc.wrap,b,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(b,message,async()=>{await post('/v1/disputes/'+encodeURIComponent(row.id)+'/evidence',{evidence_type:type.input.value,description:desc.input.value});$('detail-dialog').close();await boot();return 'Evidence recorded.';});});panel.append(form);}}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty('No dispute cases.'));
+    const newPanel=box('Open synthetic dispute','The payment must be succeeded and belong to your merchant.');const form=el('form',undefined,'ops-form');const selectWrap=el('label','Succeeded payment');const select=el('select');select.required=true;const ok=payments.filter(x=>x.status==='succeeded');ok.forEach(p=>{const opt=el('option',short(p.id)+' · '+money(p.amount));opt.value=p.id;select.append(opt)});selectWrap.append(select);const reference=field('Synthetic processor reference'),amount=field('Amount (centavos)','number'),reason=field('Dispute reason');amount.input.min='1';amount.input.step='1';reason.input.minLength=3;const msg=feedback(form),sub=button('Create dispute',()=>{});sub.type='submit';add(form,selectWrap,reference.wrap,amount.wrap,reason.wrap,sub,msg);if(!ok.length)form.append(empty('Create and succeed a sandbox payment before opening a dispute.'));sub.disabled=!ok.length;form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{const val=Number(amount.input.value);if(!Number.isSafeInteger(val)||val<=0)throw Error('Enter a positive integer amount in centavos.');const b={payment_intent_id:select.value,processor_reference:reference.input.value,amount:val,reason:reason.input.value};const result=await post('/v1/disputes',b);await boot();return 'Created dispute '+result.id;});});newPanel.append(form);add(layout,records,newPanel);root.append(layout);
+  }
+  async function reconcile(){const batches=await api('/v1/settlements');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Settlement batches',`${batches.length} synthetic import(s)`);const holder=el('div',undefined,'ops-list');batches.forEach(b=>{const r=rec(short(b.source_id),`${b.row_count} rows · ${displayDate(b.created_at)}`);const stats=el('div',undefined,'ops-controls');[['matched',b.matched_count],['missing',b.missing_count],['duplicate',b.duplicate_count],['mismatch',b.mismatch_count]].forEach(([k,v])=>stats.append(status(k+': '+v)));r.append(stats);r.append(button('Inspect rows',async()=>{try{const x=await api('/v1/settlements/'+encodeURIComponent(b.id));const content=detail('Settlement '+x.source_id,{Source:x.source_id,Rows:x.row_count,Matched:x.matched_count,Missing:x.missing_count,Duplicates:x.duplicate_count,Mismatches:x.mismatch_count});const list=box('Classified rows');(x.rows||[]).forEach(z=>{const entry=rec(short(z.external_id)+' · '+money(z.amount,z.currency),'Payment '+short(z.payment_intent_id)+' · Expected '+(z.expected_amount===null?'—':money(z.expected_amount,z.currency))+' · '+z.reason,z.status);list.append(entry);});content.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!batches.length)records.append(empty('No settlement batches imported.'));
+    const formPanel=box('Import synthetic settlement batch','Provide JSON rows. This imports only synthetic data, never a real settlement file.');const form=el('form',undefined,'ops-form');const source=field('Unique source ID');const rows=field('Rows JSON array','textarea');rows.input.value='[\n  {"external_id":"example-row-1","payment_intent_id":"PAYMENT_ID","amount":10000,"currency":"PHP"}\n]';rows.input.rows=7;const msg=feedback(form),sub=button('Import sandbox batch',()=>{});sub.type='submit';add(form,source.wrap,rows.wrap,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{let parsed;try{parsed=JSON.parse(rows.input.value);}catch{throw Error('Enter valid JSON.');}if(!Array.isArray(parsed)||!parsed.length)throw Error('Rows must be a nonempty array.');if(!confirmText('Import this synthetic settlement batch?'))return 'Import canceled.';const x=await post('/v1/settlements/import',{source_id:source.input.value,rows:parsed});await boot();return 'Imported '+x.id;});});formPanel.append(form);add(layout,records,formPanel);root.append(layout);
+  }
+  async function risk(){const [reviews,assessments,rules,edges]=await Promise.all([api('/v1/risk/reviews?status=all'),api('/v1/risk/assessments'),api('/v1/risk/rules'),api('/v1/graph/relationships')]);const root=$('content');const summary=el('div',undefined,'ops-grid three');const values=[['Pending reviews',reviews.filter(r=>r.status==='pending').length],['Assessments',assessments.length],['Evidence links',edges.length]];values.forEach(([k,v])=>{const p=box(k);p.append(el('div',v,'ops-number'));summary.append(p)});root.append(summary);const layout=el('div',undefined,'ops-grid');const cases=box('Human risk reviews','Scores are deterministic policy outputs, not calibrated fraud probabilities.');const list=el('div',undefined,'ops-list');reviews.forEach(r=>{const entry=rec(short(r.id),'Payment '+short(r.payment_intent_id)+' · '+displayDate(r.created_at),r.status);entry.append(button('Review',()=>{const panel=detail('Risk review',{ID:r.id,Payment:r.payment_intent_id,Status:r.status,Actor:r.reviewed_by||'—',Note:r.decision_note||'—'});if(r.status!=='pending')return;const f=el('form',undefined,'ops-form');const note=field('Required decision note','textarea');note.input.minLength=3;const actions=el('div',undefined,'ops-controls');const msg=feedback(f);for(const outcome of ['approved','rejected']){const b=button(outcome==='approved'?'Approve':'Reject',()=>guarded(b,msg,async()=>{if(!note.input.value.trim()||note.input.value.trim().length<3)throw Error('Provide a decision note of at least three characters.');if(!confirmText('Record this risk review decision?'))return 'Decision canceled.';await post('/v1/risk/reviews/'+encodeURIComponent(r.id)+'/decision',{outcome,note:note.input.value});$('detail-dialog').close();await boot();return 'Review decision recorded.'}),outcome==='rejected');actions.append(b)}add(f,note.wrap,actions,msg);panel.append(f);},true));list.append(entry)});cases.append(list);if(!reviews.length)cases.append(empty('No risk review cases.'));
+    const graph=box('Graph evidence',`${edges.length} merchant-scoped, persisted source link(s)`);const graphActions=el('div',undefined,'ops-controls');const msg=feedback(graph);const sync=button('Build payment relationships',()=>guarded(sync,msg,async()=>{const v=await post('/v1/graph/build',{});await boot();return `Created ${v.created_count} relationship(s).`; }));graphActions.append(sync);graph.append(graphActions);edges.slice(0,12).forEach(x=>graph.append(rec(short(x.source?.id)+' → '+short(x.target?.id),x.evidence?.summary||x.relation)));if(!edges.length)graph.append(empty('No stored edges yet. Graph relationships are not evidence of fraud by themselves.'));graph.append(el('h2','Versioned rules'));rules.slice(0,8).forEach(x=>graph.append(rec(x.name,`${x.rule_type} · threshold ${x.threshold} · ${x.points} points · version ${x.version}`)));add(layout,cases,graph);root.append(layout);
+    const results=box('Risk assessments','Versioned rule results and their recorded reasons.');
+    if(!assessments.length)results.append(empty('No risk assessments yet.'));
+    assessments.forEach(a=>{const row=rec('Payment '+a.payment_intent_id,'Score '+a.score+' / 100',a.decision);
+      a.reasons.forEach(reason=>row.append(el('p',reason.name+' · v'+reason.version+' · observed '+reason.observed+' / threshold '+reason.threshold+' · '+reason.points+' points')));
+      if(!a.reasons.length)row.append(empty('No enabled rule triggered.'));results.append(row);});root.append(results);
+  }
+  async function insights(){const reports=await api('/v1/insights/forecasts');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Evidence-backed scenarios','Repeats the trailing net amount; the range is NOT a calibrated confidence interval.');if(!reports.length)records.append(empty('No insight snapshots.'));reports.forEach(r=>{const x=rec('Next '+r.horizon_days+' days · '+money(r.forecast_amount),`${r.observed_payment_count} observed payment(s) · ${displayDate(r.created_at)}`);x.append(el('p','Illustrative range: '+money(r.range?.lower)+'–'+money(r.range?.upper)));x.append(button('Inspect evidence',()=>detail('Forecast evidence',{ID:r.id,Formula:r.evidence?.formula||'—',Uncertainty:r.uncertainty,Observed:money(r.observed_net_amount),'Payment IDs':(r.evidence?.payment_ids||[]).join(', ')||'—'}),true));records.append(x)});
+    const create=box('Create deterministic scenario','Select a lookback horizon. No machine-learning accuracy is claimed.');const form=el('form',undefined,'ops-form');const label=el('label','Lookback horizon');const sel=el('select');[7,30,90].forEach(n=>{let opt=el('option',n+' days');opt.value=String(n);if(n===30)opt.selected=true;sel.append(opt)});label.append(sel);const msg=feedback(form),sub=button('Generate scenario',()=>{});sub.type='submit';add(form,label,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{await post('/v1/insights/forecast',{horizon_days:Number(sel.value)});await boot();return 'Scenario recorded.';});});create.append(form);add(layout,records,create);root.append(layout);
+  }
+  async function developers(){const [endpoints,events]=await Promise.all([api('/v1/webhook_endpoints'),api('/v1/events')]);const root=$('content');const intro=box('Developer tools','Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.');const links=el('div',undefined,'ops-links');const guide=el('a','OpenAPI documentation →');guide.href='/docs';guide.target='_blank';guide.rel='noopener';links.append(guide);intro.append(links);root.append(intro);
+    const layout=el('div',undefined,'ops-grid');const webhooks=box('Webhook endpoints',`${endpoints.length} configured loopback receiver(s)`);endpoints.forEach(ep=>{const entry=rec(short(ep.id),ep.url||'Configured endpoint',ep.enabled===false?'inactive':'active');entry.append(button('Inspect deliveries',async()=>{try{const data=await api('/v1/webhook_endpoints/'+encodeURIComponent(ep.id)+'/deliveries');const panel=detail('Webhook deliveries',{Endpoint:ep.id,URL:ep.url});const list=box('Delivery history');if(!data.length)list.append(empty('No delivery attempts.'));data.forEach(item=>list.append(rec(short(item.event_id),JSON.stringify({status:item.status,attempts:item.attempt_count,error:item.last_error,history:item.attempts}))));panel.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));webhooks.append(entry)});if(!endpoints.length)webhooks.append(empty('No local webhook endpoints configured.'));
+    const ev=box('Outbox events',`${events.length} merchant-scoped event(s)`);events.slice(0,20).forEach(e=>ev.append(rec(e.event_type||e.type||'Event',short(e.id)+' · '+displayDate(e.created_at))));if(!events.length)ev.append(empty('No events yet.'));add(layout,webhooks,ev);root.append(layout);
+  }
+  function selectField(label, options) {
+    const wrap=el('label',label),input=el('select');input.required=true;
+    for(const [value,text] of options){const opt=el('option',text);opt.value=value;input.append(opt);}
+    wrap.append(input);return {wrap,input};
+  }
+  function actionForm(title, fields, caption, action) {
+    const panel=box(title),form=el('form',undefined,'ops-form');
+    const submit=button(caption,()=>{});submit.type='submit';
+    const msg=feedback(form);add(form,...fields.map(f=>f.wrap),submit,msg);
+    form.onsubmit=e=>{e.preventDefault();guarded(submit,msg,()=>action());};panel.append(form);return panel;
+  }
+  // Keep a creation key and its exact payload after an uncertain response, including reloads.
+  async function idempotent(path, payload) {
+    const scope='veltra_pending:'+authToken()+':'+path;
+    let request=JSON.parse(sessionStorage.getItem(scope)||'null');
+    if(request && JSON.stringify(request.payload)!==JSON.stringify(payload))throw Error('Retry the unchanged request first to recover its outcome.');
+    if(!request){request={key:crypto.randomUUID(),payload};sessionStorage.setItem(scope,JSON.stringify(request));}
+    try{
+      const result=await post(path,request.payload,{'Idempotency-Key':request.key});
+      sessionStorage.removeItem(scope);return result;
+    }catch(error){if([400,403,404,422].includes(error.status))sessionStorage.removeItem(scope);throw error;}
+  }
+  async function billing(){
+    const [customers,products,prices,invoices,subs,clock]=await Promise.all(
+      ['/v1/customers','/v1/products','/v1/prices','/v1/invoices','/v1/subscriptions','/v1/billing/clock'].map(p=>api(p)));
+    const root=$('content'),metrics=el('div',undefined,'metrics');
+    const now=new Date(clock.current_time),end=new Date(+now+7*86400000);
+    for(const [title,value,note] of [
+      ['Active subscriptions',subs.filter(s=>s.status==='active').length,'Renewals tracked'],
+      ['Outstanding invoices',money(invoices.filter(i=>i.status!=='paid').reduce((n,i)=>n+i.total,0)),'Review payment attempts'],
+      ['Products',products.length,'Sandbox catalog'],
+      ['Upcoming renewals',subs.filter(s=>s.status==='active'&&!s.cancel_at_period_end&&new Date(s.current_period_end)>=now&&new Date(s.current_period_end)<=end).length,'Next 7 sandbox days']]){
+      const metric=el('section',undefined,'panel metric');add(metric,el('i'),el('h2',title),el('strong',value),el('small',note));metrics.append(metric);
+    }root.append(metrics);
+    const lists=el('div',undefined,'overview-grid');
+    const subscriptions=box('Subscriptions'),bills=box('Recent invoices');
+    if(!subs.length)subscriptions.append(empty('No subscriptions yet.'));
+    subs.forEach(s=>{const price=prices.find(p=>p.id===s.price_id),customer=customers.find(c=>c.id===s.customer_id);
+      const row=rec(customer?.name||s.customer_id,(price?money(price.unit_amount)+' / '+price.interval+' · ':'')+'Renews '+displayDate(s.current_period_end),s.status);
+      row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+' · Cancel at period end: '+s.cancel_at_period_end));
+      if(s.status!=='canceled'){
+        const msg=feedback(row);
+        for(const [label,action,payload] of [
+          ['Use success on next retry','scenario',{payment_token:'tok_success'}],
+          ['Cancel at period end','cancel',{at_period_end:true}],['Cancel now','cancel',{at_period_end:false}]]){
+          const b=button(label,()=>guarded(b,msg,async()=>{if(!confirmText(label+'?'))return 'Canceled.';await post('/v1/subscriptions/'+encodeURIComponent(s.id)+'/'+action,payload);await boot();}),true);row.append(b);
+        }
+      }subscriptions.append(row);
+    });
+    if(!invoices.length)bills.append(empty('No invoices yet.'));
+    invoices.forEach(i=>{const row=rec(i.invoice_number,money(i.total,i.currency),i.status);
+      row.append(el('p','Attempts: '+i.attempt_count+' · Retry: '+displayDate(i.next_payment_attempt_at)));
+      row.append(button('Invoice details',()=>detail('Invoice '+i.invoice_number,{ID:i.id,Customer:i.customer_id,Total:money(i.total),Lines:JSON.stringify(i.lines),'Payment ID':i.payment_intent_id}),true));
+      const msg=feedback(row);
+      if(i.status!=='paid')for(const scenario of ['tok_success','tok_declined']){
+        const b=button(scenario==='tok_success'?'Simulate invoice success':'Simulate invoice decline',()=>guarded(b,msg,async()=>{
+          await idempotent('/v1/invoices/'+encodeURIComponent(i.id)+'/pay',{payment_token:scenario});await boot();
+        }),true);row.append(b);
+      }
+      const download=button('Download invoice CSV',()=>guarded(download,msg,async()=>{
+        const response=await fetch('/v1/invoices/'+encodeURIComponent(i.id)+'/download',{headers:{Authorization:'Bearer '+authToken()}});
+        if(!response.ok)throw Error('Invoice download failed ('+response.status+').');
+        const url=URL.createObjectURL(await response.blob()),link=el('a');link.href=url;link.download=i.invoice_number+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }),true);row.append(download);bills.append(row);
+    });add(lists,subscriptions,bills);root.append(lists);
+    const forms=el('div',undefined,'ops-grid');
+    const name=field('Product name'),description=field('Product description','text',false),amount=field('Price (centavos)','number'),interval=selectField('Billing interval',[['one_time','One time'],['monthly','Monthly'],['yearly','Yearly']]);
+    amount.input.min='1';amount.input.step='1';
+    let productId=null,productPayload=null;
+    forms.append(actionForm('Create product and price',[name,description,amount,interval],'Create product and price',async()=>{
+      const units=Number(amount.input.value);if(!Number.isSafeInteger(units)||units<1)throw Error('Enter a positive integer price.');
+      const payload=JSON.stringify({name:name.input.value,description:description.input.value});
+      if(!productId||productPayload!==payload){productId=(await post('/v1/products',JSON.parse(payload))).id;productPayload=payload;}
+      await post('/v1/prices',{product_id:productId,unit_amount:units,interval:interval.input.value,currency:'PHP'});productId=null;await boot();return 'Price created.';
+    }));
+    const choices=customers.map(c=>[c.id,c.name+' · '+c.email]);
+    const customer=selectField('Invoice customer',choices),price=selectField('Invoice price',prices.filter(p=>p.interval==='one_time').map(p=>[p.id,money(p.unit_amount)])),quantity=field('Quantity','number');quantity.input.value='1';quantity.input.min='1';quantity.input.max='1000';
+    forms.append(actionForm('Create invoice',[customer,price,quantity],'Create invoice',async()=>{await idempotent('/v1/invoices',{customer_id:customer.input.value,lines:[{price_id:price.input.value,quantity:Number(quantity.input.value)}]});await boot();return 'Invoice created.';}));
+    const subcustomer=selectField('Subscription customer',choices),recurring=selectField('Recurring price',prices.filter(p=>p.interval!=='one_time').map(p=>[p.id,money(p.unit_amount)+' / '+p.interval])),scenario=selectField('Payment scenario',[['tok_success','Simulate success'],['tok_declined','Simulate decline']]);
+    forms.append(actionForm('Start subscription',[subcustomer,recurring,scenario],'Create subscription',async()=>{await idempotent('/v1/subscriptions',{customer_id:subcustomer.input.value,price_id:recurring.input.value,payment_token:scenario.input.value});await boot();return 'Subscription created.';}));
+    const days=field('Advance days','number');days.input.min='1';days.input.max='3650';days.input.value='30';
+    const clockPanel=actionForm('Sandbox clock',[days],'Advance clock',async()=>{if(!confirmText('Advance the sandbox clock and process due renewals?'))return 'Canceled.';await post('/v1/billing/clock/advance',{days:Number(days.input.value)});await boot();});clockPanel.append(el('p','Current simulated time: '+displayDate(clock.current_time)));forms.append(clockPanel);
+    const customerLink=box('Create billing customer');const link=el('a','Manage customers →');link.href='/customers';customerLink.append(link);forms.append(customerLink);root.append(forms);
+  }
+  async function identity(me){
+    const [state,history]=await Promise.all([api('/v1/identity'),api('/v1/identity/history')]);
+    const root=$('content'),banner=box('Synthetic verification only','Never enter real names, government IDs or documents. Restrictions are enforced by the backend.');banner.classList.add('ops-help');banner.append(status(state.state));root.append(banner);
+    const layout=el('div',undefined,'overview-grid');
+    const business=field('Business reference'),individual=field('Individual reference'),ownership=field('Ownership reference');
+    for(const [f,prefix] of [[business,'syn_business_'],[individual,'syn_person_'],[ownership,'syn_owner_']]){f.input.pattern=prefix+'[a-zA-Z0-9_-]{1,64}';f.input.value=prefix+'demo';}
+    const submit=actionForm('Business verification',[business,individual,ownership],'Submit for review',async()=>{
+      await post('/v1/identity/submit',{business_label:business.input.value,individual_reference:individual.input.value,ownership_reference:ownership.input.value});await boot();return 'Submitted. New captures are suspended until approval.';
+    });submit.append(el('p','Capture capability: '+state.charge_capability));
+    state.requirements.forEach(r=>submit.append(status(r)));
+    const review=box('Review history');if(!history.length)review.append(empty('No review records yet.'));
+    history.forEach(r=>review.append(rec(r.previous_state+' → '+r.state,r.reason+' · '+r.role+' · '+r.actor_id+' · '+displayDate(r.created_at))));
+    add(layout,submit,review);root.append(layout);
+    if(me.role==='platform_reviewer'){
+      const queue=await api('/v1/admin/identity?purpose=sandbox_capture');
+      const cases=box('Purpose-scoped review queue','Sandbox capture verification only. At most 100 cases are shown.');
+      if(!queue.length)cases.append(empty('No eligible verification cases.'));
+      const merchant=field('Merchant ID'),action=selectField('Review action',['assign','request_information','approve','reject','restrict','reopen','expire'].map(x=>[x,x.replaceAll('_',' ')])),reason=field('Review reason','textarea');reason.input.minLength=5;reason.input.maxLength=500;
+      const requested=selectField('Requested requirement',[['synthetic_business','Business reference'],['synthetic_individual','Individual reference'],['synthetic_ownership','Ownership reference']]);
+      queue.forEach(c=>{const row=rec(c.business_label,c.merchant_id,c.state);row.append(button('Inspect verification case',async()=>{
+        try{const data=await api('/v1/admin/identity/'+encodeURIComponent(c.merchant_id)+'?purpose=sandbox_capture');
+          merchant.input.value=c.merchant_id;
+          detail('Verification case',{Merchant:c.merchant_id,State:data.state,Reviewer:data.reviewer_id,Requirements:data.requirements.join(', '),History:JSON.stringify(data.history)});
+        }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+      },true));cases.append(row);});root.append(cases);
+      root.append(actionForm('Platform review',[merchant,action,reason,requested],'Record review decision',async()=>{
+        if(!confirmText('Record this identity review decision?'))return 'Canceled.';
+        const payload={action:action.input.value,reason:reason.input.value};
+        if(action.input.value==='request_information')payload.requirements=[requested.input.value];
+        const result=await post('/v1/admin/identity/'+encodeURIComponent(merchant.input.value)+'/review',payload);await boot();return 'Recorded: '+result.state;
+      }));
+    }
+  }
+  async function connect(){
+    const [accounts,history,payments]=await Promise.all([api('/v1/connect/accounts'),api('/v1/connect/history'),api('/v1/payment_intents')]);
+    const root=$('content'),summary=box('How a simulated split works','One captured payment → balanced allocations. No real funds move. Refunds compensate the original split; payouts remain simulated records.');
+    const totals=el('div',undefined,'ops-grid three');
+    for(const [label,amount] of [['Payment allocations',history.allocations.reduce((n,a)=>n+a.amount,0)],['Platform allocation',history.allocations.reduce((n,a)=>n+a.platform_fee,0)],['Seller allocation',history.allocations.reduce((n,a)=>n+a.seller_amount,0)]]){
+      const panel=rec(label,money(amount));totals.append(panel);
+    }summary.append(totals);root.append(summary);
+    const list=box('Connected accounts','Synthetic seller records. A negative available balance records debt after a refund of an already paid allocation.');
+    if(!accounts.length)list.append(empty('No connected accounts yet.'));
+    accounts.forEach(a=>{
+      const row=rec(a.reference,'Available '+money(a.balance.available)+' · Allocated '+money(a.balance.allocated)+' · Refunded '+money(a.balance.compensated)+' · Paid out '+money(a.balance.paid_out),a.state);
+      const msg=feedback(row);
+      for(const state of ['verified','restricted']){const b=button(state==='verified'?'Simulate verification':'Restrict seller',()=>guarded(b,msg,async()=>{
+        const reason=prompt('Reason for this synthetic seller state change');if(!reason)return 'Canceled.';
+        await post('/v1/connect/accounts/'+encodeURIComponent(a.id)+'/onboarding',{state,reason});await boot();
+      }),true);row.append(b);}
+      list.append(row);
+    });root.append(list);
+    const forms=el('div',undefined,'ops-grid'),reference=field('Synthetic seller reference');reference.input.pattern='syn_seller_[a-zA-Z0-9_-]{1,64}';
+    forms.append(actionForm('New connected account',[reference],'Create connected account',async()=>{await post('/v1/connect/accounts',{reference:reference.input.value});await boot();}));
+    const seller=selectField('Allocation seller',accounts.filter(a=>a.state==='verified').map(a=>[a.id,a.reference]));
+    const payment=selectField('Captured payment',payments.filter(p=>p.status==='succeeded').map(p=>[p.id,p.id+' · '+money(p.amount)]));
+    const fee=field('Platform fee (centavos)','number');fee.input.value='0';fee.input.min='0';fee.input.step='1';
+    forms.append(actionForm('Allocate captured payment',[seller,payment,fee],'Record balanced allocation',async()=>{
+      if(!confirmText('Allocate this captured sandbox payment?'))return 'Canceled.';
+      await idempotent('/v1/connect/allocations',{account_id:seller.input.value,payment_intent_id:payment.input.value,platform_fee:Number(fee.input.value)});await boot();
+    }));
+    const receiver=selectField('Payout seller',accounts.filter(a=>a.state==='verified').map(a=>[a.id,a.reference]));
+    const amount=field('Payout amount (centavos)','number');amount.input.min='1';amount.input.step='1';
+    forms.append(actionForm('Simulated payout',[receiver,amount],'Record simulated payout',async()=>{
+      if(!confirmText('Record a simulated payout? No bank transfer occurs.'))return 'Canceled.';
+      await idempotent('/v1/connect/accounts/'+encodeURIComponent(receiver.input.value)+'/payouts',{amount:Number(amount.input.value)});await boot();
+    }));root.append(forms);
+    const records=box('Allocation and audit history');
+    for(const [kind,rows] of Object.entries(history)){
+      records.append(el('h3',kind));if(!rows.length)records.append(empty('No records yet.'));
+      rows.forEach(r=>records.append(rec(r.id,JSON.stringify(r))));
+    }root.append(records);
+  }
+  async function automate(){
+    const data=await api('/v1/automate'),root=$('content');
+    const safeguards=box('Execution safeguards','Only non-financial scenario generation is supported. Every execution needs owner approval. Policy versions and audit records are immutable.');
+    safeguards.append(status(data.stopped?'stopped':'enabled'));
+    const msg=feedback(safeguards),kill=button(data.stopped?'Resume automation':'Stop all automation',()=>guarded(kill,msg,async()=>{
+      const reason=prompt('Reason for changing the automation kill switch');if(!reason)return 'Canceled.';
+      await post('/v1/automate/control',{stopped:!data.stopped,reason});await boot();
+    }),!data.stopped);safeguards.append(kill);root.append(safeguards);
+    const layout=el('div',undefined,'ops-grid'),rules=box('Automation rules','Create a new version with the same key to supersede an existing policy.');
+    if(!data.rules.length)rules.append(empty('No automation rules yet.'));
+    data.rules.forEach(r=>rules.append(rec(r.rule_key+' · v'+r.version,r.trigger+' · amount ≥ '+r.minimum_amount+' centavos → '+r.action+' · '+r.horizon_days+' days',r.enabled?'enabled':'paused')));
+    const key=field('Rule key'),trigger=selectField('Trigger',[['payment_intent.succeeded','Payment succeeded'],['refund.succeeded','Refund succeeded']]);
+    const minimum=field('Minimum amount (centavos)','number');minimum.input.min='0';minimum.input.step='1';minimum.input.value='0';
+    const horizon=selectField('Scenario horizon',[[7,'7 days'],[30,'30 days'],[90,'90 days']]),enabled=selectField('Policy status',[['true','Enabled'],['false','Paused']]),reason=field('Policy reason','textarea');reason.input.minLength=5;
+    const form=actionForm('Create policy version',[key,trigger,minimum,horizon,enabled,reason],'Save policy version',async()=>{
+      await post('/v1/automate/rules',{rule_key:key.input.value,trigger:trigger.input.value,minimum_amount:Number(minimum.input.value),horizon_days:Number(horizon.input.value),enabled:enabled.input.value==='true',reason:reason.input.value});await boot();
+    });add(layout,rules,form);root.append(layout);
+    const runs=box('Execution records','The tenant-scoped worker discovers events and executes approved records. Start it with the documented CLI worker command.');
+    const queueMsg=feedback(runs),scan=button('Discover eligible events',()=>guarded(scan,queueMsg,async()=>{await post('/v1/automate/enqueue',{});await boot();}));runs.append(scan);
+    if(!data.executions.length)runs.append(empty('No execution records yet.'));
+    data.executions.forEach(r=>{const row=rec(r.id,'Source '+r.event_id+' · Policy '+r.rule_id+' · Attempts '+r.attempts+' · Result '+(r.result_id||'—')+' · Error '+(r.last_error||'—'),r.status);
+      if(r.status==='awaiting_approval'){
+        const message=feedback(row);
+        for(const decision of ['approve','reject']){const b=button(decision==='approve'?'Approve execution':'Reject execution',()=>guarded(b,message,async()=>{
+          const note=prompt('Reason for this execution decision');if(!note)return 'Canceled.';
+          await post('/v1/automate/executions/'+encodeURIComponent(r.id)+'/decision',{decision,reason:note});await boot();
+        }),decision==='reject');row.append(b);}
+      }runs.append(row);
+    });root.append(runs);
+    const log=box('Automation audit history');if(!data.audit.length)log.append(empty('No audit records yet.'));
+    data.audit.forEach(a=>log.append(rec(a.reason,a.actor_id+' · '+a.role+' · '+displayDate(a.created_at)+' · '+a.previous_state+' → '+a.resulting_state)));root.append(log);
+  }
+  async function administration(me){
+    const root=$('content');if(me.role!=='platform_admin'){root.append(box('Platform administrator required','Ordinary merchant sessions have no platform-wide administrative access. Identity reviewers use the separate Identity queue.'));return;}
+    const merchants=await api('/v1/admin/merchants?purpose=sandbox_operations'),list=box('Merchant oversight','At most 100 merchants are shown. Every inspection requires a reason and records an audit event.');
+    merchants.forEach(m=>{const row=rec(m.name,m.id),msg=feedback(row);
+      const inspect=button('Inspect merchant',()=>guarded(inspect,msg,async()=>{
+        const reason=prompt('Operational purpose and reason for inspecting this merchant');if(!reason)return 'Canceled.';
+        const data=await post('/v1/admin/merchants/'+encodeURIComponent(m.id)+'/inspect',{reason});
+        const panel=detail('Merchant '+m.name,{ID:m.id,'Identity state':data.identity_state});
+        for(const [key,rows] of Object.entries(data))if(Array.isArray(rows)){const section=box(key.replaceAll('_',' '));if(!rows.length)section.append(empty('No records.'));rows.forEach(r=>section.append(rec(r.id||r.event_id||key,JSON.stringify(r))));panel.append(section);}
+        const entity=selectField('Investigation entity type',[['merchant','Merchant'],['dispute','Dispute'],['settlement','Settlement'],['risk_review','Risk review'],['automation','Automation']]);
+        const id=field('Affected entity ID');id.input.value=m.id;
+        const outcome=selectField('Investigation outcome',[['open','Open'],['reviewed','Reviewed'],['escalated','Escalated']]),note=field('Investigation reason','textarea');note.input.minLength=5;
+        panel.append(actionForm('Record investigation',[entity,id,outcome,note],'Record investigation',async()=>{await post('/v1/admin/merchants/'+encodeURIComponent(m.id)+'/investigations',{entity_type:entity.input.value,entity_id:id.input.value,outcome:outcome.input.value,reason:note.input.value});return 'Investigation recorded.';}));
+      }),true);row.append(inspect);list.append(row);
+    });root.append(list);
+  }
+  async function privacy(){
+    const [data,customers]=await Promise.all([api('/v1/privacy'),api('/v1/customers')]),root=$('content');
+    root.append(box('Retention policy',data.policy_status+' '+data.supported_deletion));
+    const inventory=box('Data inventory');data.inventory.forEach(r=>inventory.append(rec(r.table,r.category+' · '+r.retention)));root.append(inventory);
+    const reason=field('Privacy action reason','textarea');reason.input.minLength=5;
+    root.append(actionForm('Export synthetic merchant data',[reason],'Download data export',async()=>{
+      const data=await post('/v1/privacy/export',{reason:reason.input.value}),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=el('a');
+      link.href=url;link.download='veltra-synthetic-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'Export downloaded.';
+    }));
+    const contacts=box('Eligible contact anonymization','Financial references and immutable history remain intact. Only synthetic customer name/email fields are anonymized.');
+    customers.forEach(c=>{const row=rec(c.name,c.email),msg=feedback(row),b=button('Anonymize contact',()=>guarded(b,msg,async()=>{
+      const reason=prompt('Reason for anonymizing this synthetic contact');if(!reason)return 'Canceled.';
+      if(!confirmText('Permanently anonymize this synthetic customer contact?'))return 'Canceled.';
+      await post('/v1/privacy/customers/'+encodeURIComponent(c.id)+'/anonymize',{reason});await boot();
+    }),true);row.append(b);contacts.append(row);});root.append(contacts);
+    const log=box('Privacy audit records');data.audit.forEach(a=>log.append(rec(a.action,a.actor_id+' · '+a.reason+' · '+displayDate(a.created_at))));root.append(log);
+  }
+  async function security(me){
+    const data=await api('/v1/security'),root=$('content');
+    const mfa=box('Multi-factor authentication',data.mfa_enabled?'MFA is enabled. Codes cannot be reused.':'MFA is not enabled. Setup requires an operator-configured encryption key.');
+    const password=field('Current password','password'),code=field('Authenticator or recovery code','text',false);
+    const enrollment=actionForm('Authenticator enrollment',[password,code],data.mfa_enabled?'Disable MFA':'Enable MFA',async()=>{
+      const path=data.mfa_enabled?'/v1/security/mfa/disable':'/v1/security/mfa/enable';
+      await post(path,{password:password.input.value,code:code.input.value});password.input.value='';code.input.value='';await boot();
+    });
+    if(!data.mfa_enabled){const msg=feedback(enrollment),setup=button('Start MFA setup',()=>guarded(setup,msg,async()=>{
+      const response=await post('/v1/security/mfa/setup',{password:password.input.value});
+      detail('Save new authenticator credentials once',{'New secret':response.new_secret,'Recovery codes':response.new_recovery_codes.join('\n'),Instructions:response.instructions});
+    }),true);setup.disabled=!data.mfa_configured;enrollment.append(setup);}
+    mfa.append(enrollment);root.append(mfa);
+    const sessions=box('Your sessions');data.sessions.forEach(s=>{const row=rec(s.id,'Expires '+displayDate(s.expires_at)),msg=feedback(row),b=button('Revoke session',()=>guarded(b,msg,async()=>{
+      if(!confirmText('Revoke this session?'))return 'Canceled.';await post('/v1/security/sessions/'+encodeURIComponent(s.id)+'/revoke',{reason:'Revoked from account security settings'});await boot();
+    }),true);row.append(b);sessions.append(row);});root.append(sessions);
+    if(me.role==='owner'){
+      const keys=box('Scoped API keys','Existing secrets are never displayed. New secrets appear once. Keys expire within 90 days.');
+      const secretProof=()=>new Promise((resolve,reject)=>{
+        const panel=detail('Confirm credential change',{}),form=el('form',undefined,'ops-form');
+        const password=field('Confirm account password','password'),code=field('Fresh authenticator or recovery code','text',data.mfa_enabled);
+        const submit=button('Confirm credential change',()=>{});submit.type='submit';add(form,password.wrap,code.wrap,submit);panel.append(form);
+        const canceled=()=>reject(Error('Credential change canceled.'));$('detail-dialog').addEventListener('close',canceled,{once:true});
+        form.onsubmit=e=>{e.preventDefault();const proof={password:password.input.value,code:code.input.value};
+          $('detail-dialog').removeEventListener('close',canceled);$('detail-dialog').close();resolve(proof);};
+      });
+      data.keys.forEach(k=>{const row=rec(k.name,k.prefix+'… · '+k.scopes.join(', ')+' · Expires '+displayDate(k.expires_at),k.revoked?'revoked':'active'),msg=feedback(row);
+        if(!k.revoked){const rotate=button('Rotate key',()=>guarded(rotate,msg,async()=>{
+          const result=await post('/v1/security/keys/'+encodeURIComponent(k.id)+'/rotate',{name:k.name,scopes:k.scopes,days:30,...(await secretProof())});await boot();detail('Save new key once',{'New secret':result.new_secret});
+        }),true),revoke=button('Revoke key',()=>guarded(revoke,msg,async()=>{await post('/v1/security/keys/'+encodeURIComponent(k.id)+'/revoke',await secretProof());await boot();}),true);add(row,rotate,revoke);}keys.append(row);
+      });
+      const name=field('Key name'),scope=selectField('Credential scope',data.allowed_scopes.map(s=>[s,s])),days=field('Key lifetime (days)','number');days.input.value='30';days.input.min='1';days.input.max='90';
+      keys.append(actionForm('Create scoped key',[name,scope,days],'Create key',async()=>{
+        const result=await post('/v1/security/keys',{name:name.input.value,scopes:[scope.input.value],days:Number(days.input.value),...(await secretProof())});await boot();detail('Save new key once',{'New secret':result.new_secret});
+      }));root.append(keys);
+      const members=await api('/v1/security/members'),access=box('Merchant memberships','Roles apply within this merchant. Platform roles cannot be assigned here. Multi-merchant membership is not supported.');
+      members.forEach(m=>{const row=rec(m.email,m.id,m.role),msg=feedback(row);
+        if(!['owner','platform_admin','platform_reviewer'].includes(m.role)){
+          const b=button('Change member role',()=>guarded(b,msg,async()=>{
+            const role=prompt('Role: viewer, developer, finance, privacy_officer or disabled');if(!role)return 'Canceled.';
+            const reason=prompt('Reason for access change');if(!reason)return 'Canceled.';
+            await post('/v1/security/members/'+encodeURIComponent(m.id)+'/role',{role,reason});await boot();
+          }),true);row.append(b);
+        }access.append(row);
+      });
+      const email=field('Member email','email'),initial=field('Initial member password','password');initial.input.minLength=12;
+      const role=selectField('Member role',['viewer','developer','finance','privacy_officer'].map(r=>[r,r])),reason=field('Membership reason','textarea');reason.input.minLength=5;
+      access.append(actionForm('Create merchant membership',[email,initial,role,reason],'Add member',async()=>{
+        await post('/v1/security/members',{email:email.input.value,password:initial.input.value,role:role.input.value,reason:reason.input.value});initial.input.value='';await boot();
+      }));const reviewMsg=feedback(access),review=button('Record access review',()=>guarded(review,reviewMsg,async()=>{
+        const reason=prompt('Access review findings and reason');if(!reason)return 'Canceled.';
+        await post('/v1/security/access_reviews',{reason});await boot();
+      }),true);access.append(review);root.append(access);
+    }
+    const logs=box('Security logs','Login limit: 10 attempts per email/minute. Authenticated limit: 600 requests per credential/minute.');
+    data.logs.forEach(l=>logs.append(rec(l.action,l.actor_id+' · '+l.role+' · '+l.reason+' · '+displayDate(l.created_at))));root.append(logs);
+  }
+  boot();
+})();

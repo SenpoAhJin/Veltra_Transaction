@@ -130,8 +130,8 @@ def test_period_arithmetic_clamps_month_end_and_leap_year():
 
 def test_subscription_period_end_cancellation_and_billing_console(client, auth):
     assert "/billing" in client.get("/").text
-    assert "VELTRA · BILLING SANDBOX" in client.get("/billing").text
-    assert "Create billing customer" in client.get("/billing").text
+    assert '/assets/operations.js' in client.get('/billing').text
+    assert 'Create billing customer' in client.get('/assets/operations.js').text
     customer, _, price = setup_billing(client, auth, interval="monthly", amount=9900)
     created = client.post("/v1/subscriptions", headers={**auth, "Idempotency-Key": "cancel-sub-1"},
                           json={"customer_id": customer["id"], "price_id": price["id"], "payment_token": "tok_success"})

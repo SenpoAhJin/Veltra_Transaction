@@ -4,11 +4,19 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <aside id="sidebar"><a class="brand" href="/">veltra</a><p class="nav-label">FINANCIAL WORKSPACE</p><nav aria-label="Workspace">
-<a href="/" data-route="overview">Overview</a><a href="/payments" data-route="payments">Payments</a><a href="/billing">Billing</a><a href="/identity">Identity</a>
-<p class="nav-label">AWAITING IMPLEMENTATION</p><span>Customers · UI unavailable</span><span>Disputes · UI unavailable</span><span>Reconcile · UI unavailable</span><span>Risk &amp; graph · UI unavailable</span><span>Connect · unavailable</span><span>Automate · unavailable</span><a href="/docs">Developers · API docs</a><span>Administration · unavailable</span><span>Security · UI unavailable</span>
+<a href="/" data-route="overview">Overview</a><a href="/payments" data-route="payments">Payments</a>
+<a href="/customers">Customers</a><a href="/billing">Billing</a><a href="/disputes">Disputes</a>
+<a href="/reconcile">Reconcile</a><a href="/risk">Risk &amp; graph</a><a href="/insights">Insights</a>
+<a href="/identity">Identity</a><p class="nav-label">WORKSPACE CONTROLS</p>
+<a href="/connect">Connect</a>
+<a href="/automate">Automate</a>
+<a href="/developers">Developers</a>
+<a href="/administration">Administration · role restricted</a>
+<a href="/privacy">Privacy</a>
+<a href="/security">Security settings</a>
 </nav><div class="workspace"><b id="merchant-name">Merchant workspace</b><small>Test workspace</small><button id="logout" class="nav-button" hidden>Sign out</button></div></aside>
 <div class="shell"><header><button id="menu" class="secondary" aria-controls="sidebar" aria-expanded="false">Menu</button><span id="breadcrumb">Workspace / Overview</span><span class="sandbox">TEST DATA · NO LIVE PAYMENTS</span></header>
-<main id="main"><section id="auth" class="panel auth"><h1>Merchant workspace</h1><p>Sign in or create a sandbox workspace. Use synthetic information only.</p><form id="auth-form"><label>Business name (for registration)<input id="merchant" maxlength="160" autocomplete="organization"></label><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" minlength="12" required autocomplete="current-password"></label><div class="actions"><button type="submit">Sign in</button><button type="button" id="register" class="secondary">Create account</button></div></form><p id="authmsg" role="alert"></p></section>
+<main id="main"><section id="auth" class="panel auth"><h1>Merchant workspace</h1><p>Sign in or create a sandbox workspace. Use synthetic information only.</p><form id="auth-form"><label>Business name (for registration)<input id="merchant" maxlength="160" autocomplete="organization"></label><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" minlength="12" required autocomplete="current-password"></label><label>Authenticator or recovery code (if enabled)<input id="otp" autocomplete="one-time-code" maxlength="100"></label><div class="actions"><button type="submit">Sign in</button><button type="button" id="register" class="secondary">Create account</button></div></form><p id="authmsg" role="alert"></p></section>
 <div id="app" hidden><div class="page-heading"><div><h1 id="page-title">Overview</h1><p id="subtitle">Explore your sandbox financial activity and investigate exceptions.</p></div><button id="new-payment">Create payment</button></div>
 <p id="error" class="error" role="alert" hidden></p><button id="retry" class="secondary" hidden>Retry loading</button><p id="loading" role="status" hidden>Loading sandbox records…</p>
 <div id="overview"><div class="metrics">

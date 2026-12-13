@@ -31,6 +31,15 @@ def test_identity_restricted_roles_rls_and_immutable_audit(restricted_postgres):
             'business_label': 'syn_business_pg', 'individual_reference': 'syn_person_pg',
             'ownership_reference': 'syn_owner_pg'})
         assert submitted.status_code == 200, submitted.text
+        queue_path = '/v1/admin/identity?purpose=sandbox_capture'
+        assert client.get(queue_path, headers=auth(other)).status_code == 403
+        queue = client.get(queue_path, headers=auth(reviewer))
+        assert queue.status_code == 200, queue.text
+        assert merchant['merchant_id'] in [item['merchant_id'] for item in queue.json()]
+        assert reviewer['merchant_id'] not in [item['merchant_id'] for item in queue.json()]
+        case = client.get('/v1/admin/identity/' + merchant['merchant_id'] + '?purpose=sandbox_capture', headers=auth(reviewer))
+        assert case.status_code == 200, case.text
+        assert case.json()['history'][0]['state'] == 'PENDING'
         assert client.get('/v1/identity', headers=auth(other)).json()['state'] == 'NOT_STARTED'
         for action in ('assign', 'approve'):
             response = client.post(f"/v1/admin/identity/{merchant['merchant_id']}/review",

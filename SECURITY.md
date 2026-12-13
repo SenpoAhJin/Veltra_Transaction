@@ -1,3 +1,10 @@
+## Sandbox controls added in the integration
+
+Security settings now enforce encrypted TOTP with anti-replay counters and hashed one-use recovery codes, hashed scoped API credentials with rotation/revocation, durable per-email/per-credential rate windows, merchant role restrictions and session listing/revocation. Membership creation cannot assign owner/platform roles; platform operators remain provisioned separately. Sensitive security, privacy, Connect, automation and administrative actions record actor/role/time/reason/entity/previous/resulting state in immutable audit tables.
+
+Use a restricted runtime PostgreSQL login, migrate through `0014_security_controls`, and apply `scripts/postgres_roles.sql`. Never use an owner/superuser as the API identity. MFA secrets require the ignored local key or `VELTRA_MFA_ENCRYPTION_KEY`; do not publish it. Key-management operations require password and configured MFA. Existing secrets are never returned by list endpoints. These sandbox controls do not establish production approval, edge abuse protection, KMS custody or full accessibility/security assessment.
+
+
 # Security notes
 
 This is a local sandbox prototype. Never use it for real payment or identity data. Do not expose the development server publicly. Use synthetic customer information and simulator tokens (`tok_success`, `tok_declined`, `tok_timeout`, `tok_requires_action`). The application does not accept card numbers or CVV.

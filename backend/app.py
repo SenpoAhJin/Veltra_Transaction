@@ -5,15 +5,16 @@ import hmac
 import json
 import os
 import secrets
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Generator
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, conint, validator
 from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String,
                         Text, UniqueConstraint, create_engine, func, select, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
@@ -465,15 +466,32 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=200)
+    code: str = Field(default='', max_length=100)
 
 
 class CustomerIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     name: str = Field(min_length=1, max_length=160)
 
+    @validator('name')
+    def nonblank_name(cls, value):
+        if not value.strip():
+            raise ValueError('Customer name cannot be blank')
+        return value.strip()
+
+    @validator('email')
+    def valid_email(cls, value):
+        value = value.strip().lower()
+        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', value):
+            raise ValueError('A valid synthetic email address is required')
+        return value
+
+
+MinorUnits = conint(strict=True, gt=0, le=100_000_000_00)
+
 
 class PaymentIn(BaseModel):
-    amount: int = Field(gt=0, le=100_000_000_00)
+    amount: MinorUnits
     currency: str = Field(default="PHP", min_length=3, max_length=3)
     customer_id: str | None = None
     description: str = Field(default="", max_length=240)
@@ -484,7 +502,7 @@ class ConfirmIn(BaseModel):
 
 
 class RefundIn(BaseModel):
-    amount: int = Field(gt=0)
+    amount: MinorUnits
 
 
 class EndpointIn(BaseModel):
@@ -502,14 +520,14 @@ class ProductIn(BaseModel):
 
 class PriceIn(BaseModel):
     product_id: str = Field(min_length=1, max_length=36)
-    unit_amount: int = Field(gt=0, le=100_000_000_00)
+    unit_amount: MinorUnits
     currency: str = Field(default="PHP", min_length=3, max_length=3)
     interval: str = Field(default="one_time", max_length=16)
 
 
 class InvoiceLineIn(BaseModel):
     price_id: str = Field(min_length=1, max_length=36)
-    quantity: int = Field(gt=0, le=1000)
+    quantity: conint(strict=True, gt=0, le=1000)
 
 
 class InvoiceIn(BaseModel):
@@ -538,7 +556,7 @@ class ClockAdvanceIn(BaseModel):
 class DisputeIn(BaseModel):
     payment_intent_id: str = Field(min_length=1, max_length=36)
     processor_reference: str = Field(min_length=1, max_length=128)
-    amount: int = Field(gt=0, le=100_000_000_00)
+    amount: MinorUnits
     reason: str = Field(min_length=3, max_length=500)
 
 
@@ -554,7 +572,7 @@ class DisputeDecisionIn(BaseModel):
 class SettlementRowIn(BaseModel):
     external_id: str = Field(min_length=1, max_length=128)
     payment_intent_id: str = Field(min_length=1, max_length=36)
-    amount: int = Field(gt=0, le=100_000_000_00)
+    amount: MinorUnits
     currency: str = Field(default="PHP", min_length=3, max_length=3)
 
 
@@ -591,7 +609,7 @@ class InsightIn(BaseModel):
 
 
 class PaymentLinkIn(BaseModel):
-    amount: int = Field(gt=0, le=100_000_000_00)
+    amount: MinorUnits
     description: str = Field(default="", max_length=240)
 
 
@@ -619,10 +637,14 @@ class PaymentOut(BaseModel):
 app = FastAPI(title="Veltra Sandbox API", version="0.1.0", description="Simulated payments only. No live processing.")
 
 
-def current_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
+def current_user(request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Bearer session required")
     token = authorization.split(" ", 1)[1]
+    from backend.security_api import authenticate_key, check_rate, enforce_role
+    check_rate(db, 'credential:' + hashlib.sha256(token.encode()).hexdigest(), 600)
+    if token.startswith('vlk_'):
+        return authenticate_key(db, token, request)
     session_hash = hashlib.sha256(token.encode()).hexdigest()
     set_db_context(db, session_hash=session_hash)
     row = db.get(SessionToken, session_hash)
@@ -634,7 +656,8 @@ def current_user(authorization: str | None = Header(default=None), db: Session =
     user = db.get(User, row.user_id)
     if not user:
         raise HTTPException(401, "Session is invalid")
-    set_db_context(db, merchant_id=user.merchant_id, auth_lookup=False)
+    set_db_context(db, merchant_id=user.merchant_id, auth_lookup=False, auth_user_id=user.id)
+    enforce_role(user, request)
     return user
 
 
@@ -692,11 +715,28 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 
 @app.post("/v1/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
+    from backend.security_api import check_rate, verify_mfa
+    check_rate(db, 'login:' + body.email.strip().lower(), 10)
     set_db_context(db, auth_lookup=True)
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     if not user or not password_valid(body.password, user.password_hash):
+        if user:
+            from backend.governance_api import record
+            set_db_context(db, auth_lookup=False, merchant_id=user.merchant_id)
+            record(db, user, user.merchant_id, user.id, 'security.login_failed', 'Invalid password', {}, {'authenticated': False})
+            db.commit()
         raise HTTPException(401, "Email or password is incorrect")
     set_db_context(db, auth_lookup=False, merchant_id=user.merchant_id)
+    if user.role == 'disabled':
+        raise HTTPException(403, 'Membership is disabled')
+    try:
+        verify_mfa(db, user, body.code)
+    except HTTPException as error:
+        if error.status_code == 401:
+            from backend.governance_api import record
+            record(db, user, user.merchant_id, user.id, 'security.login_failed', 'Invalid or missing second factor', {}, {'authenticated': False})
+            db.commit()
+        raise
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     set_db_context(db, session_hash=token_hash)
@@ -730,7 +770,7 @@ def create_customer(body: CustomerIn, user: User = Depends(current_user), db: Se
     db.add(row)
     try:
         db.commit()
-    except Exception:
+    except IntegrityError:
         db.rollback()
         raise HTTPException(409, "A customer with this email already exists")
     return {"id": row.id, "email": row.email, "name": row.name}
@@ -959,6 +999,16 @@ def refund_payment(payment_id: str, body: RefundIn,
     row = db.scalar(select(PaymentIntent).where(PaymentIntent.id == payment_id, PaymentIntent.merchant_id == user.merchant_id).with_for_update())
     if not row:
         raise HTTPException(404, "Payment intent not found")
+    # A competing same-key refund may have committed while this request waited.
+    existing_key = db.scalar(select(IdempotencyRecord).where(
+        IdempotencyRecord.merchant_id == user.merchant_id, IdempotencyRecord.key == idempotency_key))
+    if existing_key:
+        if not hmac.compare_digest(existing_key.request_hash, request_hash):
+            raise HTTPException(409, 'Idempotency key was already used with a different request')
+        prior = db.get(Refund, existing_key.resource_id)
+        if prior:
+            return {'id': prior.id, 'payment_intent_id': prior.payment_intent_id,
+                    'amount': prior.amount, 'status': prior.status, 'livemode': False}
     if row.status != "succeeded":
         raise HTTPException(409, "Only captured sandbox payments can be refunded")
     refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.payment_intent_id == row.id)) or 0
@@ -970,6 +1020,8 @@ def refund_payment(payment_id: str, body: RefundIn,
     db.add(IdempotencyRecord(merchant_id=user.merchant_id, key=idempotency_key,
                              request_hash=request_hash, resource_id=refund.id))
     post_ledger(db, user.merchant_id, refund.id, "refund", "merchant_payable", "provider_clearing", body.amount, row.currency)
+    from backend.connect_api import compensate_refund
+    compensate_refund(db, row, refund, user)
     event(db, user.merchant_id, "refund.succeeded", {"refund_id": refund.id, "payment_intent_id": row.id, "amount": body.amount})
     db.commit()
     return {"id": refund.id, "payment_intent_id": row.id, "amount": refund.amount, "status": refund.status, "livemode": False}
@@ -1146,14 +1198,7 @@ def payments_console():
 
 @app.get("/billing", response_class=HTMLResponse)
 def billing_console():
-    return HTMLResponse(BILLING_HTML)
-
-
-BILLING_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra billing sandbox</title><style>
-:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#17232b;background:#f3f6f7}*{box-sizing:border-box}body{margin:0}.bar{background:#102e35;color:white;padding:18px 5vw;display:flex;justify-content:space-between}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}.card{background:white;border:1px solid #e2e9ea;border-radius:14px;padding:18px;margin-bottom:16px}input,select,button{font:inherit;width:100%;padding:10px;border:1px solid #ccd8da;border-radius:8px;margin:5px 0}button{background:#157d70;color:white;border:0;font-weight:650;cursor:pointer}.muted{color:#62747a}.row{display:flex;gap:10px;align-items:center}li{padding:9px;border-bottom:1px solid #edf1f1}.pill{background:#d9f3e7;padding:4px 8px;border-radius:20px}.notice{padding:10px;background:#fff4dd;border-radius:8px}@media(max-width:620px){.row{display:block}}</style></head><body><header class="bar"><b>VELTRA · BILLING SANDBOX</b><a href="/" style="color:white">Merchant overview</a></header><div class="wrap"><p class="notice">Simulated billing only. Uses PHP minor units, synthetic payment outcomes and a merchant-specific sandbox clock.</p><div id="auth" class="card"><h2>Sign in to manage billing</h2><input id="email" type="email" placeholder="Owner email"><input id="password" type="password" placeholder="Password"><button onclick="login()">Sign in</button><p id="authmsg" class="muted"></p></div><div id="content" class="hidden"><div class="grid"><section class="card"><h2>Create product and price</h2><input id="pname" placeholder="Product name"><input id="pdesc" placeholder="Description"><input id="amount" type="number" min="1" placeholder="Amount in centavos"><select id="interval"><option value="one_time">One time</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><button onclick="createPrice()">Create product and price</button><p id="productmsg" class="muted"></p></section><section class="card"><h2>Create invoice</h2><select id="customer"></select><select id="oneprice"></select><input id="quantity" type="number" min="1" max="1000" value="1"><button onclick="createInvoice()">Create invoice</button><p id="invoicemsg" class="muted"></p></section><section class="card"><h2>Start subscription</h2><select id="subcustomer"></select><select id="recurring"></select><select id="scenario"><option value="tok_success">Simulate success</option><option value="tok_declined">Simulate decline</option></select><button onclick="createSubscription()">Create subscription</button><p id="submsg" class="muted"></p></section></div><section class="card"><h2>Create billing customer</h2><div class="row"><input id="cname" placeholder="Customer name"><input id="cemail" type="email" placeholder="Customer email"><button onclick="createCustomer()">Add customer</button></div><p id="customermsg" class="muted"></p></section><section class="card"><h2>Sandbox clock</h2><div class="row"><span id="clock"></span><input id="days" type="number" min="1" max="3650" value="30"><button onclick="advanceClock()">Advance days</button></div><p id="clockmsg" class="muted"></p></section><section class="card"><h2>Invoices</h2><ul id="invoices"></ul></section><section class="card"><h2>Subscriptions</h2><ul id="subscriptions"></ul></section></div></div><script>
-let token=localStorage.getItem('veltra_token');const authHeaders=()=>({'Authorization':'Bearer '+token,'Content-Type':'application/json'});async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...authHeaders(),...(opt.headers||{})}});const x=await r.json();if(!r.ok)throw Error(x.detail||'Request failed');return x}async function login(){try{const x=await api('/v1/auth/login',{method:'POST',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});token=x.access_token;localStorage.setItem('veltra_token',token);await load()}catch(e){document.querySelector('#authmsg').textContent=e.message}}function option(select,label,value){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}async function load(){try{await api('/v1/me');document.querySelector('#auth').classList.add('hidden');document.querySelector('#content').classList.remove('hidden');const [customers,prices,invoices,subs,clock]=await Promise.all([api('/v1/customers'),api('/v1/prices'),api('/v1/invoices'),api('/v1/subscriptions'),api('/v1/billing/clock')]);for(const id of ['customer','subcustomer']){const s=document.querySelector('#'+id);s.replaceChildren();customers.forEach(c=>option(s,c.name+' · '+c.email,c.id))}for(const [id,filter] of [['oneprice',p=>p.interval==='one_time'],['recurring',p=>p.interval!=='one_time']]){const s=document.querySelector('#'+id);s.replaceChildren();prices.filter(filter).forEach(p=>option(s,(p.unit_amount/100).toLocaleString('en-PH',{style:'currency',currency:p.currency})+' · '+p.interval,p.id))}renderList('invoices',invoices,x=>x.invoice_number+' · '+x.status+' · '+(x.total/100).toLocaleString('en-PH',{style:'currency',currency:x.currency}));renderList('subscriptions',subs,x=>x.status+' · '+x.id.slice(0,8)+' · renews '+new Date(x.current_period_end).toLocaleDateString());document.querySelector('#clock').textContent=new Date(clock.current_time).toLocaleString()}catch(e){document.querySelector('#auth').classList.remove('hidden');document.querySelector('#authmsg').textContent=e.message}}function renderList(id,rows,label){const ul=document.querySelector('#'+id);ul.replaceChildren();if(!rows.length){const li=document.createElement('li');li.textContent='No records yet';ul.append(li)}rows.forEach(x=>{const li=document.createElement('li');li.textContent=label(x);ul.append(li)})}async function createPrice(){try{const p=await api('/v1/products',{method:'POST',body:JSON.stringify({name:document.querySelector('#pname').value,description:document.querySelector('#pdesc').value})});const price=await api('/v1/prices',{method:'POST',body:JSON.stringify({product_id:p.id,unit_amount:Number(document.querySelector('#amount').value),interval:document.querySelector('#interval').value,currency:'PHP'})});document.querySelector('#productmsg').textContent='Created '+p.name+' · '+price.interval;await load()}catch(e){document.querySelector('#productmsg').textContent=e.message}}async function createInvoice(){try{const x=await api('/v1/invoices',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:document.querySelector('#customer').value,lines:[{price_id:document.querySelector('#oneprice').value,quantity:Number(document.querySelector('#quantity').value)}]})});const token=prompt('Sandbox scenario: tok_success or tok_declined','tok_success');if(token)await api('/v1/invoices/'+x.id+'/pay',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({payment_token:token})});document.querySelector('#invoicemsg').textContent='Invoice '+x.invoice_number+' created';await load()}catch(e){document.querySelector('#invoicemsg').textContent=e.message}}async function createSubscription(){try{const x=await api('/v1/subscriptions',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({customer_id:document.querySelector('#subcustomer').value,price_id:document.querySelector('#recurring').value,payment_token:document.querySelector('#scenario').value})});document.querySelector('#submsg').textContent='Subscription '+x.status+' · '+x.id;await load()}catch(e){document.querySelector('#submsg').textContent=e.message}}async function createCustomer(){try{const x=await api('/v1/customers',{method:'POST',body:JSON.stringify({name:document.querySelector('#cname').value,email:document.querySelector('#cemail').value})});document.querySelector('#customermsg').textContent='Added '+x.name;await load()}catch(e){document.querySelector('#customermsg').textContent=e.message}}async function advanceClock(){try{const x=await api('/v1/billing/clock/advance',{method:'POST',body:JSON.stringify({days:Number(document.querySelector('#days').value)})});document.querySelector('#clockmsg').textContent='Processed '+x.subscription_invoices_processed+' renewal or retry invoice(s)';await load()}catch(e){document.querySelector('#clockmsg').textContent=e.message}}if(token)load();
-</script></body></html>'''
-
+    return HTMLResponse((UI_DIR / "operations.html").read_text(encoding="utf-8"))
 
 
 from backend.billing_api import router as billing_router
@@ -1170,3 +1215,29 @@ app.include_router(graph_insights_router)
 
 from backend.identity_api import router as identity_router
 app.include_router(identity_router)
+
+from backend.connect_api import router as connect_router
+app.include_router(connect_router)
+
+from backend.automation_api import router as automation_router
+app.include_router(automation_router)
+
+from backend.governance_api import router as governance_router
+app.include_router(governance_router)
+
+from backend.security_api import router as security_router
+app.include_router(security_router)
+
+
+# Veltra operations UI routes (existing merchant-scoped sandbox APIs)
+# The page itself contains no data; every API call requires a bearer session.
+def operations_console():
+    return HTMLResponse((UI_DIR / "operations.html").read_text(encoding="utf-8"))
+
+
+for _operations_section in ("customers", "disputes", "reconcile", "risk", "insights", "developers", "connect", "automate", "administration", "privacy", "security"):
+    app.add_api_route(
+        f"/{_operations_section}", operations_console,
+        methods=["GET"], response_class=HTMLResponse,
+        include_in_schema=False,
+    )

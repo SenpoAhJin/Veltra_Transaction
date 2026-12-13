@@ -1,0 +1,95 @@
+"""Backup/restore only newly created disposable databases on loopback PostgreSQL.
+
+Set VELTRA_DRILL_ADMIN_URL to a local administrative PostgreSQL URL. This script
+never restores over an existing database and never drops databases automatically.
+Synthetic databases and a local report remain available for inspection.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from uuid import uuid4
+
+import psycopg
+from psycopg import sql
+from sqlalchemy.engine import make_url
+
+ROOT=Path(__file__).resolve().parents[1]
+
+SEED='''
+from fastapi.testclient import TestClient
+from backend.app import app
+with TestClient(app) as c:
+    account=c.post('/v1/auth/register',json={'merchant_name':'Synthetic recovery drill','email':'recovery@example.test','password':'synthetic-recovery-password'}).json()
+    headers={'Authorization':'Bearer '+account['access_token']}
+    p=c.post('/v1/payment_intents',headers={**headers,'Idempotency-Key':'recovery-payment'},json={'amount':10001}).json()
+    assert c.post('/v1/payment_intents/'+p['id']+'/confirm',headers=headers,json={'payment_token':'tok_success'}).status_code==200
+    seller=c.post('/v1/connect/accounts',headers=headers,json={'reference':'syn_seller_recovery'}).json()
+    assert c.post('/v1/connect/accounts/'+seller['id']+'/onboarding',headers=headers,json={'state':'verified','reason':'Synthetic recovery verification'}).status_code==200
+    assert c.post('/v1/connect/allocations',headers={**headers,'Idempotency-Key':'recovery-allocation'},json={'account_id':seller['id'],'payment_intent_id':p['id'],'platform_fee':1000}).status_code==201
+    assert c.post('/v1/payment_intents/'+p['id']+'/refunds',headers={**headers,'Idempotency-Key':'recovery-refund'},json={'amount':2500}).status_code==201
+'''
+
+
+def executable(name):
+    found=shutil.which(name)
+    if not found:raise RuntimeError('Required PostgreSQL executable missing: '+name)
+    return found
+
+
+def snapshot(connection):
+    with connection.cursor() as cur:
+        cur.execute("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
+        tables=[row[0] for row in cur.fetchall()]
+        result={}
+        for table in tables:
+            cur.execute(sql.SQL('SELECT row_to_json(t)::text FROM {} t ORDER BY row_to_json(t)::text').format(sql.Identifier(table)))
+            rows=[json.loads(row[0]) for row in cur.fetchall()]
+            result[table]={'count':len(rows),'sha256':hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
+        cur.execute("SELECT transaction_id FROM ledger_entries GROUP BY transaction_id HAVING sum(CASE WHEN side='debit' THEN amount ELSE -amount END) <> 0")
+        if cur.fetchall():raise RuntimeError('Restored ledger is unbalanced')
+        cur.execute('SELECT p.id FROM payment_intents p JOIN refunds r ON r.payment_intent_id=p.id GROUP BY p.id,p.amount HAVING sum(r.amount)>p.amount')
+        if cur.fetchall():raise RuntimeError('Refund ceiling violated')
+        cur.execute('SELECT id FROM connect_allocations WHERE seller_amount+platform_fee<>amount')
+        if cur.fetchall():raise RuntimeError('Connect allocation is unbalanced')
+        cur.execute("SELECT tablename,rowsecurity FROM pg_tables WHERE schemaname='public' AND tablename IN ('payment_intents','ledger_entries','connected_accounts','connect_allocations')")
+        if not all(row[1] for row in cur.fetchall()):raise RuntimeError('Restored RLS is disabled')
+        return result
+
+
+def main():
+    raw=os.environ.get('VELTRA_DRILL_ADMIN_URL','')
+    if not raw:raise RuntimeError('Set VELTRA_DRILL_ADMIN_URL for a disposable local PostgreSQL cluster')
+    url=make_url(raw)
+    if url.get_backend_name()!='postgresql' or url.host not in {'127.0.0.1','localhost','::1'}:
+        raise RuntimeError('Recovery drills require loopback PostgreSQL')
+    run_id=uuid4().hex
+    source='veltra_drill_source_'+run_id;target='veltra_drill_restore_'+run_id
+    folder=ROOT/'.artifacts'/'recovery'/run_id;folder.mkdir(parents=True)
+    dump=folder/'synthetic.dump'
+    base_env={**os.environ,'PGHOST':url.host,'PGPORT':str(url.port or 5432),'PGUSER':url.username or '',
+              'PGPASSWORD':url.password or '', 'PGDATABASE':source}
+    kwargs={'host':url.host,'port':url.port or 5432,'user':url.username,'password':url.password,'dbname':url.database or 'postgres'}
+    with psycopg.connect(**kwargs,autocommit=True) as admin:
+        # CREATE fails if a target somehow already exists; no DROP or --clean path.
+        for database in (source,target):admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(database)))
+    database_url=url.set(drivername='postgresql+psycopg',database=source).render_as_string(hide_password=False)
+    seed_env={**base_env,'DATABASE_URL':database_url,'VELTRA_ENV':'sandbox'}
+    subprocess.run([sys.executable,'-m','alembic','upgrade','head'],cwd=ROOT,env=seed_env,check=True,capture_output=True)
+    subprocess.run([sys.executable,'-c',SEED],cwd=ROOT,env=seed_env,check=True,capture_output=True)
+    with psycopg.connect(**{**kwargs,'dbname':source}) as conn:before=snapshot(conn)
+    subprocess.run([executable('pg_dump'),'--format=custom','--file',str(dump),'--no-owner','--no-privileges'],env=base_env,check=True,capture_output=True)
+    subprocess.run([executable('pg_restore'),'--exit-on-error','--no-owner','--no-privileges','--dbname',target,str(dump)],env={**base_env,'PGDATABASE':target},check=True,capture_output=True)
+    with psycopg.connect(**{**kwargs,'dbname':target}) as conn:after=snapshot(conn)
+    if before!=after:raise RuntimeError('Backup/restore table digests differ')
+    report={'status':'passed','source_database':source,'restored_database':target,'tables':after,
+            'checks':['exact table counts and digests','ledger balance','refund ceilings','balanced Connect splits','restored RLS'],
+            'limitations':['Local synthetic PostgreSQL only','No production RPO/RTO or off-site durability claim','Database grants must be provisioned separately']}
+    (folder/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    print(json.dumps({'status':'passed','report':str(folder/'report.json'),'tables_verified':len(after)}))
+
+
+if __name__=='__main__':main()

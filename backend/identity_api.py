@@ -62,6 +62,7 @@ class Submission(BaseModel):
 class Decision(BaseModel):
     action: Literal['assign', 'request_information', 'approve', 'reject', 'restrict', 'expire', 'reopen']
     reason: str = Field(min_length=5, max_length=500)
+    requirements: list[Literal['synthetic_business', 'synthetic_individual', 'synthetic_ownership']] | None = Field(default=None, min_items=1, max_items=3)
 
 
 def effective_state(row):
@@ -98,7 +99,8 @@ def record(db, row, actor, before, reason):
     db.add(VerificationHistory(merchant_id=row.merchant_id, actor_id=actor.id,
         actor_role=actor.role, previous_state=before, resulting_state=row.state, reason=reason))
     event(db, row.merchant_id, 'identity.verification_changed',
-          {'previous_state': before, 'state': row.state, 'actor_id': actor.id})
+          {'previous_state': before, 'state': row.state, 'actor_id': actor.id,
+           'requirements': json.loads(row.requirements), 'purpose': 'sandbox_capture'})
 
 
 @router.get('/v1/identity')
@@ -146,6 +148,38 @@ def platform_reviewer(user: User = Depends(current_user)):
     return user
 
 
+@router.get('/v1/admin/identity')
+def review_queue(purpose: Literal['sandbox_capture'], state: str = 'all',
+                 actor: User = Depends(platform_reviewer), db: Session = Depends(get_db)):
+    # One supported purpose; this role exposes no payments, contacts or documents.
+    states = {'PENDING', 'UNDER_REVIEW', 'ADDITIONAL_INFORMATION_REQUIRED',
+              'VERIFIED', 'REJECTED', 'EXPIRED', 'RESTRICTED'}
+    if state != 'all' and state not in states:
+        raise HTTPException(422, 'Unsupported verification state')
+    query = select(VerificationCase).where(VerificationCase.merchant_id != actor.merchant_id)
+    if state != 'all':
+        query = query.where(VerificationCase.state == state)
+    rows = db.scalars(query.order_by(VerificationCase.updated_at, VerificationCase.merchant_id).limit(100)).all()
+    return [{'merchant_id': row.merchant_id, 'purpose': purpose, **snapshot(row)} for row in rows]
+
+
+@router.get('/v1/admin/identity/{merchant_id}')
+def review_case(merchant_id: str, purpose: Literal['sandbox_capture'],
+                actor: User = Depends(platform_reviewer), db: Session = Depends(get_db)):
+    if merchant_id == actor.merchant_id:
+        raise HTTPException(403, 'Self review is forbidden')
+    set_db_context(db, merchant_id=merchant_id)
+    row = db.get(VerificationCase, merchant_id)
+    if not row:
+        raise HTTPException(404, 'Verification case not found')
+    rows = db.scalars(select(VerificationHistory).where(
+        VerificationHistory.merchant_id == merchant_id).order_by(VerificationHistory.created_at)).all()
+    return {'merchant_id': merchant_id, 'purpose': purpose, **snapshot(row),
+            'history': [{'actor_id': r.actor_id, 'role': r.actor_role,
+                         'previous_state': r.previous_state, 'state': r.resulting_state,
+                         'reason': r.reason, 'created_at': r.created_at} for r in rows]}
+
+
 @router.post('/v1/admin/identity/{merchant_id}/review')
 def review(merchant_id: str, body: Decision, actor: User = Depends(platform_reviewer),
            db: Session = Depends(get_db)):
@@ -183,7 +217,8 @@ def review(merchant_id: str, body: Decision, actor: User = Depends(platform_revi
             row.expires_at = utcnow() + timedelta(days=30)
             row.requirements = '[]'
         elif body.action == 'request_information':
-            row.requirements = '["synthetic_business", "synthetic_individual", "synthetic_ownership"]'
+            row.requirements = json.dumps(sorted(set(body.requirements or [
+                'synthetic_business', 'synthetic_individual', 'synthetic_ownership'])))
     record(db, row, actor, before, body.reason)
     result = snapshot(row)
     db.commit()
@@ -192,27 +227,5 @@ def review(merchant_id: str, body: Decision, actor: User = Depends(platform_revi
 
 @router.get('/identity', response_class=HTMLResponse, include_in_schema=False)
 def identity_console():
-    return '''<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra · Synthetic identity</title>
-<style>body{font:16px system-ui;background:#eef3fa;color:#14223e;margin:0}main{max-width:850px;margin:auto;padding:24px}section{background:white;border-radius:12px;padding:24px;margin:20px 0}input,select,button{font:inherit;box-sizing:border-box;padding:12px;margin:6px 0;width:100%}button{background:#214fbd;color:white;border:0;border-radius:6px;cursor:pointer}label{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#214fbd}</style>
-<main><a href="/">← Merchant dashboard</a><h1>Synthetic identity verification</h1>
-<p>Sandbox only. Use fictional reference labels. Never enter real names, government IDs or documents.</p>
-<p id="message" role="status" aria-live="polite"></p>
-<section><h2>Verification status</h2><button id="refresh">Refresh status and history</button><pre id="status">Sign in on the merchant dashboard first.</pre><h3>Review history</h3><pre id="history"></pre></section>
-<section><h2>Submit or renew verification</h2><form id="submit">
-<label>Business reference<input name="business_label" required pattern="syn_business_[a-zA-Z0-9_-]{1,64}" value="syn_business_demo"></label>
-<label>Individual reference<input name="individual_reference" required pattern="syn_person_[a-zA-Z0-9_-]{1,64}" value="syn_person_demo"></label>
-<label>Ownership reference<input name="ownership_reference" required pattern="syn_owner_[a-zA-Z0-9_-]{1,64}" value="syn_owner_demo"></label>
-<button>Submit for review</button></form></section>
-<section id="admin" hidden><h2>Platform review</h2><p>Requires an operator-provisioned reviewer role. Self review is forbidden.</p>
-<form id="review"><label>Merchant ID<input name="merchant" required></label>
-<label>Action<select name="action"><option>assign</option><option>request_information</option><option>approve</option><option>reject</option><option>restrict</option><option>reopen</option><option>expire</option></select></label>
-<label>Review reason<input name="reason" required minlength="5" maxlength="500"></label><button>Record review decision</button></form><pre id="reviewresult"></pre></section>
-<script>
-const el=id=>document.getElementById(id);
-async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Authorization':'Bearer '+localStorage.getItem('veltra_token'),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const x=await r.json();if(!r.ok)throw Error(typeof x.detail==='string'?x.detail:JSON.stringify(x.detail));return x}
-async function refresh(){try{const [me,status,history]=await Promise.all([api('/v1/me'),api('/v1/identity'),api('/v1/identity/history')]);el('admin').hidden=me.role!=='platform_reviewer';el('status').textContent=JSON.stringify(status,null,2);el('history').textContent=history.length?JSON.stringify(history,null,2):'No review records yet.';el('message').textContent='Status loaded.'}catch(e){el('message').textContent=e.message}}
-el('refresh').onclick=refresh;
-el('submit').onsubmit=async e=>{e.preventDefault();try{await api('/v1/identity/submit',Object.fromEntries(new FormData(e.target)));await refresh();el('message').textContent='Submitted for review. New captures are suspended until approval.'}catch(err){el('message').textContent=err.message}};
-el('review').onsubmit=async e=>{e.preventDefault();try{const data=Object.fromEntries(new FormData(e.target));const merchant=data.merchant;delete data.merchant;el('reviewresult').textContent=JSON.stringify(await api('/v1/admin/identity/'+encodeURIComponent(merchant)+'/review',data),null,2);el('message').textContent='Review decision recorded.'}catch(err){el('message').textContent=err.message}};refresh();
-</script></main></html>'''
+    from backend.app import UI_DIR
+    return HTMLResponse((UI_DIR / "operations.html").read_text(encoding="utf-8"))

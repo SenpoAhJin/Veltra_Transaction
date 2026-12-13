@@ -117,6 +117,8 @@ def test_identity_blocks_hosted_checkout_and_invoice_capture(client, auth):
 def test_identity_console_exposes_synthetic_forms(client):
     result = client.get('/identity')
     assert result.status_code == 200
-    assert 'Never enter real names' in result.text
-    assert '/v1/identity/submit' in result.text
-    assert '/v1/admin/identity/' in result.text
+    assert '/assets/operations.js' in result.text
+    script = client.get('/assets/operations.js').text
+    assert 'Never enter real names' in script
+    assert '/v1/identity/submit' in script
+    assert '/v1/admin/identity/' in script

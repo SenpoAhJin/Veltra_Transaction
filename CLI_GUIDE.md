@@ -1,3 +1,11 @@
+## Integration commands
+
+- `veltra security init`: initialize ignored local MFA key once; preserve existing key.
+- `veltra worker automate once <merchant-uuid>` or `veltra worker automate run <merchant-uuid>`: tenant-scoped approval worker; use the restricted API database connection. Webhook worker commands remain unchanged.
+- `veltra doctor`: live API/frontend probes plus actual database connectivity, current migration head and PostgreSQL role/RLS observations. It reports worker liveness as unobserved unless independently established.
+- `veltra preview mobile|desktop|responsive` and `veltra test mobile` remain supported. The chat command `testing` requests the actual latest mobile rendering.
+
+
 # Veltra CLI guide
 
 The Windows current-user install is available through the `veltra` command. Start in a new terminal after installing. The command discovers the configured workspace or accepts `--project <path>`.

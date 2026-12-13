@@ -1,0 +1,54 @@
+# Veltra integration evidence — 2026-12-13
+
+Live payment processing remains disabled. This is a verified sandbox milestone, not a claim that every commercial requirement is complete.
+
+## Patch and compatibility
+
+- Discovered extracted bundle: `VELTRA_Unavailable_UI_Implementation_Patch/veltra_ui_patch`. No replacement download or repository initialization was needed.
+- Base was `06a7f93`, matching the fetched remote. No newer source or unrelated user changes were reset.
+- Reviewed README, PowerShell installer, Python integrator, all HTML/CSS/JavaScript, fixture test, current APIs/models/migrations and existing development/security/runbook documents.
+- Executed original dry-run, reviewed its five files, then installed with backups under ignored `.artifacts/operations-ui-backup-*`.
+- No source-layout/route conflict occurred. The patch test needed Windows path normalization and explicit UTF-8. Retained the reviewed installer and portable regression test in canonical source; refined installer repeat dry-run reports no changes.
+- Corrected webhook enabled/history fields, rendered actual risk assessments/reasons, preserved safe DOM rendering, added malformed-list rejection and unavailable formatting for invalid financial amounts. Settlement schemas already matched.
+
+## Routes and workflows
+
+| Route | Verified supported workflow |
+|---|---|
+| `/customers` | Actual tenant list/create/details; browser and backend input validation; XSS-safe customer rendering |
+| `/disputes` | Synthetic case creation, details/status and append-only evidence history |
+| `/reconcile` | Synthetic JSON import, source replay backend controls and matched/missing/duplicate/mismatch detail |
+| `/risk` | Assessments/reasons, versioned rules, owner-authorized decisions, persisted graph evidence/build |
+| `/insights` | Evidence-backed deterministic scenarios and explicitly uncalibrated ranges |
+| `/developers` | OpenAPI access, actual endpoints, outbox events and delivery history; no existing signing secrets displayed |
+| `/billing` | Shared shell, API-derived metrics, catalog/prices, invoice creation/payment/CSV, subscriptions, retries/cancellation and clock; creation-key recovery |
+| `/identity` | Synthetic submission, restrictions/reverification, purpose-scoped reviewer queue, case/history, assignment and requirement-specific information requests |
+| `/connect` | Synthetic seller ownership/onboarding/restrictions, one full seller/platform split per captured payment, idempotent simulated payouts, refund compensation/debt and audit |
+| `/automate` | Immutable policy versions, captured/refund triggers and minimum amount, per-execution approval, scenario-only action, leased worker/retries/kill switch/audit |
+| `/administration` | Operator-provisioned administrator oversight/investigations; separate identity reviewer role; ordinary merchants cannot access platform APIs |
+| `/security` | Encrypted TOTP/one-use recovery, hashed scoped keys/rotation/revocation, durable limits, member roles, sessions and audited access review |
+| `/privacy` | Current table inventory, credential-free allowlisted export and synthetic customer contact anonymization with immutable financial references retained |
+
+Existing Overview, Payments, hosted checkout, `/docs`, authentication/logout, billing/payment/recovery/refund/ledger and webhook behavior remain exercised by the full suite. All supported sidebar destinations have API-backed workflows. Platform/owner-only controls remain authorized by their backend dependencies; the UI never grants a platform role.
+
+## Validation
+
+Final run: **123 passed, 0 failed, 0 skipped**; 36 Chromium workflows, 13 PostgreSQL tests and 21 financial tests (overlapping markers). Two upstream deprecation warnings remain. Full details are in TEST_RESULTS.md. Both original/canonical installer tests also passed separately.
+
+- Viewports: 320×720, 360×800, 375×812, 390×844, 414×896, 430×932 and 1440×900. Mobile navigation, forms, dialogs, scrolling, empty/loading/error states and supported mutations were exercised.
+- Background automation: two separate restricted-role worker processes competed for one approved execution and produced one insight. Financial actions and recursive insight triggers are refused.
+- PostgreSQL: forced tenant RLS, immutable histories, payment/identity/Connect races and a simultaneous same-TOTP login were exercised. A deterministic same-key refund race verifies one refund/compensation.
+- Money inputs now reject fractional, boolean and string coercion; ledger amounts remain integer minor units. Connect allocations and compensating refunds balance, including refunds after simulated payouts.
+- Recovery: fresh source and restore databases only; the final drill matched all **46 table digests**, ledger balance, refund ceilings, Connect splits and restored RLS. Report: ignored `.artifacts/recovery/94d8345b3c3c408fa4637bf7885aa496/report.json`. No existing database was overwritten.
+- The local SQLite database was backed up, migrated through `0014_security_controls` and retained. `veltra doctor` observed actual API health, frontend assets and current database revision. Existing preview commands remain intact.
+- Generated caches, databases, backups, extracted duplicates and the local MFA encryption key are ignored and excluded from commits.
+
+## Figma and remaining scope
+
+High-fidelity contexts/screenshots were obtained for Billing `2:233`, Identity `2:354`, Connect `3:2` and Automate `3:80`. Implementations reuse the established shell/tokens and actual data. The Figma Starter-plan call limit blocked subsequent Administration inspection. Remaining operation/admin/security design refinements and complete accessibility/visual conformance are not claimed.
+
+Three inventory requirements remain PARTIAL: VLT-033 (broader privacy/export/erasure and approved retention), VLT-035 (remaining design translation), VLT-038 (actual launch approvals). Counts remain fixed at **35/38 original and 45/48 expanded**; only TESTED rows count. Production key custody, edge abuse protection, off-site recovery/RPO/RTO and commercial approvals remain unresolved. Automate financial mutation and real payment/identity/bank rails remain disabled.
+
+## Git synchronization
+
+The implementation commit, matching remote HEAD and actual CI result will be reported after commit/push verification. No force push is authorized or used.

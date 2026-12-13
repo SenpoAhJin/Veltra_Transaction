@@ -20,9 +20,9 @@ def test_progress_counts_inventory_and_rejects_missing_requirements(tmp_path, ca
     path.write_text(inventory, encoding='utf-8')
     assert _progress(tmp_path) == 0
     output = capsys.readouterr().out
-    assert 'Original verified: 29/38 (76.3%)' in output
-    assert 'Expanded verified: 38/48 (79.2%)' in output
-    assert 'VLT-027: PARTIAL' in output
+    assert 'Original verified: 35/38 (92.1%)' in output
+    assert 'Expanded verified: 45/48 (93.8%)' in output
+    assert 'VLT-033: PARTIAL' in output
     path.write_text('\n'.join(line for line in inventory.splitlines() if not line.startswith('| VLT-028 |')), encoding='utf-8')
     assert _progress(tmp_path) == 2
     assert 'missing: VLT-028' in capsys.readouterr().err
@@ -140,7 +140,10 @@ def test_confirmed_database_reset_backs_up_then_recreates_migrations(tmp_path, m
     assert list((project / "backups").glob("veltra-before-reset-*.sqlite3"))
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM merchants").fetchone() == (0,)
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == ("0009_synthetic_identity",)
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+        current_head = ScriptDirectory.from_config(Config(str(project / 'alembic.ini'))).get_current_head()
+        assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (current_head,)
 
 
 def test_destructive_database_helpers_reject_postgres_and_external_paths(tmp_path, monkeypatch):

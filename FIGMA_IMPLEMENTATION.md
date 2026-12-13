@@ -1,3 +1,12 @@
+## Latest integration evidence — 2026-12-13
+
+High-fidelity design context and screenshots were obtained for Billing `2:233`, Identity `2:354`, Connect `3:2` and Automate `3:80`. Their native HTML/CSS/JavaScript implementations reuse the existing navy sidebar, blue actions, financial cards and responsive shell; API responses replace all design sample records. There were no supplied bitmap/SVG assets in these four responses.
+
+Actual desktop/mobile screenshots were captured and inspected under ignored `.artifacts/operations-browser/`. Seven viewport checks cover 320/360/375/390/414/430 pixels and 1440-pixel desktop, with actual supported actions tested separately. This establishes responsive behavior, not pixel-perfect fidelity or accessibility certification.
+
+The Figma tool returned its Starter-plan call-limit error for Administration `3:182`. Administration/Security therefore use the established shared shell without claiming those frames were translated. Remaining Risk/Graph, Reconciliation, Disputes, Developers and Security refinements require renewed design access. VLT-035 remains PARTIAL. The prior table below describes the earlier checkpoint.
+
+
 # Figma implementation evidence
 
 Reference: https://www.figma.com/design/zZN9oA8TVOcm9udfh7BsOo

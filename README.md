@@ -1,6 +1,8 @@
-# Veltra sandbox prototype
+Latest integration: the supplied operations patch is integrated. See [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) for verified routes, API/browser/PostgreSQL/recovery evidence and remaining gaps. Run `python -m alembic upgrade head` before using the updated application. `veltra security init` initializes local encrypted-MFA key custody without displaying the key. `veltra worker automate run <merchant-uuid>` runs approved non-financial scenario automation using the restricted API database connection. Live payment processing remains disabled.
 
-Veltra is an original financial infrastructure prototype. This repository is a sandbox implementation only: it does not connect to a payment processor, hold funds, or perform live financial operations.
+# Veltra sandbox
+
+Veltra is a financial infrastructure company. This repository contains its sandbox implementation: it does not connect to a payment processor, hold funds, or perform live financial operations.
 
 ## Run locally
 
@@ -26,7 +28,7 @@ Open a new PowerShell or Command Prompt window, then run `veltra --help`. The co
 
 Useful commands include `veltra`, `veltra status`, `veltra doctor`, `veltra start`, `veltra stop`, `veltra open`, `veltra logs`, `veltra db migrate`, `veltra test`, `veltra worker once`, `veltra worker run`, `veltra modules`, `veltra progress`, and `veltra git doctor`. `veltra config set-project <path>` registers another workspace. The default project is sandbox-only and binds the API to loopback.
 
-SQLite database backup/restore/reset and synthetic seeding are available with safeguards. The `/billing` sandbox console supports catalog products/prices, invoice creation/payment, subscriptions and advancing the simulated billing clock. Dispute evidence workflows and synthetic settlement reconciliation are included; they do not connect to processors or ingest a real provider file. Graph exploration, deterministic risk rules/reviews, and scenario-only financial forecasts are also available through the API. Synthetic identity submission/review and capture restrictions are available at `/identity`; this module remains partial. Connect, Automate and broader administration remain future work. `veltra git push` checks that the destination is the authorized repository, verifies write access where GitHub CLI is available, and reports actual push and remote verification results. Repository access is checked at runtime; the authorized owner account successfully pushed the current milestones. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
+SQLite database backup/restore/reset and synthetic seeding are available with safeguards. The `/billing` sandbox console supports catalog products/prices, invoice creation/payment, subscriptions and advancing the simulated billing clock. Dispute evidence workflows and synthetic settlement reconciliation are included; they do not connect to processors or ingest a real provider file. Graph exploration, deterministic risk rules/reviews, and scenario-only financial forecasts are also available through the API. Synthetic identity submission/review and capture restrictions are available at `/identity`; this module remains partial. Connect, approved non-financial Automate, role-separated administrative oversight, security settings and synthetic privacy workflows are available with documented sandbox bounds. `veltra git push` checks that the destination is the authorized repository, verifies write access where GitHub CLI is available, and reports actual push and remote verification results. Repository access is checked at runtime; the authorized owner account successfully pushed the current milestones. On Linux and macOS use the lowercase command name; executable lookup is case-sensitive there.
 
 ## Included slice
 

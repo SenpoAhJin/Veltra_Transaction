@@ -382,14 +382,26 @@ def _doctor(project: Path | None) -> int:
     report("Backend", healthy, detail)
     if project:
         report("Dependencies", Path(_python(project)).exists(), _python(project))
-        migration = subprocess.run([_python(project), "-m", "alembic", "current"], cwd=project, text=True, capture_output=True)
-        migration_state = (migration.stdout + migration.stderr).strip()
-        applied = migration.returncode == 0 and bool(migration.stdout.strip())
-        report("Database/migrations", applied, migration_state or "no applied Alembic revision")
+        observed = subprocess.run([_python(project), '-m', 'backend.diagnostics'], cwd=project, text=True, capture_output=True)
+        try:
+            database = json.loads(observed.stdout)
+        except (ValueError, TypeError):
+            database = {'reachable':False,'current':False,'error_type':'DiagnosticProcessFailed'}
+        report('Database connection', bool(database.get('reachable')), database.get('dialect','unknown')+' · '+database.get('error_type','connected'))
+        report('Database/migrations', bool(database.get('current')), 'applied '+str(database.get('applied_revision'))+'; expected '+str(database.get('expected_revision')))
+        if database.get('dialect')=='postgresql':
+            report('PostgreSQL runtime role',bool(database.get('restricted_runtime_role')),'must not be superuser or bypass RLS')
+            report('PostgreSQL RLS',bool(database.get('rls_enforced')),str(database.get('rls_protected_tables',0))+' required tables observed')
+        try:
+            with urllib.request.urlopen(APP_URL+'/assets/operations.js',timeout=2) as response:
+                frontend_ok=response.status==200 and b'/v1/customers' in response.read()
+        except Exception:
+            frontend_ok=False
+        report('Frontend assets',frontend_ok,'live HTTP asset probe')
         remotes = _git(project, "remote", "-v")
         report("GitHub remote", remotes.returncode == 0 and REPO_URL in remotes.stdout, "authorized repository configured" if REPO_URL in remotes.stdout else "authorized Veltra origin not configured")
     report("CLI on PATH", shutil.which("veltra") is not None, shutil.which("veltra") or "current launcher was invoked, but veltra is not on PATH")
-    print("Note: PostgreSQL, frontend and worker services are not part of the current runnable slice.")
+    print('Worker liveness is not inferred from importability or queue state. Inspect worker process output and execution/delivery history.')
     return 1 if failures else 0
 
 
@@ -947,7 +959,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _sandbox_seed(project)
         if command[1] == "reset" and project:
             return _db_reset(project, command[1:])
+    if head == 'security' and project and command[1:] == ['init']:
+        return subprocess.run([_python(project), '-m', 'backend.security_key'], cwd=project).returncode
     if head == "worker" and project:
+        if len(command) == 4 and command[1] == 'automate' and command[2] in {'run','once'}:
+            try:
+                from uuid import UUID
+                merchant_id = str(UUID(command[3]))
+            except ValueError:
+                print('Automation worker requires a merchant UUID.', file=sys.stderr)
+                return 2
+            worker_args = ['--merchant', merchant_id] + (['--once'] if command[2] == 'once' else [])
+            return subprocess.run([_python(project), '-m', 'backend.automation_worker', *worker_args], cwd=project).returncode
         if len(command) > 1 and command[1] in {"run", "once"}:
             worker_args = ["--once"] if command[1] == "once" else []
             return subprocess.run([_python(project), "-m", "backend.webhook_worker", *worker_args], cwd=project).returncode

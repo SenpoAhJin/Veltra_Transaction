@@ -1,3 +1,10 @@
+## Disposable PostgreSQL recovery drill
+
+Set `VELTRA_DRILL_ADMIN_URL` to an administrative URL on a disposable loopback PostgreSQL cluster, then run `.venv312/Scripts/python.exe scripts/postgres_recovery_drill.py`. The script creates unique source/restore databases, migrates and seeds synthetic capture/allocation/refund records, runs `pg_dump`/`pg_restore`, and compares every table count/digest. It verifies ledger balance, refund ceilings, balanced Connect allocations and restored RLS. It never uses DROP, `--clean` or an existing restore target. Outputs remain ignored under `.artifacts/recovery/`; inspect before manually retiring disposable databases. PostgreSQL client tools must match the server's major version. This is not a production recovery or off-site durability claim.
+
+Local MFA key custody: use `veltra security init` once or provide `VELTRA_MFA_ENCRYPTION_KEY`. Preserve the encryption key separately from database backups; restoring encrypted MFA rows without their key cannot restore authenticator use. MFA recovery codes are one-use and stored hashed. API keys are shown only when created/rotated, and can be revoked through Security settings. Stop Automate with its merchant kill switch; a committed stop blocks subsequent worker effects for that merchant.
+
+
 # Sandbox operations runbooks
 
 These procedures apply to the local Veltra prototype in simulated mode. They do not authorize live payment activity. Do not put customer card data, passwords, bearer tokens, webhook signing secrets or personal identity documents in incident notes.

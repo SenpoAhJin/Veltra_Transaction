@@ -1,18 +1,15 @@
 # Next executable work
 
-The application is incomplete. Keep live processing disabled.
+Live processing remains disabled. Patch integration and supported sandbox navigation are implemented; do not reinstall the original extracted bundle over refinements.
 
-Figma continuation: Overview (`/`), Payments (`/payments`) and hosted checkout (`/checkout/{link_id}`) now use the inspected design and actual sandbox APIs. `veltra preview mobile|desktop|responsive` opens Chromium; `veltra test mobile` runs actual browser workflows. The session command `testing` requests a rendered mobile view, not a pytest summary. See `FIGMA_IMPLEMENTATION.md` for inspected frame IDs, implemented routes and remaining design gaps.
+1. Resume high-fidelity Figma inspection when the Starter tool limit resets or authorized plan access changes. Billing `2:233`, Identity `2:354`, Connect `3:2` and Automate `3:80` were inspected in this integration; Administration and Security requests were blocked. Finish the remaining operations/admin/security translations and visual comparison. VLT-035 stays PARTIAL.
+2. Extend privacy beyond the current allowlisted merchant export and synthetic customer name/email anonymization. Retention periods and legal bases need actual owner/legal approval. Keep automatic financial/audit deletion disabled. VLT-033 stays PARTIAL.
+3. Complete actual commercial/legal/partner/security ownership and approval evidence. Do not invent approvals or enable live payments. VLT-038 stays PARTIAL.
+4. Broaden financial acceptance to invoice/subscription renewal/settlement replay races, larger automation event volumes, access-role edge cases, MFA encryption-key recovery/rotation and off-site recovery. Current Automate supports approved non-financial scenario generation only; financial actions are rejected.
+5. Production hardening remains separate: approved retention, key custody, authenticated infrastructure, distributed edge abuse controls, off-site backups/RPO/RTO and accessibility/security assessment are not established by sandbox tests.
 
-Next UI work: inspect high-fidelity Figma Billing node `2:233` and Identity node `2:354`, translate their existing working consoles into the shared shell, then connect the remaining product screens to completed backend workflows. Keep missing interfaces labeled unavailable. Do not count VLT-035 as TESTED yet.
+Use `.venv312/Scripts/python.exe -m pytest -q`. To include PostgreSQL, point `VELTRA_RLS_TEST_URL` at a migrated disposable database with restricted API role and set `WORKER_DATABASE_URL` to its limited webhook-worker login. This integration used ignored `.pgtest/operations-verification`, loopback port 55434; migrations are at `0014_security_controls`. Local SQLite was backed up and migrated without resetting its records.
 
-1. Finish synthetic identity: purpose-scoped review queue, reviewer case details, requirement-level information requests, additional PostgreSQL review concurrency and browser interaction checks. Concurrent assignment, conflicting decisions and capture/restriction races already pass. VLT-027 stays PARTIAL. Capture enforcement starts when a legacy merchant submits verification; evaluate mandatory onboarding as an explicit compatibility change.
-2. Implement connected accounts and balanced allocations with compensating refunds and restricted-role PostgreSQL race tests (VLT-028).
-3. Implement governed automation, approvals, leases and kill switch (VLT-029), then broader audited administration (VLT-030).
-4. Finish MFA, keys/scopes/rotation, rate limits, membership, access reviews and security logs (VLT-032).
-5. Standalone Python/JavaScript/TypeScript/PowerShell integrations are now TESTED (VLT-014). Complete privacy workflows (VLT-033), merchant UI (VLT-035), runtime diagnostics (CLI-004), PostgreSQL recovery drills (VLT-037), and production gate ownership/evidence register (VLT-038).
-6. Extend financial concurrency, developer, browser and recovery acceptance. Keep original inventory denominators 38 and 48, and count TESTED rows only.
+`veltra security init` initializes an ignored local MFA encryption key once, preserving an existing key. `veltra worker automate once|run <merchant-uuid>` runs the tenant-scoped automation worker using the configured restricted API database connection. The original webhook-worker and preview commands remain available. `testing` means show the actual latest 390 × 844 mobile rendering, with the six-size browser suite available separately.
 
-Use `.venv312/Scripts/python.exe -m pytest -q`. Local disposable PostgreSQL 18 data is under ignored `.pgtest/identity-verification`; port 55433. New migration head is `0009_synthetic_identity`. Apply migrations with the owner, then `scripts/postgres_roles.sql`; ordinary API/worker identities must remain restricted. No production approval is present.
-
-Latest local full suite: 84 passed, no failures or skips, including PostgreSQL restricted-role tests, all four language clients and 20 actual Chromium workflows. One upstream deprecation warning remains. `veltra progress` derives 29/38 original and 38/48 expanded from the inventory.
+Fixed verified inventory: 35/38 original; 45/48 expanded. Detailed evidence and remaining scope are in INTEGRATION_REPORT.md and TEST_RESULTS.md.

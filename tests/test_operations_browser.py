@@ -1,0 +1,333 @@
+"""Actual API-backed operations acceptance in isolated Chromium and SQLite."""
+import json
+import sqlite3
+import time
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from playwright.sync_api import expect
+from test_mobile import browser_app, sign_in
+from backend.security_api import totp
+
+pytestmark = [pytest.mark.mobile, pytest.mark.e2e]
+ROUTES = ('customers', 'disputes', 'reconcile', 'risk', 'insights', 'developers', 'billing', 'identity', 'connect', 'automate', 'administration', 'privacy', 'security')
+
+
+@pytest.mark.parametrize('width,height', [(320,720),(360,800),(375,812),(390,844),(414,896),(430,932),(1440,900)])
+def test_operations_responsive_authenticated_and_empty_states(browser_app, width, height):
+    browser,url,work=browser_app
+    context=browser.new_context(viewport={'width':width,'height':height},is_mobile=width<768,has_touch=width<768)
+    page=context.new_page();errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+    try:
+        sign_in(page,url)
+        for route in ROUTES:
+            page.goto(url+'/'+route)
+            expect(page.locator('#loading')).to_be_hidden()
+            expect(page.locator('#error')).to_be_hidden()
+            expect(page.locator('#content')).not_to_be_empty()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),route
+            if width<768:
+                page.get_by_role('button',name='Menu',exact=True).click()
+                expect(page.locator('#sidebar')).to_be_visible()
+                page.keyboard.press('Escape')
+                expect(page.locator('#sidebar')).to_be_hidden()
+            if width in (390,1440):
+                target=Path(__file__).resolve().parents[1]/'.artifacts/operations-browser'
+                target.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(target/f'{route}-{width}.png'),full_page=True)
+        assert not errors,errors
+    finally:context.close()
+
+
+def test_operations_real_mutations_evidence_and_isolation(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept())
+    try:
+        sign_in(page,url)
+        token=page.evaluate("localStorage.getItem('veltra_token')")
+        headers={'Authorization':'Bearer '+token}
+        def post(path,payload,key=None):
+            response=context.request.post(url+path,headers={**headers,**({'Idempotency-Key':key} if key else {})},data=payload)
+            assert response.ok,response.text();return response.json()
+        page.goto(url+'/customers')
+        page.get_by_label('Customer name').fill('<img src=x onerror=alert(1)>')
+        page.get_by_label('Email',exact=True).fill('synthetic@example.test')
+        page.get_by_role('button',name='Create customer',exact=True).click()
+        expect(page.locator('.ops-record')).to_contain_text('<img src=x onerror=alert(1)>')
+        assert page.locator('#content img').count()==0
+        customer=context.request.get(url+'/v1/customers',headers=headers).json()[0]
+        payment=post('/v1/payment_intents',{'amount':10000,'customer_id':customer['id'],'description':'Synthetic operations acceptance'},str(uuid4()))
+        post('/v1/payment_intents/'+payment['id']+'/confirm',{'payment_token':'tok_success'})
+        page.goto(url+'/disputes')
+        page.get_by_label('Synthetic processor reference').fill('syn_dispute_'+uuid4().hex)
+        page.get_by_label('Amount (centavos)').fill('1000')
+        page.get_by_label('Dispute reason').fill('Synthetic evidence check')
+        page.get_by_role('button',name='Create dispute',exact=True).click()
+        page.get_by_role('button',name='Review case',exact=True).click()
+        page.get_by_label('Evidence type',exact=True).fill('synthetic_receipt')
+        page.get_by_label('Evidence description').fill('Synthetic receipt retained')
+        page.get_by_role('button',name='Add evidence',exact=True).click()
+        expect(page.locator('#detail-dialog')).not_to_be_visible()
+        page.get_by_role('button',name='Review case',exact=True).click()
+        expect(page.locator('#detail-content')).to_contain_text('Synthetic receipt retained')
+        page.get_by_role('button',name='Close',exact=True).click()
+        page.goto(url+'/reconcile')
+        page.get_by_label('Unique source ID').fill('syn_batch_'+uuid4().hex)
+        page.get_by_label('Rows JSON array').fill(json.dumps([
+            {'external_id':'match','payment_intent_id':payment['id'],'amount':10000},
+            {'external_id':'match','payment_intent_id':payment['id'],'amount':10000},
+            {'external_id':'mismatch','payment_intent_id':payment['id'],'amount':9000},
+            {'external_id':'missing','payment_intent_id':str(uuid4()),'amount':100}]))
+        page.get_by_role('button',name='Import sandbox batch').click()
+        page.get_by_role('button',name='Inspect rows').click()
+        for state in ('matched','missing','duplicate','mismatch'):expect(page.locator('#detail-content')).to_contain_text(state)
+        page.get_by_role('button',name='Close',exact=True).click()
+        post('/v1/risk/rules',{'rule_key':'large','name':'Synthetic amount rule','rule_type':'amount_threshold','threshold':5000,'points':60})
+        assessment=post('/v1/risk/assessments',{'payment_intent_id':payment['id']})
+        page.goto(url+'/risk')
+        expect(page.locator('#content')).to_contain_text('Score 60 / 100')
+        page.get_by_role('button',name='Review',exact=True).click()
+        page.get_by_label('Required decision note').fill('Reviewed synthetic evidence')
+        page.get_by_role('button',name='Approve',exact=True).click()
+        expect(page.locator('#detail-dialog')).not_to_be_visible()
+        page.get_by_role('button',name='Build payment relationships').click()
+        expect(page.locator('#content')).to_contain_text('merchant-scoped, persisted source link(s)')
+        expect(page.locator('#content')).to_contain_text('associates customer')
+        page.goto(url+'/insights');page.get_by_role('button',name='Generate scenario').click()
+        page.get_by_role('button',name='Inspect evidence').click()
+        expect(page.locator('#detail-content')).to_contain_text(payment['id'])
+        expect(page.locator('#detail-content')).to_contain_text('not a calibrated confidence interval')
+        page.get_by_role('button',name='Close',exact=True).click()
+        endpoint=post('/v1/webhook_endpoints',{'url':'http://127.0.0.1:9898/synthetic'})
+        event=context.request.get(url+'/v1/events',headers=headers).json()[0]
+        post('/v1/outbox/'+event['id']+'/deliver',{})
+        page.goto(url+'/developers');page.get_by_role('button',name='Inspect deliveries').click()
+        expect(page.locator('#detail-content')).to_contain_text(event['id'][:16])
+        assert endpoint['secret'] not in page.locator('body').inner_text()
+        other=context.request.post(url+'/v1/auth/register',data={'merchant_name':'Other','email':uuid4().hex+'@example.test','password':'synthetic-password-123'}).json()
+        outsider={'Authorization':'Bearer '+other['access_token']}
+        for path in ['/v1/disputes/'+context.request.get(url+'/v1/disputes',headers=headers).json()[0]['id'], '/v1/webhook_endpoints/'+endpoint['id']+'/deliveries']:
+            assert context.request.get(url+path,headers=outsider).status==404
+        assert context.request.get(url+'/v1/risk/assessments',headers=outsider).json()==[]
+        assert assessment['review']['id']
+    finally:context.close()
+
+
+def test_operations_missing_expired_session_and_network_error(browser_app):
+    browser,url,_=browser_app;context=browser.new_context();page=context.new_page()
+    try:
+        page.goto(url+'/customers');expect(page).to_have_url(url+'/')
+        sign_in(page,url)
+        page.route('**/v1/customers',lambda route:route.fulfill(status=503,json={'detail':'Synthetic service unavailable'}))
+        page.goto(url+'/customers');expect(page.locator('#error')).to_have_text('Synthetic service unavailable')
+        page.unroute('**/v1/customers');page.get_by_role('button',name='Refresh records').click()
+        expect(page.locator('#error')).to_be_hidden()
+        page.route('**/v1/customers',lambda route:route.fulfill(status=200,json={'unsafe':'<img src=x onerror=alert(1)>'}))
+        page.reload();expect(page.locator('#error')).to_contain_text('unexpected data format')
+        assert page.locator('#content img').count()==0
+        page.unroute('**/v1/customers')
+        page.evaluate("localStorage.setItem('veltra_token','expired')")
+        page.reload();expect(page).to_have_url(url+'/')
+    finally:context.close()
+
+
+def test_billing_creation_retry_cancellation_and_uncertain_response(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept())
+    try:
+        sign_in(page,url)
+        token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
+        customer=context.request.post(url+'/v1/customers',headers=headers,data={'name':'Synthetic billing','email':'billing@example.test'}).json()
+        page.goto(url+'/billing')
+        page.get_by_label('Product name',exact=True).fill('Synthetic monthly')
+        page.get_by_label('Price (centavos)').fill('12500')
+        page.get_by_label('Billing interval').select_option('monthly')
+        page.get_by_role('button',name='Create product and price',exact=True).click()
+        expect(page.get_by_label('Recurring price').locator('option')).to_have_count(1)
+        page.get_by_label('Payment scenario').select_option('tok_declined')
+        page.get_by_role('button',name='Create subscription',exact=True).click()
+        expect(page.get_by_role('button',name='Use success on next retry')).to_be_visible()
+        page.get_by_role('button',name='Use success on next retry').click()
+        page.get_by_label('Advance days').fill('3')
+        page.get_by_role('button',name='Advance clock',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('paid')
+        page.get_by_role('button',name='Cancel at period end',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('Cancel at period end: true')
+        page.get_by_role('button',name='Cancel now',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('canceled')
+        page.get_by_label('Product name',exact=True).fill('Synthetic one time')
+        page.get_by_label('Price (centavos)').fill('2500')
+        page.get_by_role('button',name='Create product and price',exact=True).click()
+        expect(page.get_by_label('Invoice price').locator('option')).to_have_count(1)
+        def lose_response(route):
+            response=route.fetch();assert response.ok;route.abort('failed')
+        page.route('**/v1/invoices',lose_response,times=1)
+        page.get_by_role('button',name='Create invoice',exact=True).click()
+        expect(page.locator('.ops-feedback').filter(has_text='Failed to fetch')).to_be_visible()
+        before=context.request.get(url+'/v1/invoices',headers=headers).json()
+        page.get_by_role('button',name='Create invoice',exact=True).click()
+        expect(page.locator('#loading')).to_be_hidden()
+        after=context.request.get(url+'/v1/invoices',headers=headers).json()
+        assert len(before)==len(after)
+        page.get_by_role('button',name='Simulate invoice success',exact=True).click()
+        expect(page.get_by_role('button',name='Simulate invoice success',exact=True)).to_have_count(0)
+        with page.expect_download() as download:page.get_by_role('button',name='Download invoice CSV').first.click()
+        assert '2500' in Path(download.value.path()).read_text()
+        assert customer['id']
+    finally:context.close()
+
+
+def test_identity_submission_restriction_history_and_reviewer_visibility(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844})
+    page=context.new_page()
+    try:
+        sign_in(page,url);page.goto(url+'/identity')
+        expect(page.get_by_role('heading',name='Platform review',exact=True)).to_have_count(0)
+        page.get_by_role('button',name='Submit for review',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('Capture capability: suspended')
+        expect(page.locator('#content')).to_contain_text('Synthetic verification submitted')
+        token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
+        payment=context.request.post(url+'/v1/payment_intents',headers={**headers,'Idempotency-Key':str(uuid4())},data={'amount':1000}).json()
+        assert context.request.post(url+'/v1/payment_intents/'+payment['id']+'/confirm',headers=headers,data={'payment_token':'tok_success'}).status==403
+        assert context.request.get(url+'/v1/admin/identity?purpose=sandbox_capture',headers=headers).status==403
+    finally:context.close()
+
+
+def test_connect_synthetic_onboarding_allocation_and_payout(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept('Synthetic references checked') if dialog.type=='prompt' else dialog.accept())
+    try:
+        sign_in(page,url)
+        token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
+        payment=context.request.post(url+'/v1/payment_intents',headers={**headers,'Idempotency-Key':str(uuid4())},data={'amount':10000}).json()
+        assert context.request.post(url+'/v1/payment_intents/'+payment['id']+'/confirm',headers=headers,data={'payment_token':'tok_success'}).ok
+        page.goto(url+'/connect');page.get_by_label('Synthetic seller reference').fill('syn_seller_browser')
+        page.get_by_role('button',name='Create connected account',exact=True).click()
+        page.get_by_role('button',name='Simulate verification',exact=True).click()
+        expect(page.get_by_label('Allocation seller').locator('option')).to_have_count(1)
+        page.get_by_label('Platform fee (centavos)').fill('1000')
+        page.get_by_role('button',name='Record balanced allocation',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('Available ₱90.00')
+        page.get_by_label('Payout amount (centavos)').fill('5000')
+        page.get_by_role('button',name='Record simulated payout',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('Available ₱40.00')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    finally:context.close()
+
+
+def test_automate_policy_approval_and_kill_switch_browser(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept('Synthetic authorized browser decision') if dialog.type=='prompt' else dialog.accept())
+    try:
+        sign_in(page,url);page.goto(url+'/automate')
+        page.get_by_label('Rule key').fill('browser_scenario')
+        page.get_by_label('Policy reason').fill('Synthetic policy for browser acceptance')
+        page.get_by_role('button',name='Save policy version').click()
+        expect(page.locator('#content')).to_contain_text('browser_scenario · v1')
+        page.get_by_role('button',name='Resume automation').click()
+        expect(page.get_by_role('button',name='Stop all automation')).to_be_visible()
+        token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
+        payment=context.request.post(url+'/v1/payment_intents',headers={**headers,'Idempotency-Key':str(uuid4())},data={'amount':1000}).json()
+        assert context.request.post(url+'/v1/payment_intents/'+payment['id']+'/confirm',headers=headers,data={'payment_token':'tok_success'}).ok
+        page.get_by_role('button',name='Discover eligible events').click()
+        page.get_by_role('button',name='Approve execution').click()
+        expect(page.locator('#content')).to_contain_text('ready')
+        page.get_by_role('button',name='Stop all automation').click()
+        expect(page.get_by_role('button',name='Resume automation')).to_be_visible()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    finally:context.close()
+
+
+def test_security_scoped_key_membership_and_privacy_browser(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept('Synthetic browser access review') if dialog.type=='prompt' else dialog.accept())
+    try:
+        sign_in(page,url);page.goto(url+'/security')
+        page.get_by_label('Key name',exact=True).fill('Synthetic browser key')
+        page.get_by_label('Credential scope').select_option('read:customers')
+        page.get_by_role('button',name='Create key',exact=True).click()
+        page.get_by_label('Confirm account password',exact=True).fill('synthetic-password-123')
+        page.get_by_role('button',name='Confirm credential change',exact=True).click()
+        expect(page.locator('#detail-title')).to_have_text('Save new key once')
+        expect(page.locator('#detail-content')).to_contain_text('vlk_')
+        secret=page.locator('#detail-content dd').inner_text()
+        assert context.request.get(url+'/v1/customers',headers={'Authorization':'Bearer '+secret}).ok
+        assert context.request.get(url+'/v1/payment_intents',headers={'Authorization':'Bearer '+secret}).status==403
+        page.get_by_role('button',name='Close',exact=True).click()
+        assert secret not in page.locator('body').inner_text()
+        page.get_by_label('Member email').fill('member-'+uuid4().hex+'@example.test')
+        page.get_by_label('Initial member password').fill('synthetic-member-password')
+        page.get_by_label('Membership reason').fill('Synthetic browser observer access')
+        page.get_by_role('button',name='Add member',exact=True).click()
+        expect(page.get_by_role('button',name='Change member role',exact=True)).to_be_visible()
+        page.get_by_role('button',name='Record access review',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('security.access_review')
+        token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
+        customer=context.request.post(url+'/v1/customers',headers=headers,data={'name':'Synthetic private browser','email':'private-browser@example.test'}).json()
+        page.goto(url+'/privacy');page.get_by_label('Privacy action reason').fill('Synthetic data portability acceptance')
+        with page.expect_download() as download:page.get_by_role('button',name='Download data export').click()
+        exported=Path(download.value.path()).read_text()
+        assert customer['id'] in exported and secret not in exported
+        page.get_by_role('button',name='Anonymize contact').click()
+        expect(page.locator('#content')).to_contain_text('Anonymized synthetic customer')
+    finally:context.close()
+
+
+def test_identity_reviewer_and_administrator_role_flows_browser(browser_app):
+    browser,url,work=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page();page.on('dialog',lambda dialog:dialog.accept('Synthetic browser investigation') if dialog.type=='prompt' else dialog.accept())
+    try:
+        merchant=context.request.post(url+'/v1/auth/register',data={'merchant_name':'Synthetic admin browser target','email':uuid4().hex+'@example.test','password':'synthetic-password-123'}).json()
+        auth={'Authorization':'Bearer '+merchant['access_token']}
+        assert context.request.post(url+'/v1/identity/submit',headers=auth,data={'business_label':'syn_business_review_browser','individual_reference':'syn_person_browser','ownership_reference':'syn_owner_browser'}).ok
+        sign_in(page,url)
+        token=page.evaluate("localStorage.getItem('veltra_token')")
+        me=context.request.get(url+'/v1/me',headers={'Authorization':'Bearer '+token}).json()
+        def role(value):
+            with sqlite3.connect(work/'browser.db') as db:db.execute('UPDATE users SET role=? WHERE merchant_id=?',(value,me['merchant_id']));db.commit()
+        role('platform_reviewer');page.goto(url+'/identity')
+        page.locator('.ops-record').filter(has_text='syn_business_review_browser').get_by_role('button',name='Inspect verification case').click()
+        expect(page.locator('#detail-content')).to_contain_text(merchant['merchant_id'])
+        page.get_by_role('button',name='Close',exact=True).click()
+        page.get_by_label('Review action').select_option('assign')
+        page.get_by_label('Review reason',exact=True).fill('Synthetic reviewer assignment')
+        page.get_by_role('button',name='Record review decision').click()
+        expect(page.locator('#content')).to_contain_text('UNDER REVIEW')
+        page.get_by_label('Merchant ID',exact=True).fill(merchant['merchant_id'])
+        page.get_by_label('Review action').select_option('request_information')
+        page.get_by_label('Review reason',exact=True).fill('Synthetic ownership requirement missing')
+        page.get_by_label('Requested requirement').select_option('synthetic_ownership')
+        page.get_by_role('button',name='Record review decision').click()
+        expect(page.locator('#content')).to_contain_text('ADDITIONAL INFORMATION REQUIRED')
+        assert context.request.get(url+'/v1/identity',headers=auth).json()['requirements']==['synthetic_ownership']
+        role('platform_admin');page.goto(url+'/administration')
+        page.locator('.ops-record').filter(has_text='Synthetic admin browser target').get_by_role('button',name='Inspect merchant').click()
+        expect(page.locator('#detail-content')).to_contain_text(merchant['merchant_id'])
+        page.get_by_label('Investigation reason').fill('Synthetic browser investigation completed')
+        page.get_by_role('button',name='Record investigation',exact=True).click()
+        expect(page.locator('#detail-content')).to_contain_text('Investigation recorded.')
+    finally:context.close()
+
+
+def test_mfa_enrollment_and_recovery_login_browser(browser_app):
+    browser,url,_=browser_app;context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page=context.new_page()
+    try:
+        sign_in(page,url);token=page.evaluate("localStorage.getItem('veltra_token')")
+        headers={'Authorization':'Bearer '+token};email=context.request.get(url+'/v1/me',headers=headers).json()['email']
+        page.goto(url+'/security');page.get_by_label('Current password',exact=True).fill('synthetic-password-123')
+        page.get_by_role('button',name='Start MFA setup',exact=True).click()
+        expect(page.locator('#detail-title')).to_have_text('Save new authenticator credentials once')
+        secret=page.locator('#detail-content dd').nth(0).inner_text()
+        recovery=page.locator('#detail-content dd').nth(1).text_content().splitlines()[0]
+        page.get_by_role('button',name='Close',exact=True).click()
+        page.get_by_label('Authenticator or recovery code',exact=True).fill(totp(secret,int(time.time())//30))
+        page.get_by_role('button',name='Enable MFA',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('MFA is enabled.')
+        assert context.request.post(url+'/v1/auth/logout',headers=headers,data={}).ok
+        page.goto(url+'/security');expect(page).to_have_url(url+'/')
+        page.locator('#email').fill(email);page.locator('#password').fill('synthetic-password-123');page.locator('#otp').fill(recovery)
+        page.get_by_role('button',name='Sign in',exact=True).click()
+        expect(page.locator('#app')).to_be_visible()
+    finally:context.close()

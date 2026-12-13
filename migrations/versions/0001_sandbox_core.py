@@ -15,6 +15,7 @@ def upgrade():
         "disputes", "dispute_evidence", "settlement_batches", "settlement_rows",
         "risk_rules", "risk_assessments", "risk_reviews",
         "graph_relationships", "financial_insights",
+        "verification_cases", "verification_history",
     }
     tables = [table for table in Base.metadata.sorted_tables if table.name not in later_tables]
     Base.metadata.create_all(bind=op.get_bind(), tables=tables)

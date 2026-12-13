@@ -217,6 +217,11 @@ def test_postgresql_rls_restricted_role_context_and_pool_reuse(restricted_postgr
             "password": "postgres-rls-password-1",
         })
         assert login.status_code == 200, login.text
+        session_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        revoked = client.post("/v1/auth/logout", headers=session_headers)
+        assert revoked.status_code == 200, revoked.text
+        assert client.get("/v1/me", headers=session_headers).status_code == 401
+        assert client.get("/v1/me", headers=one).status_code == 200
 
 
 def test_postgresql_worker_uses_separate_non_superuser_bypass_role():

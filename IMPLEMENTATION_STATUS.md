@@ -1,5 +1,16 @@
 # Implementation status
 
+## 2026-12-13 verified continuation
+
+- Server-side session revocation replaces browser-only logout. Revoked/expired tokens cannot authenticate; other sessions remain valid. Login credentials have bounded lengths.
+- Synthetic identity now has submission, assignment, additional information, approval/rejection, expiry, restriction, reopening and reverification APIs plus `/identity` merchant/reviewer forms. Only `syn_*` reference fields are accepted; extra document fields are rejected. A platform reviewer cannot review its own merchant.
+- Capture is gated centrally for enrolled merchants, including payments, billing and hosted checkout. Legacy merchants remain unenrolled and retain simulator access; refunds remain available under restrictions. This compatibility policy is explicit, not production onboarding enforcement.
+- Migration head: `0009_synthetic_identity`. PostgreSQL forced RLS protects both new tables; review history is immutable through database triggers. The first historical migration exclusion list was extended solely to prevent dynamic model metadata from creating these future tables at revision 0001. A database migrated through 0008 had zero identity tables before upgrading to 0009. Previously applied schema is unchanged.
+- Current local full run: **53 passed, zero skipped**, including PostgreSQL 18 restricted-role RLS, immutable identity audit, session revocation, and existing financial concurrency checks. Disposable PostgreSQL runs under `.pgtest/identity-verification` on loopback port 55433; no private database files are published.
+- VLT-027 and VLT-032 remain PARTIAL. The fixed completion counts remain 28/38 and 37/48. Identity queue, complete review concurrency, stronger security controls and browser acceptance remain unfinished.
+
+## Historical baseline
+
 ## Current milestone: sandbox payments, billing, disputes, reconciliation and developer CLI
 
 - The repository began empty; no pre-existing user files were overwritten. The 175-page source blueprint is text-extracted and traced in `SOURCE_TRACEABILITY.md`, including page 11 and pages 20 through 29.

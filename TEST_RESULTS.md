@@ -1,3 +1,11 @@
+# Verification on 2026-12-13
+
+The project `.venv312` full suite passed **53 tests, 0 failed, 0 skipped** with PostgreSQL 18 URLs for the restricted API and worker roles. The ordinary system Python lacks FastAPI; use the project environment. One upstream Starlette/AnyIO deprecation warning remains.
+
+The initial unchanged SQLite baseline passed 40 tests and skipped 4 PostgreSQL checks. New tests cover server-side logout, session independence and expiry, bounded login inputs, synthetic identity transitions, reviewer authorization, charge suspension, refunds under restrictions, expiry/reverification, PostgreSQL tenant read/write isolation and immutable review history. Existing PostgreSQL payment/refund concurrency tests passed. Empty-to-0008 migration followed by upgrade to 0009 passed locally; no identity table existed at 0008. Browser interaction, identity concurrency and complete application acceptance are not yet verified.
+
+## Historical evidence
+
 # Test results
 
 Latest local full-suite run: 40 passed and 4 PostgreSQL-only tests skipped on 2026-12-13 using `.venv312`; one upstream Starlette/AnyIO deprecation warning was emitted. The PostgreSQL service was stopped and could not be restarted because this environment denied localhost socket binding. GitHub Actions run [49065159710](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/49065159710) then passed all 44 tests on PostgreSQL 18 using restricted API/worker logins and passed 11 Windows CLI tests. The two PostgreSQL concurrency tests had also passed five additional consecutive runs (10/10 executions). GitHub emitted an action-runtime deprecation annotation; both jobs succeeded.

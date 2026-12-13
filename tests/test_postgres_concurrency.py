@@ -14,7 +14,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.app import app, get_db
+from backend.app import User, app, get_db, set_db_context
+from sqlalchemy import select
 
 
 pytestmark = [pytest.mark.postgres, pytest.mark.integration, pytest.mark.financial]
@@ -65,6 +66,71 @@ def _simultaneous(two_calls):
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(invoke, call) for call in two_calls]
         return [future.result(timeout=30) for future in futures]
+
+
+def _reviewer(client):
+    auth = _register(client)
+    merchant = client.get('/v1/me', headers=auth).json()['merchant_id']
+    dependency = app.dependency_overrides[get_db]()
+    db = next(dependency)
+    try:
+        set_db_context(db, merchant_id=merchant)
+        db.scalar(select(User).where(User.merchant_id == merchant)).role = 'platform_reviewer'
+        db.commit()
+    finally:
+        dependency.close()
+    return auth
+
+
+def _submit_identity(client, auth):
+    response = client.post('/v1/identity/submit', headers=auth, json={
+        'business_label': 'syn_business_race', 'individual_reference': 'syn_person_race',
+        'ownership_reference': 'syn_owner_race'})
+    assert response.status_code == 200, response.text
+    return client.get('/v1/me', headers=auth).json()['merchant_id']
+
+
+def test_postgres_identity_assignment_and_conflicting_decisions(postgres_api):
+    client = postgres_api
+    auth = _register(client)
+    merchant = _submit_identity(client, auth)
+    reviewers = [_reviewer(client), _reviewer(client)]
+    path = f'/v1/admin/identity/{merchant}/review'
+    results = _simultaneous([
+        lambda: client.post(path, headers=reviewers[0], json={'action': 'assign', 'reason': 'First reviewer assignment'}),
+        lambda: client.post(path, headers=reviewers[1], json={'action': 'assign', 'reason': 'Second reviewer assignment'})])
+    assert sorted(r.status_code for r in results) == [200, 409]
+    assigned = reviewers[next(i for i, r in enumerate(results) if r.status_code == 200)]
+    decisions = _simultaneous([
+        lambda: client.post(path, headers=assigned, json={'action': 'approve', 'reason': 'Synthetic approval race'}),
+        lambda: client.post(path, headers=assigned, json={'action': 'reject', 'reason': 'Synthetic rejection race'})])
+    assert sorted(r.status_code for r in decisions) == [200, 409]
+    state = client.get('/v1/identity', headers=auth).json()['state']
+    assert state in {'VERIFIED', 'REJECTED'}
+    history = client.get('/v1/identity/history', headers=auth).json()
+    assert len(history) == 3 and history[-1]['state'] == state
+
+
+def test_postgres_identity_restriction_race_preserves_ledger(postgres_api):
+    client = postgres_api
+    auth, reviewer = _register(client), _reviewer(client)
+    merchant = _submit_identity(client, auth)
+    path = f'/v1/admin/identity/{merchant}/review'
+    for action in ('assign', 'approve'):
+        response = client.post(path, headers=reviewer, json={'action': action, 'reason': 'Synthetic review before race'})
+        assert response.status_code == 200, response.text
+    payment = client.post('/v1/payment_intents', headers={**auth, 'Idempotency-Key': 'restriction-race'},
+                          json={'amount': 1200}).json()
+    capture, restriction = _simultaneous([
+        lambda: client.post(f"/v1/payment_intents/{payment['id']}/confirm", headers=auth,
+                            json={'payment_token': 'tok_success'}),
+        lambda: client.post(path, headers=reviewer, json={'action': 'restrict', 'reason': 'Synthetic account restriction'})])
+    assert restriction.status_code == 200, restriction.text
+    assert capture.status_code in {200, 403}, capture.text
+    entries = client.get('/v1/ledger/entries', headers=auth).json()
+    assert len(entries) == (2 if capture.status_code == 200 else 0)
+    assert sum(e['amount'] for e in entries if e['side'] == 'debit') == sum(e['amount'] for e in entries if e['side'] == 'credit')
+    assert client.get('/v1/identity', headers=auth).json()['state'] == 'RESTRICTED'
 
 
 def test_postgres_duplicate_create_and_capture_are_serialized(postgres_api):

@@ -9,4 +9,5 @@ setup(
     python_requires=">=3.11",
     entry_points={"console_scripts": ["veltra=veltra.cli:main"]},
     include_package_data=True,
+    package_data={"backend": ["ui/*.html", "ui/*.css", "ui/*.js"]},
 )

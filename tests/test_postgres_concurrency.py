@@ -16,6 +16,7 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.app import User, app, get_db, set_db_context
 from sqlalchemy import select
+from sqlalchemy import event as sql_event
 
 
 pytestmark = [pytest.mark.postgres, pytest.mark.integration, pytest.mark.financial]
@@ -139,10 +140,26 @@ def test_postgres_duplicate_create_and_capture_are_serialized(postgres_api):
     create_headers = {**auth, "Idempotency-Key": f"create-{uuid4().hex}"}
     body = {"amount": 12345, "description": "Concurrent idempotency check"}
 
-    created = _simultaneous([
-        lambda: client.post("/v1/payment_intents", headers=create_headers, json=body),
-        lambda: client.post("/v1/payment_intents", headers=create_headers, json=body),
-    ])
+    dependency = app.dependency_overrides[get_db]()
+    db = next(dependency)
+    engine = db.get_bind()
+    dependency.close()
+    inserts = Barrier(2)
+
+    def force_duplicate_insert(connection, cursor, statement, parameters, context, executemany):
+        # Both transactions must reach the insert: a merely simultaneous HTTP
+        # start can otherwise pass without ever exercising rollback recovery.
+        if statement.startswith('INSERT INTO idempotency_records'):
+            inserts.wait(timeout=10)
+
+    sql_event.listen(engine, 'before_cursor_execute', force_duplicate_insert)
+    try:
+        created = _simultaneous([
+            lambda: client.post("/v1/payment_intents", headers=create_headers, json=body),
+            lambda: client.post("/v1/payment_intents", headers=create_headers, json=body),
+        ])
+    finally:
+        sql_event.remove(engine, 'before_cursor_execute', force_duplicate_insert)
     assert [response.status_code for response in created] == [201, 201]
     payment_ids = {response.json()["id"] for response in created}
     assert len(payment_ids) == 1

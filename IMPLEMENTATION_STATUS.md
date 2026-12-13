@@ -1,12 +1,21 @@
 # Implementation status
 
+## Figma and browser continuation ? 2026-12-13
+
+- Authorized Figma metadata, high-fidelity design context and screenshots were read for Overview, Payments and hosted checkout. These three screens now use the design in the actual FastAPI frontend. Existing Billing and Identity routes remain available. `FIGMA_IMPLEMENTATION.md` records exact node IDs and gaps for all 13 product frames.
+- Added tenant-authorized payment details with refund history, real pending-risk counts, search/status/date filters, bounded CSV export, pagination and simulated payment/outcome-recovery controls. No pending-payout figure is invented. Lost creation responses retain the idempotency key. Hosted checkout preserves synthetic success/decline, a single-use successful link, safe merchant/description text and reload protection.
+- Added actual Chromium mobile/touch acceptance and `veltra preview mobile|desktop|responsive`, separate from `veltra test mobile`. Shared styles, labeled inputs, focus indicators, native dialogs and intentionally scrollable financial tables replace the old Overview markup. Full accessibility conformance remains unverified.
+- The expanded run exposed a pre-existing duplicate-payment recovery race: rollback expired the authenticated ORM user and cleared PostgreSQL tenant context. Recovery now retains the authorized merchant ID and restores transaction-local scope before querying the winning idempotency record. The concurrency test forces both transactions to insert, making this branch deterministic.
+- Final local full suite: **84 passed, 0 failed, 0 skipped**, including restricted PostgreSQL roles, four standalone language clients and 20 Chromium workflows. One upstream deprecation warning remains.
+- Live processing remains disabled. No new requirement is promoted to TESTED: original and expanded counts remain 29/38 and 38/48. Identity, Connect, Automate, administration, security/privacy, remaining merchant screens, diagnostics, recovery and governance still require work.
+
 ## 2026-12-13 verified continuation
 
 - Server-side session revocation replaces browser-only logout. Revoked/expired tokens cannot authenticate; other sessions remain valid. Login credentials have bounded lengths.
 - Synthetic identity now has submission, assignment, additional information, approval/rejection, expiry, restriction, reopening and reverification APIs plus `/identity` merchant/reviewer forms. Only `syn_*` reference fields are accepted; extra document fields are rejected. A platform reviewer cannot review its own merchant.
 - Capture is gated centrally for enrolled merchants, including payments, billing and hosted checkout. Legacy merchants remain unenrolled and retain simulator access; refunds remain available under restrictions. This compatibility policy is explicit, not production onboarding enforcement.
 - Migration head: `0009_synthetic_identity`. PostgreSQL forced RLS protects both new tables; review history is immutable through database triggers. The first historical migration exclusion list was extended solely to prevent dynamic model metadata from creating these future tables at revision 0001. A database migrated through 0008 had zero identity tables before upgrading to 0009. Previously applied schema is unchanged.
-- Current local full run: **61 passed, zero skipped**, including PostgreSQL 18 restricted-role RLS, immutable identity audit, session revocation, and existing financial concurrency checks. Disposable PostgreSQL runs under `.pgtest/identity-verification` on loopback port 55433; no private database files are published.
+- Previous baseline full run: **61 passed, zero skipped**, including PostgreSQL 18 restricted-role RLS, immutable identity audit, session revocation, and existing financial concurrency checks. Disposable PostgreSQL runs under `.pgtest/identity-verification` on loopback port 55433; no private database files are published.
 - VLT-027 and VLT-032 remain PARTIAL. VLT-014 is now TESTED after four standalone clients passed against a real HTTP server. Current fixed completion counts are 29/38 (76.3%) and 38/48 (79.2%). Identity queue, broader review concurrency, stronger security controls and browser acceptance remain unfinished.
 
 - `veltra progress` now derives totals from all 48 inventory rows, rejects missing/duplicate/invalid rows and lists unfinished requirement IDs instead of truncating documents. The history secret-pattern scan returned zero findings; this is a limited pattern check, not a security certification.

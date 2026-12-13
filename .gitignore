@@ -31,4 +31,5 @@ htmlcov/
 secrets/
 credentials/
 private-data/
+.artifacts/
 *.egg-info/

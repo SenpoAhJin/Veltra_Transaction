@@ -445,6 +445,26 @@ def _start(project: Path | None) -> int:
     return 1
 
 
+def _preview(project: Path | None, mode: str) -> int:
+    if mode not in {"mobile", "desktop", "responsive"}:
+        print("Use veltra preview mobile|desktop|responsive", file=sys.stderr)
+        return 2
+    if not project:
+        print("Veltra project was not found.", file=sys.stderr)
+        return 2
+    result = _start(project)
+    if result:
+        return result
+    print(f"Actual Veltra application: {APP_URL}")
+    print("Opening Chromium with device emulation. Close the browser to finish preview.")
+    result = subprocess.run([_python(project), "-m", "veltra.preview", mode, "--url", APP_URL], cwd=project)
+    if result.returncode:
+        print("Install preview support: python -m pip install -r requirements-dev.txt")
+        print("Then: python -m playwright install chromium")
+        print(f"Fallback: open {APP_URL}; developer tools > device emulation > 390 x 844.")
+    return result.returncode
+
+
 def _managed_process(pid: int, project: Path) -> bool:
     if os.name == "nt":
         query = f"$p=Get-CimInstance Win32_Process -Filter 'ProcessId = {pid}' -ErrorAction SilentlyContinue; if ($p) {{ $p.CommandLine }}"
@@ -774,6 +794,7 @@ def _normalize(argv: Sequence[str]) -> list[str]:
     """Normalize command words only; option values and paths retain their case."""
     words = list(argv)
     known = {"help", "status", "doctor", "config", "show", "set-project", "validate", "start", "stop", "restart", "open", "dashboard", "logs", "follow", "db", "migrate", "seed", "backup", "restore", "reset", "sandbox", "scenarios", "payment", "test", "unit", "integration", "e2e", "security", "financial", "progress", "modules", "requirements", "health", "docs", "git", "log", "fetch", "push", "doctor", "api", "webhooks", "worker"}
+    known.update({"preview", "mobile", "desktop", "responsive"})
     for index, word in enumerate(words):
         if index > 0 and words[index - 1].lower() in {"--confirm", "--project"}:
             continue
@@ -805,7 +826,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"Veltra {__version__}")
     parser.add_argument("--project", help="Veltra workspace path")
     parser.add_argument("--confirm", help="Required exact confirmation word for destructive database operations")
-    parser.add_argument("command", nargs="*", help="status, doctor, start, stop, restart, open, logs, test, db, sandbox, progress, modules, requirements, docs, git, api, webhooks, worker, config")
+    parser.add_argument("command", nargs="*", help="status, doctor, start, stop, restart, open, preview, logs, test, db, sandbox, progress, modules, requirements, docs, git, api, webhooks, worker, config")
     parsed = parser.parse_args(args)
     project = _project(parsed.project)
     command = parsed.command
@@ -815,6 +836,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_help()
         return 0
     head = command[0]
+    if head == "preview":
+        return _preview(project, command[1] if len(command) == 2 else "")
     if head == "status":
         return _status(project)
     if head == "doctor":
@@ -855,7 +878,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _follow_logs(_config_path().parent / "runtime" / "api.log")
         return _logs(project)
     if head == "test":
-        categories = {"unit": "unit", "integration": "integration", "e2e": "e2e", "security": "security", "financial": "financial"}
+        categories = {"unit": "unit", "integration": "integration", "e2e": "e2e", "security": "security", "financial": "financial", "mobile": "mobile"}
         if len(command) > 1:
             marker = categories.get(command[1])
             if marker:

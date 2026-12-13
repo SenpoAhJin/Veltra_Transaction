@@ -17,6 +17,7 @@ packaging==26.4
 pluggy==1.7.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
+playwright==1.66.0
 pydantic==1.10.27
 Pygments==2.21.0
 pytest==8.4.2

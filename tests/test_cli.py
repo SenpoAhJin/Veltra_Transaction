@@ -41,6 +41,17 @@ def test_command_normalization_preserves_case_sensitive_paths():
     path = r"C:\Users\Demo\STATUS"
     assert _normalize(["VeLtRa", "CoNfIg", "SeT-PrOjEcT", path]) == ["veltra", "config", "set-project", path]
     assert _normalize(["--project", path, "Status"]) == ["--project", path, "status"]
+    assert _normalize(["PrEvIeW", "MoBiLe"]) == ["preview", "mobile"]
+
+
+def test_preview_and_mobile_test_dispatch(monkeypatch):
+    import veltra.cli as cli
+    calls = []
+    monkeypatch.setattr(cli, '_preview', lambda project, mode: calls.append(('preview', mode)) or 0)
+    monkeypatch.setattr(cli, '_test', lambda project, args: calls.append(('test', args)) or 0)
+    assert main(['PREVIEW', 'MOBILE']) == 0
+    assert main(['TEST', 'MOBILE']) == 0
+    assert calls == [('preview', 'mobile'), ('test', ('-m', 'mobile'))]
 
 
 def test_logs_follow_option_and_command_words_are_case_insensitive():

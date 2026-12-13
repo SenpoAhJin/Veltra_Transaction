@@ -78,6 +78,12 @@ def test_postgresql_rls_restricted_role_context_and_pool_reuse(restricted_postgr
         payment = client.post("/v1/payment_intents", headers={**one, "Idempotency-Key": uuid4().hex},
                               json={"amount": 3450, "customer_id": customer_one.json()["id"]})
         assert payment.status_code == 201, payment.text
+        detail_path = f"/v1/payment_intents/{payment.json()['id']}"
+        assert client.get(detail_path, headers=two).status_code == 404
+        detail = client.get(detail_path, headers=one)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()['customer_id'] == customer_one.json()['id']
+        assert detail.json()['refunds'] == [] and detail.json()['refunded_amount'] == 0
         assert [item["id"] for item in client.get("/v1/customers", headers=one).json()] == [customer_one.json()["id"]]
         assert [item["id"] for item in client.get("/v1/customers", headers=two).json()] == [customer_two.json()["id"]]
         assert client.post(f"/v1/payment_intents/{payment.json()['id']}/confirm", headers=two,

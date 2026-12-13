@@ -1,0 +1,30 @@
+# Figma implementation evidence
+
+Reference: https://www.figma.com/design/zZN9oA8TVOcm9udfh7BsOo
+
+The authorized Figma integration successfully returned page metadata, generated design context and screenshots on 2026-12-13. Implemented screens use those high-fidelity responses, adapted to FastAPI's existing HTML/JavaScript stack without introducing a frontend framework. The inspected implementation frames contain text and native shapes, with no image or SVG downloads supplied or required. System font fallback remains when Inter is not installed; no font fidelity or WCAG certification is claimed.
+
+| Frame | Node | Application route | Evidence/status |
+|---|---|---|---|
+| Merchant Overview | `2:2` | `/` | Design context and screenshot inspected; reusable navy shell, metrics, chart, attention panel and recent payments implemented. Authenticated database data replaces Figma sample amounts. |
+| Payments | `2:123` | `/payments` | Design context and screenshot inspected; filters, date selection, CSV, pagination, details, creation and outcome recovery use actual APIs. |
+| Hosted checkout | `3:270` | `/checkout/{link_id}` | Design context and screenshot inspected; merchant/amount from actual link, synthetic success/decline, loading/error, receipt and replay protection. |
+| Billing | `2:233` | `/billing` | Existing API-backed console preserved; Figma translation pending. |
+| Identity | `2:354` | `/identity` | Existing partial synthetic console preserved; Figma translation and review workflow completion pending. |
+| Risk & graph | `2:435` | No product UI | Metadata inspected; Figma translation pending. |
+| Connect | `3:2` | Unavailable | Metadata inspected; backend and UI pending. |
+| Automate | `3:80` | Unavailable | Metadata inspected; governed backend and UI pending. |
+| Administration | `3:182` | Unavailable | Metadata inspected; role-separated workflow and UI pending. |
+| Reconciliation | `4:2` | No product UI | Metadata inspected; Figma translation pending. |
+| Disputes | `4:90` | No product UI | Metadata inspected; Figma translation pending. |
+| Developers | `4:162` | `/docs` provides API docs | Metadata inspected; designed developer console pending. |
+| Security settings | `4:232` | Unavailable | Metadata inspected; security controls and UI pending. |
+| HCI rationale | `4:302` | Design reference | Metadata inspected; complete board text inspection pending. |
+
+Overview metrics cover all merchant payment records. The chart, search and export deliberately identify their latest-100-record limit. Pending settlement is unavailable because scheduled payouts are not implemented. Open risk reviews count persisted pending reviews. Risk and processing notices show real counts; settlement/webhook alerts from Figma are not copied as invented records. No calibration or real payout claim is made.
+
+The sidebar distinguishes existing routes and unavailable interfaces. Missing features do not become TESTED through a visual implementation. Merchant-scoped payment details include refund history and totals; cross-tenant IDs return 404. Creation keeps an idempotency key after a lost response. Outcome recovery uses the existing locked confirm/resolve services. Hosted checkout stores an attempt key across reloads, disables repeated submissions and keeps a successful link single-use. Public checkout step-up completion and unknown-outcome resolution remain merchant-mediated; no unsupported customer action is exposed.
+
+Browser acceptance starts a separate migrated SQLite sandbox, creates synthetic merchants and uses actual Chromium with mobile/touch emulation. Overview/Payments run at 320×720, 360×800, 375×812, 390×844, 414×896, 430×932 and 1440×900. Hosted checkout tests success and decline at all six phone sizes. Assertions cover page overflow, navigation, real payment creation/recovery, XSS-safe text, filters, export, loading/error recovery, lost-response replay and checkout reload behavior. Tables intentionally scroll within a labeled keyboard-focusable region. Dialogs use native focus containment; forms have labels, status/error feedback and visible focus styles. Manual assistive-technology and comprehensive accessibility audits remain pending.
+
+`veltra preview mobile`, `desktop` and `responsive` open the real local application with Playwright Chromium. `veltra test mobile` executes browser acceptance. Install Chromium before either command; `CLI_GUIDE.md` documents setup and the developer-tools fallback. The coding-agent `testing` command remains a request for an actual rendered mobile view, separate from automated test results.

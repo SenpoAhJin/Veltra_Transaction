@@ -10,6 +10,11 @@
 
 ## Unreleased
 
+- Applied inspected Figma Overview, Payments and mobile checkout designs to real sandbox routes without changing frontend frameworks.
+- Added payment details/refund history, real risk counts, filters, export, recovery controls and replay-safe browser behavior.
+- Added Chromium mobile preview commands and browser acceptance at six phone sizes plus desktop.
+- Fixed restricted PostgreSQL duplicate-payment rollback recovery and forced the conflicting insert in the concurrency regression test.
+
 - Added sandbox product and price catalog, invoice snapshots and payment retries, monthly/yearly subscriptions, cancellation, merchant billing clocks and a billing console.
 - Added migration 0005 and forced PostgreSQL tenant policies for billing records; verified clean PostgreSQL 18 migration and restricted-role tenant tests.
 - Limited webhook worker table grants to delivery queue tables and added billing lifecycle and balance tests.

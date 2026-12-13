@@ -48,6 +48,8 @@ jobs:
           DATABASE_URL='postgresql+psycopg://postgres:postgres@127.0.0.1:5432/veltra' python -m alembic upgrade head
           psql 'postgresql://postgres:postgres@127.0.0.1:5432/veltra' -v ON_ERROR_STOP=1 -f scripts/postgres_roles.sql
           psql 'postgresql://postgres:postgres@127.0.0.1:5432/veltra' -v ON_ERROR_STOP=1 -c "CREATE ROLE veltra_api_login LOGIN PASSWORD 'ci-api-password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; GRANT veltra_runtime TO veltra_api_login; CREATE ROLE veltra_worker_login LOGIN PASSWORD 'ci-worker-password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; GRANT veltra_worker TO veltra_worker_login;"
+      - name: Install Chromium for actual responsive browser acceptance
+        run: python -m playwright install --with-deps chromium
       - name: Run API, financial, security, CLI and PostgreSQL tests
         run: python -m pytest -q
 

@@ -18,7 +18,7 @@
 ## CLI installation and GitHub
 
 - The current-user Windows installer places text launchers under the user Python Scripts directory and adds that location to user PATH. The command was installed and invoked outside the repository. A managed local API was health-checked and stopped through the CLI.
-- `origin` is configured to the explicitly authorized public repository and the local branch is `main`. GitHub returned HTTP 403 for push, and connected account metadata reports no push permission for `Ajhin-CodeTalker`. No commit was uploaded. Local commits remain available for later push if access changes.
+- `origin` is configured to the explicitly authorized public repository and the local branch is `main`. GitHub device authentication completed as `SenpoAhJin`; GitHub reports `ADMIN` on the public, currently empty repository. `gh auth setup-git` configured its host-specific helper. The initial push has not yet been run; preserve the complete local history and verify the remote ref after upload.
 
 ## Remaining work
 

@@ -18,8 +18,9 @@
   if(token)fetch('/v1/me',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(me=>{
     if(admin&&me)admin.closest('details').hidden=me.role!=='platform_admin';
   }).catch(()=>{});
-  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Collapse navigation';toggle.className='nav-button desktop-nav-toggle';toggle.setAttribute('aria-expanded','true');
-  toggle.onclick=()=>{const collapsed=document.body.classList.toggle('nav-collapsed');toggle.textContent=collapsed?'Expand navigation':'Collapse navigation';toggle.setAttribute('aria-expanded',String(!collapsed));};
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Collapse navigation';toggle.className='nav-button desktop-nav-toggle';toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-controls','sidebar');
+  toggle.onclick=()=>{const collapsed=document.body.classList.toggle('nav-collapsed');document.getElementById('sidebar').inert=collapsed;toggle.textContent=collapsed?'Expand navigation':'Collapse navigation';toggle.setAttribute('aria-expanded',String(!collapsed));};
+  matchMedia('(min-width:768px)').addEventListener('change',e=>{if(!e.matches&&document.body.classList.contains('nav-collapsed'))toggle.click();});
   document.querySelector('header').append(toggle);
   if(location.pathname!=='/'&&location.pathname!=='/payments'&&location.pathname!=='/ask'){
     const link=document.createElement('a');link.textContent='Ask Veltra about a record';link.href='/ask';document.querySelector('main').prepend(link);

@@ -29,7 +29,7 @@ def classify_intent(question, context=None):
         name = 'refund_summary'
     elif any(word in text for word in ['fail', 'declin', 'unsuccessful', 'bigo', 'hindi pumasok']):
         name = 'failed_payment_summary'
-    elif any(word in text for word in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta']):
+    elif any(word in text for word in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta', 'receive', 'received']):
         name = 'payment_summary'
     else:
         name = 'unsupported'
@@ -231,6 +231,54 @@ def explain(db, merchant, kind, row):
     return facts, rules, steps, unknowns
 
 
+def presentation(answer, summary, facts, question, context):
+    """Customer copy is selected separately from retained audit evidence."""
+    state, explanation = 'ANSWER_AVAILABLE', None
+    if summary is not None:
+        if summary['count'] == 0:
+            state = 'NO_MATCHING_RECORDS'
+            noun = 'refunds' if summary['status'] == 'refunds' else 'failed payments' if summary['status'] == 'failed' else 'successful payments'
+            explanation = f'Your current sandbox records contain no {noun} for the selected period.'
+        elif summary['status'] == 'failed' and any(word in question for word in ['why', 'cause', 'reason', 'bakit']):
+            state = 'INSUFFICIENT_EVIDENCE'
+            explanation = "The payment records don't include a specific failure reason."
+    elif context:
+        fact = facts[0]
+        kind, status = context.type, fact['status']
+        readable = str(status).replace('_', ' ')
+        answer = f"The {kind} is recorded as {readable}."
+        if status == 'recorded':
+            answer = f"I found the {kind} record."
+        if kind == 'payment':
+            if status == 'processing':
+                state = 'INSUFFICIENT_EVIDENCE'
+                answer = "I found the payment, but its final outcome hasn't been recorded yet."
+            elif status == 'failed':
+                explanation = "The payment record doesn't include a specific failure reason."
+                if any(word in question for word in ['why', 'cause', 'reason', 'bakit']):
+                    state = 'INSUFFICIENT_EVIDENCE'
+            elif status == 'requires_payment_method':
+                answer = 'This payment still needs a payment method.'
+            elif status == 'requires_action':
+                answer = 'This payment needs an additional authentication step.'
+        elif kind == 'invoice' and len(facts) > 1 and facts[1]['status'] == 'failed':
+            explanation = 'The linked payment failed. Review the recorded retry time in Billing.'
+        elif kind == 'exception' and status == 'mismatch':
+            answer = 'The imported settlement amount differs from the expected amount.'
+            if any(word in question for word in ['why', 'cause', 'reason', 'bakit']):
+                state = 'INSUFFICIENT_EVIDENCE'
+                explanation = "I couldn't determine the cause from the available settlement records."
+        elif kind == 'risk':
+            explanation = 'Policy points are not a fraud probability. Review the recorded reasons before making a decision.'
+        elif kind == 'automation':
+            explanation = 'Review approval and execution history in Automate before taking action.'
+        elif kind == 'webhook':
+            explanation = "The delivery response doesn't establish what the receiver did with the event."
+        if any(word in question for word in ['refund', 'cancel', 'approve', 'resolve', 'retry', 'automatically']):
+            explanation = (explanation + ' ' if explanation else '') + 'No action was taken. Use the existing workspace controls with the required permissions.'
+    return {'state': state, 'answer': answer, 'explanation': explanation}
+
+
 @router.post('/v1/intelligence/ask')
 def ask(body: Question, user: User = Depends(current_user), db: Session = Depends(get_db)):
     q = body.question.casefold().strip()
@@ -247,18 +295,24 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
     facts, rules, steps, unknowns, edges = [], [], [], [], []
     period = 'all time'
     summary = None
-    if body.context:
+    unsupported_forecast = any(term in q for term in ['predict', 'forecast', 'next month', 'next week'])
+    if unsupported_forecast:
+        if body.context:
+            get_record(db, user.merchant_id, body.context.type, body.context.id)
+        answer = "Veltra doesn't have enough reliable data to make that forecast."
+        unknowns = ['No validated forecast is available.']
+    elif body.context:
         kind = body.context.type
         row = get_record(db, user.merchant_id, kind, body.context.id)
         facts, rules, steps, unknowns = explain(db, user.merchant_id, kind, row)
         edges = relationships(db, user.merchant_id, kind, row)
-        answer = f"Recorded {kind} state: {facts[0]['status']}. " + ' '.join(rules)
+        answer = ''
     else:
         failed = intent['name'] == 'failed_payment_summary'
         refund = intent['name'] == 'refund_summary'
         if any(x in q for x in ['invoice','subscription','settlement','verification','webhook','allocation','automation']):
             raise HTTPException(422, 'Select the relevant record to explain this workflow')
-        if not (failed or refund or any(x in q for x in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta'])):
+        if not (failed or refund or any(x in q for x in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta', 'receive', 'received'])):
             raise HTTPException(422, 'Ask about payment totals, failures, refunds, or select a record to explain')
         # Reject unsupported dates instead of silently answering all-time.
         import re
@@ -282,7 +336,12 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         rows = db.scalars(stmt.order_by(model.created_at.desc(), model.id).limit(50)).all()
         facts = [record('refund' if refund else 'payment', row) for row in rows]
         label = 'refunds' if refund else 'failed sandbox payments' if failed else 'successful sandbox payments'
-        answer = f'You have {count} {label} recorded, totaling PHP {total // 100:,}.{total % 100:02d}.'
+        if count == 1:
+            label = label.removesuffix('s')
+        when = 'yesterday' if yesterday else 'today' if today else 'across all recorded dates'
+        answer = f'You have {count} {label} recorded {when}, totaling PHP {total // 100:,}.{total % 100:02d}.'
+        if not count:
+            answer = f"No {label} recorded {when}."
         if failed:
             unknowns.append('No processor failure category is established by payment status. These are sandbox records.')
         if count > len(facts):
@@ -290,7 +349,10 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         steps = ['Open Payments to inspect matching records.']
         if not count:
             unknowns.append('No matching records in this period; absence of records does not establish an external outcome.')
-    return {'answer': answer, 'intent': intent, 'summary': summary,
+    display = ({'state': 'UNSUPPORTED_QUESTION', 'answer': answer, 'explanation': None}
+               if unsupported_forecast else presentation(answer, summary, facts, q, body.context))
+    answer = display['answer']
+    return {'answer': answer, 'presentation': display, 'scope': 'authenticated merchant', 'intent': intent, 'summary': summary,
             'provider': 'local_deterministic', 'external_data_shared': False,
             'source': 'authenticated merchant database evidence', 'period': period,
             'computed_at': now, 'timezone': body.timezone, 'policy_version': VERSION,
@@ -302,6 +364,6 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
                        + [{'classification':'HEURISTIC','text':s} for s in steps]
                        + [{'classification':'UNKNOWN','text':s} for s in unknowns]),
             'workflow': {'goal':'Investigate the recorded outcome',
-                         'current_state':facts[0]['status'] if body.context else 'aggregate',
+                         'current_state':facts[0]['status'] if facts and body.context else 'unsupported' if unsupported_forecast else 'aggregate',
                          'steps':steps, 'execution':'human oversight through existing authorized controls'},
             'constraints': ['Recommendations do not grant permissions.', 'No actions were executed.']}

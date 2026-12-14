@@ -113,3 +113,19 @@ Final local regression: **167 passed, 14 skipped, 0 failed**, 172.04 seconds
 verification: **26 passed**; final card-specific browser rerun after the readable
 status-label adjustment: **10 passed**. Two existing dependency deprecation
 warnings remain. Actual mobile screenshots were inspected at 390 × 844.
+
+
+## Ask Veltra Natural Answers - 2026-12-14
+
+Full local suite: **173 passed, 14 skipped** (218.09 seconds). Existing Starlette
+and Alembic deprecation warnings remain. PostgreSQL-specific checks require the
+CI PostgreSQL service; local skips do not establish PostgreSQL verification.
+
+Intelligence API and actual Chromium regressions cover natural empty responses,
+unsupported forecasts, pending outcomes, exact financial totals, omitted missing
+amounts, text-safe rendering, authorized navigation, tenant isolation, no repeated
+aggregate figures, optional evidence, and internal response states. Responsive
+checks include 320, 360, 375, 390, 414, 430 and 1440 pixel widths; mobile includes
+390 x 844. Screenshots are in `.artifacts/intelligence-browser/` (ignored), including
+`ask-390.png` and `total-390.png`. The `testing` preview convention is preserved.
+Live payment processing remains disabled.

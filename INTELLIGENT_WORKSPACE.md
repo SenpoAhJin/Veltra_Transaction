@@ -93,9 +93,10 @@ than silently answered as all-time. Broader natural-language interpretation and
 Filipino/Taglish coverage remain limited to recognized phrases.
 
 Select a record for questions about invoice failures, settlement mismatches,
-verification, risk, Connect, automation and webhook attempts. The response labels
+verification, risk, Connect, automation and webhook attempts. Internal evidence labels
 database observations FACT, policy deductions RULE RESULT, suggested investigation
-steps HEURISTIC, and missing information UNKNOWN. PREDICTION remains null. No
+steps HEURISTIC, and missing information UNKNOWN. These labels are excluded from
+customer-facing answers. PREDICTION remains null. No
 confidence percentages, invented processor categories or calibrated predictions
 are supplied. The workflow is an ordered investigation template, not an autonomous
 planner or executable action draft. BFS/UCS is not needed for these fixed templates;
@@ -159,7 +160,8 @@ and rollback before any performance claim. Production rails remain disabled.
 Ask Veltra uses reusable plain JavaScript presentation components in
 `backend/ui/intelligence-ui.js` on Overview and `/ask`. Main answers, financial
 metrics, explanations, human recommendations, expandable evidence and source
-metadata are separated. Unknowns remain explicit. Source values render as text;
+metadata are separated. Material limitations use natural language; additional
+limitations remain available in details. Source values render as text;
 record navigation accepts only known local workspace routes and bounded record
 query parameters. No financial action is available from an answer card.
 
@@ -184,3 +186,30 @@ local record navigation, evidence keyboard disclosure, zero totals, long amounts
 malformed responses and bounded history. PostgreSQL-specific checks require the
 configured test database or GitHub Actions service; no production approval is
 claimed. Live payments remain disabled.
+
+
+## Natural Answer Presentation - 2026-12-14
+
+The API retains classified evidence and adds a backward-compatible `presentation`
+object: `state`, `answer`, and optional `explanation`. Internal states are
+`ANSWER_AVAILABLE`, `NO_MATCHING_RECORDS`, `INSUFFICIENT_EVIDENCE`, and
+`UNSUPPORTED_QUESTION`; transport and display errors use
+`TEMPORARILY_UNAVAILABLE` in the UI (422 uses `UNSUPPORTED_QUESTION`).
+
+Normal cards show a direct answer, relevant record figures, material limitations,
+and an existing authorized record link when available. Aggregate totals are stated
+once in the answer. Missing record amounts are omitted, never converted to zero.
+Zero totals only come from an executed aggregate query with no matches. Empty
+results describe sandbox records, without claiming an external outcome.
+
+`View Details` retains source references, recorded values, calculation period,
+aggregate inputs, policy version, timestamps, account scope, relationships, and
+limitations. Rule codes and claim classifications stay in the API; expanded rule
+text uses ordinary sentences. Provider metadata and generic investigation filler
+are absent from normal cards. All source content still uses textContent and
+navigation retains the existing allowlist and server authorization checks.
+
+Forecast requests receive a concise unsupported answer without fabricated figures.
+Other unsupported periods and questions retain HTTP 422 with actionable guidance.
+The `testing` chat command still requests the actual 390 x 844 mobile preview,
+with a 360 x 800 check, as documented in CLI_GUIDE.md. Live processing stays disabled.

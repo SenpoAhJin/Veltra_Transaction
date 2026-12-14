@@ -11,7 +11,8 @@ async function api(path, options = {}) {
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401) {token = null; localStorage.removeItem('veltra_token'); $('#app').hidden = true; $('#auth').hidden = false; $('#logout').hidden = true;}
-    throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || VeltraBrand.text("Request failed")));
+    const error = new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || VeltraBrand.text("Request failed")));
+    error.status = response.status; throw error;
   }
   return data;
 }
@@ -155,7 +156,7 @@ $('#ask-form').addEventListener('submit', async event => {
     const params = new URLSearchParams(location.search), body = {question: $('#question').value, timezone: 'Asia/Manila'};
     if(params.has('type') && params.has('record')) body.context = {type: params.get('type'), id: params.get('record')};
     renderAnswer(await post('/v1/intelligence/ask', body));
-  } catch(error) { $('#answer').replaceChildren(IntelligenceUI.IntelligenceErrorState(error.message)); }
+  } catch(error) { $('#answer').replaceChildren(IntelligenceUI.IntelligenceErrorState(error.message, error.status)); }
   finally { button.disabled = false; $('#answer').setAttribute('aria-busy', 'false'); }
 });
 if(location.pathname==='/ask') {

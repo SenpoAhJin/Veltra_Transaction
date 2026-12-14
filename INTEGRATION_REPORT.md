@@ -117,3 +117,18 @@ Implementation commit `d6d7e2ef807cdd76b70781cfc1282591197ac62b` was pushed to t
 - `tests/test_security_governance_postgres.py`
 - `tests/test_security_settings.py`
 - `veltra/cli.py`
+
+
+## Branding Update - 14 December 2026
+
+Located the connected Canva design **Veltra Logo Design Board**, design ID `DAHdqwy3ht0`, revision 8, five pages. Canva returned this design link: [Veltra Logo Design Board](https://www.canva.com/d/a9ZD-7vyhq14lRs). Inspected the white-background horizontal logo, dark-background variant, monogram/app-icon/favicon references, and typography/color board. The palette matches Midnight Navy `#0D1930`, Cobalt Blue `#376BF1`, White `#FFFFFF`, and Light Surface `#F5F7FB`. The board describes a bold sans-serif but does not identify a licensed font family.
+
+**Logo installation remains blocked:** the connected Canva tools expose board thumbnails and text, but no production export operation. No approved local SVG/transparent PNG export was present. Downloaded board previews only to ignored `.artifacts/` for inspection; these are not installed as logos. Existing text branding is retained with official spelling. No fabricated logo, cropped thumbnail, or substitute favicon was introduced. Approval status and trademark clearance are not independently established.
+
+Updated sidebar, authentication, mobile header and hosted checkout text to Veltra; added shared application metadata and a presentation-only status formatter; standardized headings, buttons and explicit centavo labels. Status filter options now have explicit unchanged internal values. Route titles use Veltra and the section name, including Hosted Checkout and Ask Veltra. Operations detail status fields use the shared formatter while identifiers, audit payloads and stored names remain exact. Financial calculations, APIs, database schemas, persisted identifiers, CLI launchers, and live-payment configuration were not changed.
+
+Branding browser coverage exercises route titles, display status formatting, preserved source values, desktop/mobile overflow, and Windows command invocation in four spellings. Existing browser selectors were updated for deliberately changed labels; API and financial assertions remain in place. Production logo rendering, logo alternatives, and favicon acceptance remain pending approved exports.
+
+The operations installer now includes the shared `branding.js` dependency, and both installers retain no-op dry runs on this workspace. Mobile navigation measures the wrapped header height so the panel opens below it. Final focused browser validation: 15 passed (`.artifacts/branding-focused-final.xml`).
+
+Final full regression: **152 passed, no failures or skips**, including restricted PostgreSQL isolation and financial/security coverage. Evidence: `.artifacts/branding-verified.xml`; details in `TEST_RESULTS.md`.

@@ -1,9 +1,12 @@
 'use strict';
 (() => {
   const nav=document.querySelector('#sidebar nav');if(!nav)return;
+  // Wrapped mobile headers can be taller than the desktop header.
+  const header=document.querySelector('header');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--veltra-header-height', header.getBoundingClientRect().height+'px')).observe(header);
   nav.querySelectorAll('[aria-current]').forEach(n=>n.removeAttribute('aria-current'));
   const ask=document.createElement('a');ask.href='/ask';ask.textContent='Ask Veltra';nav.append(ask);
-  const groups=[['Home',['/','/ask']],['Money',['/payments','/customers','/billing','/connect','/reconcile']],['Intelligence & reviews',['/risk','/insights','/disputes','/identity','/automate']],['Workspace',['/developers','/privacy','/security']],['Administration',['/administration']]];
+  const groups=[['Home',['/','/ask']],['Money',['/payments','/customers','/billing','/connect','/reconcile']],['Intelligence & Reviews',['/risk','/insights','/disputes','/identity','/automate']],['Workspace',['/developers','/privacy','/security']],['Administration',['/administration']]];
   for(const [title,paths] of groups){
     const details=document.createElement('details'),summary=document.createElement('summary');details.className='nav-group';summary.textContent=title;details.append(summary);
     for(const path of paths){const link=nav.querySelector(`a[href="${path}"]`);if(link){details.append(link);if(path===location.pathname){link.setAttribute('aria-current','page');details.open=true;}}}
@@ -18,8 +21,8 @@
   if(token)fetch('/v1/me',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(me=>{
     if(admin&&me)admin.closest('details').hidden=me.role!=='platform_admin';
   }).catch(()=>{});
-  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Collapse navigation';toggle.className='nav-button desktop-nav-toggle';toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-controls','sidebar');
-  toggle.onclick=()=>{const collapsed=document.body.classList.toggle('nav-collapsed');document.getElementById('sidebar').inert=collapsed;toggle.textContent=collapsed?'Expand navigation':'Collapse navigation';toggle.setAttribute('aria-expanded',String(!collapsed));};
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Collapse Navigation';toggle.className='nav-button desktop-nav-toggle';toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-controls','sidebar');
+  toggle.onclick=()=>{const collapsed=document.body.classList.toggle('nav-collapsed');document.getElementById('sidebar').inert=collapsed;toggle.textContent=collapsed?'Expand Navigation':'Collapse Navigation';toggle.setAttribute('aria-expanded',String(!collapsed));};
   matchMedia('(min-width:768px)').addEventListener('change',e=>{if(!e.matches&&document.body.classList.contains('nav-collapsed'))toggle.click();});
   document.querySelector('header').append(toggle);
   if(location.pathname!=='/'&&location.pathname!=='/payments'&&location.pathname!=='/ask'){
@@ -28,7 +31,7 @@
     // selection without interpreting arbitrary descriptions as instructions.
     const kinds={billing:'invoice',reconcile:'exception',risk:'risk',identity:'verification',connect:'account',automate:'automation',developers:'webhook',customers:'customer',disputes:'dispute'};
     const kind=kinds[location.pathname.slice(1)];
-    if(kind){const form=document.createElement('form');form.className='context-assistance';const label=document.createElement('label');label.textContent='Explain a record in this workspace';const input=document.createElement('input');input.placeholder='Record ID';input.required=true;input.maxLength=128;label.append(input);const button=document.createElement('button');button.textContent='Explain record';form.append(label,button);form.onsubmit=e=>{e.preventDefault();location.href='/ask?type='+kind+'&record='+encodeURIComponent(input.value.trim());};document.querySelector('main').prepend(form);}
+    if(kind){const form=document.createElement('form');form.className='context-assistance';const label=document.createElement('label');label.textContent='Explain a record in this workspace';const input=document.createElement('input');input.placeholder='Record ID';input.required=true;input.maxLength=128;label.append(input);const button=document.createElement('button');button.textContent='Explain Record';form.append(label,button);form.onsubmit=e=>{e.preventDefault();location.href='/ask?type='+kind+'&record='+encodeURIComponent(input.value.trim());};document.querySelector('main').prepend(form);}
     const params=new URLSearchParams(location.search);
     if(params.has('record')&&params.has('type')&&token){
       const panel=document.createElement('section');panel.className='panel';panel.setAttribute('aria-label','Selected record');panel.textContent='Loading selected record...';document.querySelector('main').prepend(panel);

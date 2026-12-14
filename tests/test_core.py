@@ -114,7 +114,7 @@ def test_hosted_payment_link_checkout_posts_ledger_and_is_single_use(client, aut
     link=client.post("/v1/payment_links",headers=auth,json={"amount":259900,"description":"Synthetic order <safe>"})
     assert link.status_code == 201
     page=client.get(link.json()["url"])
-    assert page.status_code == 200 and "SIMULATED" in page.text and "&lt;safe&gt;" in page.text
+    assert page.status_code == 200 and "Simulated Payment" in page.text and "&lt;safe&gt;" in page.text
     paid=client.post(f"/v1/checkout/{link.json()['id']}/pay",headers={"Idempotency-Key":"checkout-1"},json={"payment_token":"tok_success"})
     second=client.post(f"/v1/checkout/{link.json()['id']}/pay",headers={"Idempotency-Key":"checkout-2"},json={"payment_token":"tok_success"})
     assert paid.status_code == 200 and paid.json()["status"] == "succeeded"

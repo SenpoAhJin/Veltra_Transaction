@@ -15,7 +15,7 @@ def test_installer_is_idempotent_and_preserves_original_navigation():
         html = root / 'backend/ui/workspace.html'; html.parent.mkdir(parents=True)
         html.write_text('<nav aria-label="Workspace"><a href="/" data-route="overview">Overview</a></nav><main></main>')
         first = mod.prepare(root, Path(__file__).resolve().parents[1])
-        assert set(x.relative_to(root).as_posix() for x in first) == {'backend/app.py','backend/ui/workspace.html', 'backend/ui/operations.html','backend/ui/operations.js','backend/ui/operations.css'}
+        assert set(x.relative_to(root).as_posix() for x in first) == {'backend/app.py','backend/ui/workspace.html', 'backend/ui/operations.html','backend/ui/operations.js','backend/ui/operations.css','backend/ui/branding.js'}
         for p, value in first.items():
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(value, encoding='utf-8')

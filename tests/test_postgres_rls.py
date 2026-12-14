@@ -130,7 +130,7 @@ def test_postgresql_rls_restricted_role_context_and_pool_reuse(restricted_postgr
                            json={"amount": 1500, "description": "RLS public checkout"})
         assert link.status_code == 201, link.text
         checkout_page = client.get(link.json()["url"])
-        assert checkout_page.status_code == 200 and "SIMULATED" in checkout_page.text
+        assert checkout_page.status_code == 200 and "Simulated Payment" in checkout_page.text
         checkout = client.post(f"/v1/checkout/{link.json()['id']}/pay",
                                headers={"Idempotency-Key": uuid4().hex},
                                json={"payment_token": "tok_success"})

@@ -24,3 +24,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}#answer a{overflow-wrap:anywhere
 .nav-group summary:focus-visible{outline:3px solid #e4b56a;outline-offset:1px}
 @media(max-width:760px){.workspace-hero{padding:18px}.hero-top{display:block}.hero-mode{margin:0 0 15px}.hero-search-row{flex-direction:column}.hero-search-row button{width:100%}.workspace-hero .assistant form{display:grid}.workspace-shortcuts a{flex:1 1 calc(50% - 10px);justify-content:center}#overview .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-hero .assistant{padding:14px}}
 @media(max-width:360px){#overview .metrics{grid-template-columns:1fr}}
+
+/* Brand text must retain its official capitalization at every viewport. */
+.brand,.hero-eyebrow,.nav-label{text-transform:none}
+
+.mobile-brand{display:none}
+@media(max-width:760px){.mobile-brand{display:block;color:var(--nav);font-weight:700;font-size:20px}}
+
+@media(max-width:760px){#sidebar{top:var(--veltra-header-height,72px);max-height:calc(100dvh - var(--veltra-header-height,72px))}}

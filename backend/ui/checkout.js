@@ -2,7 +2,7 @@
 const form = document.querySelector('#checkout-form'), button = document.querySelector('#checkout-submit'), scenario = document.querySelector('#checkout-scenario'), result = document.querySelector('#checkout-result'), next = document.querySelector('#checkout-next');
 const linkId = location.pathname.split('/').pop(), storageKey = 'veltra_checkout_' + linkId;
 function finish(payment) {
-  result.textContent = `Payment ${payment.status.replaceAll('_', ' ')} · ${payment.id}`;
+  result.textContent = `Payment ${VeltraBrand.status(payment.status)} · ${payment.id}`;
   button.disabled = true; scenario.disabled = true;
   if (payment.status === 'succeeded') next.textContent = 'Sandbox receipt: ' + document.querySelector('#checkout-amount').textContent + '. No real money was charged. You may close this page.';
   else if (payment.status === 'failed') next.textContent = 'The simulated payment was declined. No funds moved. Ask the merchant for a new checkout link to try again.';

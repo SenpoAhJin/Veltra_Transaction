@@ -15,7 +15,7 @@ from pathlib import Path
 import shutil
 import sys
 
-ASSETS = ("operations.html", "operations.css", "operations.js")
+ASSETS = ("operations.html", "operations.css", "operations.js", "branding.js")
 SECTIONS = ("customers", "disputes", "reconcile", "risk", "insights", "developers")
 ROUTE_MARKER = "# Veltra operations UI routes (existing merchant-scoped sandbox APIs)"
 ROUTES = '''\n\n# Veltra operations UI routes (existing merchant-scoped sandbox APIs)
@@ -36,14 +36,14 @@ NAV_END = '</nav>'
 NAV = '''<nav aria-label="Workspace">
 <a href="/" data-route="overview">Overview</a><a href="/payments" data-route="payments">Payments</a>
 <a href="/customers">Customers</a><a href="/billing">Billing</a><a href="/disputes">Disputes</a>
-<a href="/reconcile">Reconcile</a><a href="/risk">Risk &amp; graph</a><a href="/insights">Insights</a>
-<a href="/identity">Identity</a><p class="nav-label">WORKSPACE CONTROLS</p>
+<a href="/reconcile">Reconcile</a><a href="/risk">Risk &amp; Graph</a><a href="/insights">Insights</a>
+<a href="/identity">Identity</a><p class="nav-label">Workspace Controls</p>
 <a href="/connect">Connect</a>
 <a href="/automate">Automate</a>
 <a href="/developers">Developers</a>
 <a href="/administration">Administration · role restricted</a>
 <a href="/privacy">Privacy</a>
-<a href="/security">Security settings</a>
+<a href="/security">Security Settings</a>
 </nav>'''
 
 

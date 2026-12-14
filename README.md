@@ -50,3 +50,7 @@ SQLite database backup/restore/reset and synthetic seeding are available with sa
 Run `veltra db migrate` before `veltra worker run`. Use `veltra worker once` for a single poll/attempt. Webhook destinations are limited to HTTP loopback addresses; redirects are disabled. See `DEVELOPER_GUIDE.md` and `examples/` for executed Python, JavaScript, TypeScript and PowerShell integration clients, and `OPERATIONAL_RUNBOOKS.md` for sandbox recovery procedures. See `CLI_GUIDE.md`, `TEST_RESULTS.md`, `IMPLEMENTATION_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, and `KNOWN_LIMITATIONS.md` for verified scope and limitations.
 
 GitHub Actions runs the locked Python suite against PostgreSQL 18 with restricted API and worker roles, plus a Windows CLI smoke test. It has read-only repository permissions and does not deploy.
+
+## Secure Integration Configuration
+
+See [INTEGRATIONS.md](INTEGRATIONS.md) for the server-only configuration loader and platform-admin Integration Status panel. Ask Veltra remains deterministic and reports its intent and external-data-sharing state. External calls and live payments are disabled.

@@ -302,6 +302,13 @@ def test_identity_reviewer_and_administrator_role_flows_browser(browser_app):
         expect(page.locator('#content')).to_contain_text('Additional Information Required')
         assert context.request.get(url+'/v1/identity',headers=auth).json()['requirements']==['synthetic_ownership']
         role('platform_admin');page.goto(url+'/administration')
+        expect(page.get_by_role('heading',name='Integration Status',exact=True)).to_be_visible()
+        expect(page.locator('#content')).to_contain_text('No Providers Configured')
+        expect(page.locator('#content')).to_contain_text('External Calls Disabled')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        target=Path(__file__).resolve().parents[1]/'.artifacts/integrations-browser'
+        target.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=str(target/'administration-390.png'),full_page=True)
         page.locator('.ops-record').filter(has_text='Synthetic admin browser target').get_by_role('button',name='Inspect Merchant').click()
         expect(page.locator('#detail-content')).to_contain_text(merchant['merchant_id'])
         page.get_by_label('Investigation Reason').fill('Synthetic browser investigation completed')

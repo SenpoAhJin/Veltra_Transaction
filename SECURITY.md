@@ -18,3 +18,7 @@ Webhook endpoint creation and every delivery attempt restrict destinations to HT
 ## Session and synthetic review controls (2026-12-13)
 
 `POST /v1/auth/logout` expires only the authenticated session and emits a security event without token material. The merchant sign-out button calls this endpoint before clearing its token. Platform review requires a `platform_reviewer` user role, provisioned out of band by a database operator in a sandbox; there is no default administrative account or public role-grant endpoint. Review is limited to a specified merchant, rejects self review, and records actor, role, reason, timestamp and states. Full platform administration, access review and MFA remain unfinished. Browser tokens still use localStorage; production session hardening is unresolved.
+
+## Integration Credential Boundary ? 2026-12-14
+
+`My_API_Keys/` is ignored and had no tracked files at inspection. Its only file was empty. Central configuration rejects malformed/oversized/duplicate JSON, local files outside development, symlink files, Unix group/other access and unsupported activation. Status is platform-admin only and never returns credential values. Windows private ACL provisioning remains operator-managed. No external provider has been configured or verified. See INTEGRATIONS.md.

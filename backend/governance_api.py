@@ -44,6 +44,12 @@ def admin_role(user:User=Depends(current_user)):
     return user
 
 
+@router.get('/v1/admin/integrations')
+def integrations(user: User = Depends(admin_role)):
+    from backend.integrations import integration_status
+    return integration_status()
+
+
 def record(db,user,merchant,entity,action,reason,before,after):
     db.add(GovernanceAudit(merchant_id=merchant,actor_id=user.id,role=user.role,entity_id=entity,
         action=action,reason=reason,previous_state=json.dumps(before),resulting_state=json.dumps(after)))

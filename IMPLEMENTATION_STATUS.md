@@ -68,3 +68,7 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
 1. Extend PostgreSQL race coverage to invoice payment, subscription renewal, settlement replay, dispute adjustments and webhook/automation workers.
 2. Add PostgreSQL backup/restore drills and validate the documented recovery procedures.
 3. Continue incomplete identity, Connect, Automate, administration, developer, security/privacy, UI and operations requirements.
+
+## Secure Integrations ? 2026-12-14
+
+Implemented centralized opt-in server configuration, rotation reloads, a managed-secret-store protocol, safe platform-admin status API/panel and explicit local Ask Veltra intent/data-sharing metadata. No credentials were present on disk, so provider adapters and verification remain blocked. Canva board access verified; production export unavailable through connected tools, so logo/favicon installation remains pending. This does not complete commercial readiness or change existing requirement counts.

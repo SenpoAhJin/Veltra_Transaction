@@ -58,3 +58,11 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
 - Added migration 0004 with forced RLS policies for merchant-owned tables, nested webhook records, sessions, login lookup and hosted public checkout.
 - Added transaction-local session and merchant context, including registration, login and anonymous hosted checkout paths.
 - Added separate NOLOGIN runtime and worker role groups and PostgreSQL-specific tests against restricted login roles.
+
+## 2026-12-14 ? Secure Integration Foundation
+
+- Excluded the local credential directory before inspection; no tracked credentials found.
+- Added bounded, validated server-only inventory configuration with rotation reload and managed-store interface; external activation fails closed.
+- Added platform-admin Integration Status API and mobile panel.
+- Added explicit deterministic intent and external-sharing metadata to existing evidence-backed Ask Veltra responses.
+- Added synthetic configuration/security tests and mobile admin-panel assertions. No provider connection or approved logo export is claimed.

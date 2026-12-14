@@ -291,6 +291,11 @@
   }
   async function administration(me){
     const root=$('content');if(me.role!=='platform_admin'){root.append(box('Platform Administrator Required',VeltraBrand.text("Ordinary merchant sessions have no platform-wide administrative access. Identity reviewers use the separate Identity queue.")));return;}
+    const status=await api('/v1/admin/integrations'), integrations=box('Integration Status','External Calls Disabled · Live Payments Disabled');
+    integrations.append(rec('Ask Veltra','Local Deterministic Assistant'));
+    if(status.last_error_category)integrations.append(rec('Configuration Error','Review Server Configuration'));
+    if(!status.providers.length)integrations.append(empty('No Providers Configured'));
+    status.providers.forEach(p=>integrations.append(rec(p.provider,(p.configured?'Configured':'Unconfigured')+' · Disabled · Unverified')));root.append(integrations);
     const merchants=await api('/v1/admin/merchants?purpose=sandbox_operations'),list=box('Merchant Oversight',VeltraBrand.text("At most 100 merchants are shown. Every inspection requires a reason and records an audit event."));
     merchants.forEach(m=>{const row=rec(m.name,m.id),msg=feedback(row);
       const inspect=button('Inspect Merchant',()=>guarded(inspect,msg,async()=>{

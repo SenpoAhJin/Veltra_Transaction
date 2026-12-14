@@ -15,3 +15,10 @@ Use `.venv312/Scripts/python.exe -m pytest -q`. To include PostgreSQL, point `VE
 `veltra security init` initializes an ignored local MFA encryption key once, preserving an existing key. `veltra worker automate once|run <merchant-uuid>` runs the tenant-scoped automation worker using the configured restricted API database connection. The original webhook-worker and preview commands remain available. `testing` means show the actual latest 390 × 844 mobile rendering, with the six-size browser suite available separately.
 
 Fixed verified inventory: 35/38 original; 45/48 expanded. Detailed evidence and remaining scope are in INTEGRATION_REPORT.md and TEST_RESULTS.md.
+
+## Integration Prerequisites ? 2026-12-14
+
+- Securely provision actual provider configuration; the discovered local Markdown file is empty. Keep values out of source and chat.
+- Establish provider-specific official API compatibility, scopes, costs, model access and approved data-sharing policy before implementing/activating network adapters.
+- Supply authorized Canva production SVG/PNG exports; connected board reading works but export tooling is unavailable.
+- Provision private Windows ACLs or an authorized managed store before production credential use. Live financial operations remain disabled.

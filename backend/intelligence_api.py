@@ -17,6 +17,23 @@ from backend.automation_api import AutomationExecution
 
 router = APIRouter(tags=['Read-only intelligence'])
 VERSION = 'intelligence-rules-1'
+
+
+def classify_intent(question, context=None):
+    """Deterministic, inspectable routing; never interprets record text as tools."""
+    if context:
+        return {'name': 'explain_record', 'basis': 'explicit_record_context',
+                'record_type': context.type, 'method': 'rules'}
+    text = question.casefold()
+    if 'refund' in text:
+        name = 'refund_summary'
+    elif any(word in text for word in ['fail', 'declin', 'unsuccessful', 'bigo', 'hindi pumasok']):
+        name = 'failed_payment_summary'
+    elif any(word in text for word in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta']):
+        name = 'payment_summary'
+    else:
+        name = 'unsupported'
+    return {'name': name, 'basis': 'allowlisted_question_terms', 'method': 'rules'}
 # Type, ORM model, safe title column, state column, existing destination.
 CATALOG = {
     'customer': (Customer, 'name', None, '/customers'),
@@ -217,6 +234,7 @@ def explain(db, merchant, kind, row):
 @router.post('/v1/intelligence/ask')
 def ask(body: Question, user: User = Depends(current_user), db: Session = Depends(get_db)):
     q = body.question.casefold().strip()
+    intent = classify_intent(q, body.context)
     try:
         zone = ZoneInfo(body.timezone)
     except (ZoneInfoNotFoundError, ValueError):
@@ -235,8 +253,8 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         edges = relationships(db, user.merchant_id, kind, row)
         answer = f"Recorded {kind} state: {facts[0]['status']}. " + ' '.join(rules)
     else:
-        failed = any(x in q for x in ['fail', 'declin', 'unsuccessful', 'bigo', 'hindi pumasok'])
-        refund = 'refund' in q
+        failed = intent['name'] == 'failed_payment_summary'
+        refund = intent['name'] == 'refund_summary'
         if any(x in q for x in ['invoice','subscription','settlement','verification','webhook','allocation','automation']):
             raise HTTPException(422, 'Select the relevant record to explain this workflow')
         if not (failed or refund or any(x in q for x in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta'])):
@@ -270,7 +288,9 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         steps = ['Open Payments to inspect matching records.']
         if not count:
             unknowns.append('No matching records in this period; absence of records does not establish an external outcome.')
-    return {'answer': answer, 'source': 'authenticated merchant database evidence', 'period': period,
+    return {'answer': answer, 'intent': intent,
+            'provider': 'local_deterministic', 'external_data_shared': False,
+            'source': 'authenticated merchant database evidence', 'period': period,
             'computed_at': now, 'timezone': body.timezone, 'policy_version': VERSION,
             'facts': facts, 'rule_results': rules, 'recommendations': steps, 'unknowns': unknowns,
             'relationships': edges, 'classifications': ['FACT', 'RULE RESULT', 'HEURISTIC', 'UNKNOWN'],

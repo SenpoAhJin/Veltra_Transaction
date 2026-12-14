@@ -87,3 +87,29 @@ Final complete regression: **177 passed, 0 failed, 0 skipped**, 196.37 seconds, 
 Focused verification: 30 integration/intelligence tests passed; two reviewer/admin browser tests passed. Full suite includes updated 390 ? 844 admin-panel acceptance and existing seven-width Ask Veltra browser flows. Visually inspected `.artifacts/integrations-browser/administration-390.png`. Configuration tests cover invalid input, duplicate fields, bounds, production-local-file rejection, disabled activation, error redaction, managed-store failure, reload/rotation, missing values and admin authorization. External-provider network error/permission/rate-limit tests remain unavailable because no provider is configured or implemented.
 
 Bounded tracked/unignored-file scan found zero recognizable credential-pattern matches; no files under My_API_Keys are tracked, and git check-ignore confirms protection. This scan is not a security certification. The sole credential-directory file is empty. No provider verification, external record transmission, production logo/favicon export, ML performance or live payment readiness is claimed. Canva board read succeeded, but connected tools lack production export.
+
+## Structured Intelligence Answer UI — 14 December 2026
+
+Independently checked baseline `2e7e21e` in an isolated detached worktree:
+**163 passed, 14 skipped**, 175.64 seconds. The prior 177-test report included
+PostgreSQL configuration; this shell has no PostgreSQL test URLs configured.
+The 14 database-specific checks are therefore explicitly skipped locally and
+remain part of GitHub Actions with its restricted PostgreSQL roles.
+
+Added real Chromium checks for structured cards, exact large amounts, zero-record
+states, unknowns, safe evidence, rejected unsafe destinations, keyboard disclosure,
+malformed responses and session history. Existing seven-size browser workflows
+continue to exercise real authenticated search, context, payment navigation and
+layout overflow. Added API assertions for exact structured totals, including 51
+records against the 50-record evidence limit. Backend tenant, injection and
+financial regression tests remain in the full suite.
+
+Screenshots remain ignored under `.artifacts/intelligence-browser/`; synthetic
+browser databases and baseline checkout are excluded from delivery. Live payments
+remain disabled. No external provider was activated or called.
+
+Final local regression: **167 passed, 14 skipped, 0 failed**, 172.04 seconds
+(`.artifacts/intelligence-ui-final.xml`). Final operational/intelligence browser
+verification: **26 passed**; final card-specific browser rerun after the readable
+status-label adjustment: **10 passed**. Two existing dependency deprecation
+warnings remain. Actual mobile screenshots were inspected at 390 × 844.

@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 from test_mobile import browser_app, sign_in
@@ -43,7 +43,7 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
         expect(page.locator('#sidebar a[href="/ask"]')).to_have_attribute('aria-current','page')
         page.locator('#ask-form button').click()
         expect(page.locator('#answer')).to_contain_text('requires_payment_method')
-        page.get_by_text('Evidence And Technical Detail',exact=True).click()
+        page.get_by_text('Evidence & Calculation Details',exact=True).click()
         expect(page.locator('#answer')).to_contain_text('12345')
         expect(page.locator('#answer a')).to_have_attribute('href','/payments?record='+rid)
         assert page.locator('#answer img').count()==0
@@ -55,3 +55,35 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
         expect(page.locator('#detail')).to_contain_text(rid)
         assert not errors,errors
     finally:context.close()
+
+
+@pytest.mark.parametrize('width,height',[(320,720),(390,844),(1440,900)])
+def test_structured_cards_safety_history_and_errors(browser_app,width,height):
+    browser,url,_=browser_app
+    context=browser.new_context(viewport={'width':width,'height':height})
+    page=context.new_page()
+    try:
+        sign_in(page,url)
+        page.locator('#question').fill('Payments today')
+        page.locator('#ask-form button').click()
+        expect(page.locator('.intelligence-main')).to_contain_text('0 successful')
+        expect(page.locator('.intelligence-metrics')).to_contain_text('PHP 0.00')
+        expect(page.locator('#answer')).to_contain_text('No Matching Records')
+        expect(page.locator('#answer pre')).to_have_count(0)
+        payload={'answer':'<img src=x onerror=alert(1)>','summary':{'count':51,'amount_minor':9007199254740991,'currency':'PHP'},'facts':[{'type':'payment','status':'failed','reference':'<script>bad</script>','url':'javascript:alert(1)'}],'unknowns':['Cause Unknown'],'recommendations':['Inspect Evidence'],'rule_results':[],'relationships':[],'period':'all time','provider':'local_deterministic'}
+        page.route('**/v1/intelligence/ask',lambda route:route.fulfill(json=payload))
+        page.locator('#question').fill('Failed payments')
+        page.locator('#ask-form button').click()
+        expect(page.locator('.intelligence-answer-card').first).to_contain_text('PHP 90,071,992,547,409.91')
+        expect(page.locator('.intelligence-history')).to_be_visible()
+        assert page.locator('#answer img, #answer script, #answer a[href^="javascript:"]').count()==0
+        page.get_by_text('Evidence & Calculation Details',exact=True).first.focus()
+        page.keyboard.press('Enter')
+        expect(page.locator('.intelligence-answer-card').first).to_contain_text('<script>bad</script>')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        payload.clear();payload['answer']='Malformed'
+        page.locator('#ask-form button').click()
+        expect(page.locator('#answer [role="alert"]')).to_contain_text('Could Not Be Displayed Safely')
+        expect(page.locator('#ask-form button')).to_be_enabled()
+    finally:
+        context.close()

@@ -129,20 +129,35 @@ async function showDetail(id) {
     if (['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete Simulated Step-Up' : 'Simulate Success', 'confirm', 'tok_success', VeltraBrand.text("Confirm this sandbox payment?"));
   } catch (error) {$('#detail-msg').textContent = error.message;}
 }
+const answerHistory = [];
 function renderAnswer(result) {
-  $('#answer').replaceChildren(node('p',result.answer));
-  for(const text of result.unknowns)$('#answer').append(node('p','Unknown: '+text));
-  for(const text of result.recommendations)$('#answer').append(node('p',VeltraBrand.text("Suggested step: ")+text));
-  const details=node('details'), label=node('summary',VeltraBrand.text("Evidence and technical detail"));details.append(label);
-  for(const fact of result.facts){const link=node('a',fact.reference+' - '+fact.status);link.href=fact.url;details.append(link,node('br'));}
-  details.append(node('pre',JSON.stringify({facts:result.facts,rules:result.rule_results,relationships:result.relationships},null,2)));$('#answer').append(details);
-  $('#provenance').textContent = `Source: ${result.source} - ${result.period} - ${result.policy_version} - Read Only`;
+  const card = IntelligenceUI.IntelligenceAnswerCard(result);
+  const question = node('p', $('#question').value, 'intelligence-question');
+  answerHistory.unshift({question: question.textContent, card});
+  answerHistory.splice(5);
+  $('#answer').replaceChildren(card);
+  if (answerHistory.length > 1) {
+    const history = node('details', undefined, 'intelligence-history');
+    history.append(node('summary', 'Previous Questions'));
+    for (const previous of answerHistory.slice(1)) history.append(node('h3', previous.question), previous.card);
+    $('#answer').append(history);
+  }
+  card.prepend(question);
+  $('#provenance').textContent = '';
 }
-$('#ask-form').addEventListener('submit', event => {event.preventDefault(); busy(event.submitter, async () => {
-  const params=new URLSearchParams(location.search), body={question:$('#question').value,timezone:'Asia/Manila'};
-  if(params.has('type')&&params.has('record'))body.context={type:params.get('type'),id:params.get('record')};
-  const result=await post('/v1/intelligence/ask',body);renderAnswer(result);
-}, '#answer');});
+$('#ask-form').addEventListener('submit', async event => {
+  event.preventDefault(); const button = event.submitter;
+  if (button.disabled) return;
+  button.disabled = true; $('#answer').setAttribute('aria-busy', 'true');
+  $('#answer').replaceChildren(IntelligenceUI.IntelligenceLoadingState());
+  $('#provenance').textContent = '';
+  try {
+    const params = new URLSearchParams(location.search), body = {question: $('#question').value, timezone: 'Asia/Manila'};
+    if(params.has('type') && params.has('record')) body.context = {type: params.get('type'), id: params.get('record')};
+    renderAnswer(await post('/v1/intelligence/ask', body));
+  } catch(error) { $('#answer').replaceChildren(IntelligenceUI.IntelligenceErrorState(error.message)); }
+  finally { button.disabled = false; $('#answer').setAttribute('aria-busy', 'false'); }
+});
 if(location.pathname==='/ask') {
   document.body.classList.add('ask-workspace');
   $('#subtitle').textContent=VeltraBrand.text("Find authorized records and understand the evidence behind their state.");
@@ -170,6 +185,14 @@ if (token) load().then(()=>{const id=new URLSearchParams(location.search).get('r
   const hero = document.getElementById('assistant-slot');
   const assistant = document.querySelector('.assistant');
   if(hero && assistant){hero.appendChild(assistant);assistant.setAttribute('aria-label',VeltraBrand.text("Ask Veltra financial assistant"));}
+  if(location.pathname === '/ask' && hero){
+    const discovery=node('details',undefined,'intelligence-discovery');
+    discovery.append(node('summary','Find A Record Or Open A Workspace'));
+    const container=hero.closest('.workspace-hero');
+    for(const child of [...container.children])if(child.id !== 'assistant-slot')discovery.append(child);
+    container.prepend(discovery);
+  }
+
   // Preserve all existing data-driven rendering and IDs; detailed tables and
   // historical charts become available on demand instead of dominating Home.
   const chartBlock = document.querySelector('#overview .overview-grid > section:first-child');

@@ -246,6 +246,7 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
     now = utcnow()
     facts, rules, steps, unknowns, edges = [], [], [], [], []
     period = 'all time'
+    summary = None
     if body.context:
         kind = body.context.type
         row = get_record(db, user.merchant_id, kind, body.context.id)
@@ -277,6 +278,7 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
             stmt = stmt.where(PaymentIntent.status == ('failed' if failed else 'succeeded'))
         filtered = stmt.subquery()
         count, total = db.execute(select(func.count(), func.coalesce(func.sum(filtered.c.amount), 0))).one()
+        summary = {'count': count, 'amount_minor': total, 'currency': 'PHP', 'status': 'refunds' if refund else 'failed' if failed else 'succeeded'}
         rows = db.scalars(stmt.order_by(model.created_at.desc(), model.id).limit(50)).all()
         facts = [record('refund' if refund else 'payment', row) for row in rows]
         label = 'refunds' if refund else 'failed sandbox payments' if failed else 'successful sandbox payments'
@@ -288,7 +290,7 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         steps = ['Open Payments to inspect matching records.']
         if not count:
             unknowns.append('No matching records in this period; absence of records does not establish an external outcome.')
-    return {'answer': answer, 'intent': intent,
+    return {'answer': answer, 'intent': intent, 'summary': summary,
             'provider': 'local_deterministic', 'external_data_shared': False,
             'source': 'authenticated merchant database evidence', 'period': period,
             'computed_at': now, 'timezone': body.timezone, 'policy_version': VERSION,

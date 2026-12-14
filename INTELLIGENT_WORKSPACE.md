@@ -153,3 +153,34 @@ authoritative allowed transitions, broader language/temporal parsing, full-text
 indexing and workload benchmarks. Optional ML requires a versioned authorized
 dataset, deterministic baseline, leakage-resistant holdout, metrics/model card
 and rollback before any performance claim. Production rails remain disabled.
+
+## Structured Answer Cards — 2026-12-14
+
+Ask Veltra uses reusable plain JavaScript presentation components in
+`backend/ui/intelligence-ui.js` on Overview and `/ask`. Main answers, financial
+metrics, explanations, human recommendations, expandable evidence and source
+metadata are separated. Unknowns remain explicit. Source values render as text;
+record navigation accepts only known local workspace routes and bounded record
+query parameters. No financial action is available from an answer card.
+
+The ask API adds a backward-compatible nullable `summary` with exact aggregate
+count, integer minor-unit amount, currency and selected status. It includes all
+matching records, independently of the 50-record evidence limit. Context cards
+use supplied status, amounts, reconciliation differences, Connect balance,
+verification requirements, review status and execution attempts when available.
+Missing due dates, failure categories, approval state and other unsupported
+fields remain absent rather than inferred. No percentages or predictions are
+introduced. Amount formatting uses integer arithmetic in the answer components.
+
+Up to five question/answer pairs remain in memory for the current page session;
+prior answers are collapsed. Each request remains independent: history is not
+sent as conversational context. Supported question suggestions remain the
+existing deterministic English/Taglish examples. Loading, retry guidance and
+malformed-response handling share the same presentation boundary. Record
+discovery is collapsed on the dedicated Ask page to prioritize mobile answers.
+
+Browser coverage includes six phone sizes and desktop, safe source rendering,
+local record navigation, evidence keyboard disclosure, zero totals, long amounts,
+malformed responses and bounded history. PostgreSQL-specific checks require the
+configured test database or GitHub Actions service; no production approval is
+claimed. Live payments remain disabled.

@@ -60,6 +60,7 @@ def test_period_timezone_exact_money_and_missing_evidence(client,auth,monkeypatc
         db.commit()
     finally:db.close()
     result=client.post('/v1/intelligence/ask',headers=auth,json={'question':'Why did payments fail yesterday?'}).json()
+    assert result['summary'] == {'count': 1, 'amount_minor': 10001, 'currency': 'PHP', 'status': 'failed'}
     assert '1 failed' in result['answer'] and '100.01' in result['answer']
     assert result['facts'][0]['id']==first and len(result['facts'])==1
     assert '2026-12-13 (Asia/Manila)' in result['period']
@@ -70,6 +71,7 @@ def test_period_timezone_exact_money_and_missing_evidence(client,auth,monkeypatc
     assert client.post('/v1/intelligence/ask',headers=auth,json={'question':'Payments last month'}).status_code==422
     empty=client.post('/v1/intelligence/ask',headers=auth,json={'question':'refunds today'}).json()
     assert not empty['facts'] and empty['unknowns']
+    assert empty['summary']['count'] == 0 and empty['summary']['amount_minor'] == 0
 
 
 def test_context_rules_read_only_and_fabricated_reference(client,auth):
@@ -181,3 +183,18 @@ def test_persisted_module_evidence_rules_and_search(client,auth):
             assert fact['seller_amount_minor']+fact['platform_fee_minor']==fact['amount_minor']
             assert len(answer['relationships'])==2
         if kind=='automation':assert answer['relationships'][0]['relation']=='triggered_by_event'
+
+def test_summary_includes_records_beyond_evidence_limit(client, auth):
+    db = db_session()
+    try:
+        merchant = client.get('/v1/me', headers=auth).json()['merchant_id']
+        for _ in range(51):
+            db.add(PaymentIntent(merchant_id=merchant, amount=101, currency='PHP', status='succeeded'))
+        db.commit()
+    finally:
+        db.close()
+    response = client.post('/v1/intelligence/ask', headers=auth, json={'question':'Payments'}).json()
+    assert response['summary']['count'] == 51
+    assert response['summary']['amount_minor'] == 5151
+    assert len(response['facts']) == 50
+    assert any('latest 50' in value for value in response['unknowns'])

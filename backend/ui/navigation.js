@@ -37,7 +37,7 @@
       const panel=document.createElement('section');panel.className='panel';panel.setAttribute('aria-label',VeltraBrand.text("Selected record"));panel.textContent=VeltraBrand.text("Loading selected record...");document.querySelector('main').prepend(panel);
       fetch('/v1/intelligence/ask',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({question:'Explain this record',context:{type:params.get('type'),id:params.get('record')}})})
         .then(async r=>{const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:VeltraBrand.text("Selected record unavailable"));return data;})
-        .then(data=>{panel.replaceChildren();const h=document.createElement('h2');h.textContent=VeltraBrand.text("Selected record: ")+data.facts[0].id;const p=document.createElement('p');p.textContent=data.answer;const a=document.createElement('a');a.textContent=VeltraBrand.text("Explain this record in Ask Veltra");a.href='/ask?type='+encodeURIComponent(params.get('type'))+'&record='+encodeURIComponent(params.get('record'));panel.append(h,p,a);})
+        .then(data=>{panel.replaceChildren();const h=document.createElement('h2');h.textContent=VeltraBrand.text("Selected record: ")+data.facts[0].id;const p=IntelligenceUI.IntelligenceAnswerCard(data);const a=document.createElement('a');a.textContent=VeltraBrand.text("Explain this record in Ask Veltra");a.href='/ask?type='+encodeURIComponent(params.get('type'))+'&record='+encodeURIComponent(params.get('record'));panel.append(h,p,a);})
         .catch(e=>panel.textContent=e.message);
     }
   }

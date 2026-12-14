@@ -37,3 +37,6 @@ private-data/
 # Supplied integration bundle; canonical source and tests are retained separately.
 VELTRA_Unavailable_UI_Implementation_Patch/
 VELTRA_Unavailable_UI_Implementation_Patch.zip
+
+veltra_intelligent_workspace_patch/
+VELTRA_Intelligent_Workspace_Starter_Patch.zip

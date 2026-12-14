@@ -82,7 +82,7 @@ async function load() {
     $('#payment-count').textContent = `${summary.succeeded_count} succeeded / ${summary.payment_count} intents`;
     $('#risk-count').textContent = summary.open_risk_reviews;
     $('#alerts').replaceChildren(node('div', `${summary.open_risk_reviews} pending risk review(s)`, 'alert'), node('div', `${payments.filter(p => p.status === 'processing').length} processing outcome(s) in the latest 100 payments`, 'alert'));
-    $('#alerts').append(node('small', 'Risk review interface is awaiting implementation. Processing payments can be inspected from Payments.'));
+    $('#alerts').append(node('small', 'Open Risk for pending reviews. Inspect processing payments from Payments.'));
     renderChart(); renderTable();
   } catch (error) {payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = 'Records unavailable'; $('#empty').hidden = true;}
   finally {$('#loading').hidden = true;}
@@ -119,6 +119,7 @@ async function showDetail(id) {
     const dl = node('dl'); for (const [label, value] of Object.entries({Reference: p.id, Amount: money(p.amount, p.currency), Status: p.status.replaceAll('_', ' '), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
     $('#detail').append(dl, node('p', 'Sandbox simulation only. No real money was charged.'));
     for (const refund of p.refunds) $('#detail').append(node('p', `Refund ${refund.id}: ${money(refund.amount)} · ${refund.status}`));
+    const explain = node('a','Explain this payment'); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);
     const action = (text, endpoint, outcome, explanation) => {const button = node('button', text); button.onclick = () => busy(button, async () => {
       if (!window.confirm(`${explanation}\n${money(p.amount)} · ${p.id}\nSandbox only; no real money moves.`)) return;
@@ -128,7 +129,30 @@ async function showDetail(id) {
     if (['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete simulated step-up' : 'Simulate success', 'confirm', 'tok_success', 'Confirm this sandbox payment?');
   } catch (error) {$('#detail-msg').textContent = error.message;}
 }
-$('#ask-form').addEventListener('submit', event => {event.preventDefault(); busy(event.submitter, async () => {const result = await post('/v1/assistant/ask', {question: $('#question').value}); $('#answer').textContent = result.answer; $('#provenance').textContent = `Source: ${result.source} · ${result.period}`;}, '#answer');});
+function renderAnswer(result) {
+  $('#answer').replaceChildren(node('p',result.answer));
+  for(const text of result.unknowns)$('#answer').append(node('p','Unknown: '+text));
+  for(const text of result.recommendations)$('#answer').append(node('p','Suggested step: '+text));
+  const details=node('details'), label=node('summary','Evidence and technical detail');details.append(label);
+  for(const fact of result.facts){const link=node('a',fact.reference+' - '+fact.status);link.href=fact.url;details.append(link,node('br'));}
+  details.append(node('pre',JSON.stringify({facts:result.facts,rules:result.rule_results,relationships:result.relationships},null,2)));$('#answer').append(details);
+  $('#provenance').textContent = `Source: ${result.source} - ${result.period} - ${result.policy_version} - Read only`;
+}
+$('#ask-form').addEventListener('submit', event => {event.preventDefault(); busy(event.submitter, async () => {
+  const params=new URLSearchParams(location.search), body={question:$('#question').value,timezone:'Asia/Manila'};
+  if(params.has('type')&&params.has('record'))body.context={type:params.get('type'),id:params.get('record')};
+  const result=await post('/v1/intelligence/ask',body);renderAnswer(result);
+}, '#answer');});
+if(location.pathname==='/ask') {
+  document.body.classList.add('ask-workspace');
+  $('#subtitle').textContent='Find authorized records and understand the evidence behind their state.';
+  $('#workspace-welcome').textContent='Understand your workspace';
+  $('#page-title').textContent='Ask Veltra';$('#breadcrumb').textContent='Workspace / Ask Veltra';document.title='Veltra - Ask Veltra';
+  const examples=node('div',undefined,'workspace-shortcuts');
+  for(const question of ['Payments today','Why did payments fail yesterday?','Magkano ang benta kahapon?','Total refunds']){const button=node('button',question);button.type='button';button.onclick=()=>{history.replaceState(null,'','/ask');$('#question').value=question;$('#question').focus();};examples.append(button);}
+  document.querySelector('.assistant').append(examples);
+  const params=new URLSearchParams(location.search);if(params.has('record'))$('#question').value='Explain this record';
+}
 $('#export').onclick = () => {
   // Prefix spreadsheet formulas in user-provided text, then RFC 4180 quote cells.
   const cell = value => '"' + String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""') + '"';
@@ -136,4 +160,36 @@ $('#export').onclick = () => {
   const url = URL.createObjectURL(new Blob([rows.map(row => row.map(cell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   const a = node('a'); a.href = url; a.download = 'veltra-sandbox-payments.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-if (token) load();
+if (token) load().then(()=>{const id=new URLSearchParams(location.search).get('record');if(isPayments&&id)showDetail(id);});
+
+/* VELTRA_INTELLIGENCE_V1 */
+(function initIntelligentWorkspace(){
+  // Maintain the existing authenticated financial assistant and its safe backend route.
+  const onOverview = !isPayments;
+  if(!onOverview)return;
+  const hero = document.getElementById('assistant-slot');
+  const assistant = document.querySelector('.assistant');
+  if(hero && assistant){hero.appendChild(assistant);assistant.setAttribute('aria-label','Ask Veltra financial assistant');}
+  // Preserve all existing data-driven rendering and IDs; detailed tables and
+  // historical charts become available on demand instead of dominating Home.
+  const chartBlock = document.querySelector('#overview .overview-grid > section:first-child');
+  if(chartBlock){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent='View payment activity chart';disclosure.append(label,chartBlock);document.querySelector('#overview .overview-grid').before(disclosure);}
+  const table = document.getElementById('payments')?.closest('section.panel');
+  if(table){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent='View recent transactions';disclosure.append(label,table);document.querySelector('#overview').after(disclosure);}
+  const form=document.getElementById('workspace-search-form');
+  const input=document.getElementById('workspace-search');
+  const root=document.getElementById('workspace-search-results');
+  if(!form||!input||!root)return;
+  let serial=0,term='';
+  async function searchRecords(offset=0){
+    const request=++serial;root.hidden=false;if(!offset)root.textContent='Searching authorized records...';
+    try {
+      const result=await api('/v1/search?q='+encodeURIComponent(term)+'&offset='+offset);
+      if(request!==serial)return;if(!offset)root.replaceChildren();root.querySelector('.search-more')?.remove();
+      for(const record of result.results){const a=node('a',record.type+' - '+record.title+' - '+record.status);a.href='/ask?type='+encodeURIComponent(record.type)+'&record='+encodeURIComponent(record.id);root.append(a);}
+      if(!result.results.length)root.textContent='No authorized matching records.';
+      if(result.next_offset!==null){const more=node('button','More results','search-more');more.type='button';more.onclick=()=>{more.disabled=true;searchRecords(result.next_offset);};root.append(more);}
+    } catch(error){if(request===serial)root.textContent=error.message;}
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();term=input.value.trim();searchRecords();});
+})();

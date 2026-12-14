@@ -1,3 +1,5 @@
+2026-12-14 intelligence next actions: expand direct contextual links to every record card; complete inverse relationship/traversal coverage and authoritative workflow planning; extend language and temporal parsing; benchmark indexed full-text search; establish versioned authorized data before optional ML experiments. Review the separate acceptance inventory in INTELLIGENT_WORKSPACE.md. Existing production/privacy/design gates remain open.
+
 # Next executable work
 
 Live processing remains disabled. Patch integration and supported sandbox navigation are implemented; do not reinstall the original extracted bundle over refinements.

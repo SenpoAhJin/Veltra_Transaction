@@ -1,3 +1,5 @@
+Intelligent workspace (2026-12-14): the supplied dashboard patch is integrated; `/ask` and `/v1/search` now use read-only, merchant-scoped database tools. See [INTELLIGENT_WORKSPACE.md](INTELLIGENT_WORKSPACE.md) for contracts, evidence, separate acceptance inventory and limitations. Live payments remain disabled.
+
 Latest integration: the supplied operations patch is integrated. See [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) for verified routes, API/browser/PostgreSQL/recovery evidence and remaining gaps. Run `python -m alembic upgrade head` before using the updated application. `veltra security init` initializes local encrypted-MFA key custody without displaying the key. `veltra worker automate run <merchant-uuid>` runs approved non-financial scenario automation using the restricted API database connection. Live payment processing remains disabled.
 
 # Veltra sandbox

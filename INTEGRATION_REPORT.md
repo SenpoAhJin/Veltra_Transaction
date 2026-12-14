@@ -1,3 +1,9 @@
+## Intelligent workspace integration - 2026-12-14
+
+Located and read the supplied `veltra_intelligent_workspace_patch` README, installer and tests. At start, main was 54be72c with no tracked modifications; fetched remote without resetting work. Reviewed source and documentation, ran the installer dry-run, applied only the three compatible assets with ignored backups, and retained a canonical installer. Added backend search and structured read-only intelligence beyond the patch; implementation and separate acceptance inventory are in INTELLIGENT_WORKSPACE.md.
+
+Final local verification: **144 passed, 0 failed, 0 skipped**, including 43 Chromium workflows and 14 PostgreSQL checks. See TEST_RESULTS.md for commands, evidence and limits. Live payment processing remains disabled. No production/ML/full-planning completion is claimed. Fixed inventory counts remain **35/38 and 45/48**. The historical integration evidence below remains intact.
+
 # Veltra integration evidence — 2026-12-13
 
 Live payment processing remains disabled. This is a verified sandbox milestone, not a claim that every commercial requirement is complete.

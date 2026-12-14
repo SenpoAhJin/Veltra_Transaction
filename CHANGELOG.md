@@ -1,3 +1,5 @@
+2026-12-14: Integrated the supplied intelligent workspace UI patch with ignored backups and repeatable canonical installer. Added fourteen-type tenant-scoped backend search, `/ask`, deterministic evidence-based explanations, versioned advisory rules, persisted relationship projections, timezone-aware exact aggregates, mobile navigation and contextual record links. Financial mutation and live rails remain under existing controls. See INTELLIGENT_WORKSPACE.md.
+
 ## 2026-12-13 patch and sandbox workflow integration
 
 The extracted patch was found at `VELTRA_Unavailable_UI_Implementation_Patch/veltra_ui_patch`. README, installer, assets and fixture test were inspected; dry-run reported five intended files; installation created ignored backups. Its Windows path/encoding test defect was fixed and both supplied/canonical installer tests passed. The refined canonical installer now reports no changes on repeat dry-run. Extracted duplicates, caches, backups, databases and secrets are excluded from Git.

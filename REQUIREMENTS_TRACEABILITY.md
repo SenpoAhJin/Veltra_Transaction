@@ -1,3 +1,5 @@
+2026-12-14: New intelligent-workspace work is tracked separately in [INTELLIGENT_WORKSPACE.md](INTELLIGENT_WORKSPACE.md). Original denominators and counts remain 35/38 and 45/48. This work does not complete privacy/retention, remaining design translation or launch approvals.
+
 Current verified inventory after the 2026-12-13 integration: **35/38 original (92.1%) and 45/48 expanded (93.8%)**. Only TESTED rows count. The historical measurement paragraphs below describe earlier checkpoints. VLT-033 (broader privacy/retention), VLT-035 (remaining Figma translation) and VLT-038 (actual commercial launch approvals) remain PARTIAL. These counts do not assert production readiness.
 
 # Sandbox capability inventory and traceability

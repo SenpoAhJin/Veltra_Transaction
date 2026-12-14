@@ -62,13 +62,15 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
     try:
         sign_in(page, url)
         expect(page.locator('#volume')).to_contain_text('0.00')
+        expect(page.locator('#empty')).to_be_hidden()
+        page.get_by_text('View recent transactions', exact=True).click()
         expect(page.locator('#empty')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.screenshot(path=str(work / f'overview-{width}.png'), full_page=True)
         if width < 768:
             page.get_by_role('button', name='Menu', exact=True).click()
             expect(page.locator('#menu')).to_have_attribute('aria-expanded', 'true')
-        page.get_by_role('link', name='Payments', exact=True).click()
+        page.locator('#sidebar').get_by_role('link', name='Payments', exact=True).click()
         expect(page.locator('#page-title')).to_have_text('Payments')
         expect(page.locator('#loading')).to_be_hidden()
         page.get_by_role('button', name='New payment', exact=True).click()

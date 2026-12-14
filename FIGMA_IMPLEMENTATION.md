@@ -1,3 +1,5 @@
+2026-12-14: Intelligent workspace reuses the established shell/tokens and the supplied patch. Seven-viewport Chromium evidence is under ignored `.artifacts/intelligence-browser/`. No additional Figma frame inspection or complete design/accessibility conformance is claimed. Dedicated Ask Veltra, grouped navigation and progressive disclosure are functional UI changes; see INTELLIGENT_WORKSPACE.md.
+
 ## Latest integration evidence — 2026-12-13
 
 High-fidelity design context and screenshots were obtained for Billing `2:233`, Identity `2:354`, Connect `3:2` and Automate `3:80`. Their native HTML/CSS/JavaScript implementations reuse the existing navy sidebar, blue actions, financial cards and responsive shell; API responses replace all design sample records. There were no supplied bitmap/SVG assets in these four responses.

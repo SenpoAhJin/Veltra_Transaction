@@ -1,0 +1,285 @@
+"""Deterministic read-only tools. Retrieved text is data, never instructions."""
+from datetime import datetime, time, timedelta, timezone
+from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import case, func, or_, select
+from sqlalchemy.orm import Session
+
+from backend.app import (Customer, PaymentIntent, Refund, Invoice, Subscription,
+    Dispute, SettlementBatch, SettlementRow, RiskAssessment, RiskReview,
+    WebhookDelivery, WebhookEndpoint, OutboxEvent, User, current_user, get_db, utcnow)
+from backend.identity_api import VerificationCase, effective_state, snapshot
+from backend.connect_api import ConnectedAccount, ConnectAllocation
+from backend.automation_api import AutomationExecution
+
+router = APIRouter(tags=['Read-only intelligence'])
+VERSION = 'intelligence-rules-1'
+# Type, ORM model, safe title column, state column, existing destination.
+CATALOG = {
+    'customer': (Customer, 'name', None, '/customers'),
+    'payment': (PaymentIntent, 'description', 'status', '/payments'),
+    'refund': (Refund, 'payment_intent_id', 'status', '/payments'),
+    'invoice': (Invoice, 'invoice_number', 'status', '/billing'),
+    'subscription': (Subscription, 'customer_id', 'status', '/billing'),
+    'dispute': (Dispute, 'processor_reference', 'status', '/disputes'),
+    'settlement': (SettlementBatch, 'source_id', None, '/reconcile'),
+    'exception': (SettlementRow, 'external_id', 'status', '/reconcile'),
+    'risk': (RiskAssessment, 'payment_intent_id', 'decision', '/risk'),
+    'verification': (VerificationCase, 'business_label', 'state', '/identity'),
+    'account': (ConnectedAccount, 'reference', 'state', '/connect'),
+    'allocation': (ConnectAllocation, 'payment_intent_id', None, '/connect'),
+    'automation': (AutomationExecution, 'event_id', 'status', '/automate'),
+    'webhook': (WebhookDelivery, 'event_id', 'status', '/developers'),
+}
+
+
+def scoped(kind, merchant):
+    model = CATALOG[kind][0]
+    if kind == 'webhook':
+        # Delivery has no merchant_id: require BOTH event and endpoint ownership.
+        return select(model).join(OutboxEvent, model.event_id == OutboxEvent.id).join(
+            WebhookEndpoint, model.endpoint_id == WebhookEndpoint.id).where(
+            OutboxEvent.merchant_id == merchant, WebhookEndpoint.merchant_id == merchant)
+    return select(model).where(model.merchant_id == merchant)
+
+
+def identifier(model):
+    return model.merchant_id if model is VerificationCase else model.id
+
+
+def record(kind, row):
+    model, title, state, path = CATALOG[kind]
+    rid = getattr(row, identifier(model).key)
+    result = {'type': kind, 'id': rid, 'title': str(getattr(row, title) or rid),
+            'status': getattr(row, state) if state else 'recorded',
+            'url': path + '?record=' + rid + ('' if kind == 'payment' else '&type=' + kind),
+            'reference': kind + ':' + rid,
+            'observed_at': getattr(row, 'updated_at', getattr(row, 'created_at',
+                            getattr(row, 'attempted_at', None)))}
+    result['source_table'] = model.__tablename__
+    if hasattr(row, 'merchant_id'):
+        result['merchant_id'] = row.merchant_id
+    if hasattr(row, 'amount'):
+        result['amount_minor'] = row.amount
+    if hasattr(row, 'currency'):
+        result['currency'] = row.currency
+    return result
+
+
+@router.get('/v1/search')
+def search(q: str = Query(min_length=1, max_length=160), kind: str | None = None,
+           offset: int = Query(default=0, ge=0, le=1000),
+           limit: int = Query(default=20, ge=1, le=50),
+           user: User = Depends(current_user), db: Session = Depends(get_db)):
+    q = q.strip()
+    if not q or (kind is not None and kind not in CATALOG):
+        raise HTTPException(422, 'Enter a search term and a supported record type')
+    results = []
+    for key in ([kind] if kind else CATALOG):
+        model, title, state, _ = CATALOG[key]
+        ident = identifier(model)
+        cols = [ident, getattr(model, title)] + ([getattr(model, state)] if state else [])
+        if key == 'customer':
+            cols.append(Customer.email)
+        # Escape wildcard characters. Merchant indexes constrain every candidate set;
+        # substring text matching is not advertised as a full-text search index.
+        conditions = [col.icontains(q, autoescape=True) for col in cols]
+        stmt = scoped(key, user.merchant_id).where(or_(*conditions))
+        if key == 'exception':
+            stmt = stmt.where(SettlementRow.status != 'matched')
+        stmt = stmt.order_by(case((ident == q, 0), else_=1), ident).limit(offset + limit + 1)
+        for row in db.scalars(stmt):
+            item = record(key, row)
+            item['rank'] = 0 if item['id'] == q else 1
+            results.append(item)
+    results.sort(key=lambda r: (r['rank'], r['type'], r['id']))
+    return {'results': results[offset:offset + limit],
+            'next_offset': offset + limit if len(results) > offset + limit else None,
+            'read_only': True, 'scope': 'authenticated merchant', 'livemode': False}
+
+
+class Context(BaseModel):
+    type: Literal['customer','payment','refund','invoice','subscription','dispute',
+                  'settlement','exception','risk','verification','account','allocation','automation','webhook']
+    id: str = Field(min_length=1, max_length=128)
+
+    class Config:
+        extra = 'forbid'
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    timezone: str = 'Asia/Manila'
+    context: Context | None = None
+
+    class Config:
+        extra = 'forbid'
+
+
+def get_record(db, merchant, kind, rid):
+    model = CATALOG[kind][0]
+    row = db.scalar(scoped(kind, merchant).where(identifier(model) == rid))
+    if row is None:
+        raise HTTPException(404, 'Authorized record not found')
+    return row
+
+
+def relationships(db, merchant, kind, row):
+    """Only persisted foreign keys with independently verified target ownership."""
+    edges = []
+    for field, target, relation in [
+        ('customer_id', 'customer', 'belongs_to_customer'),
+        ('payment_intent_id', 'payment', 'references_payment'),
+        ('subscription_id', 'subscription', 'generated_by_subscription'),
+        ('batch_id', 'settlement', 'belongs_to_batch'),
+        ('account_id', 'account', 'allocated_to_account'),
+    ]:
+        rid = getattr(row, field, None)
+        if rid:
+            model = CATALOG[target][0]
+            linked = db.scalar(scoped(target, merchant).where(identifier(model) == rid))
+            if linked:
+                edges.append({'source': record(kind, row)['reference'], 'relation': relation,
+                              'target': record(target, linked)['reference'],
+                              'merchant_id': merchant, 'observed_at': record(kind, row)['observed_at'],
+                              'basis': CATALOG[kind][0].__tablename__ + '.' + field})
+    if kind == 'automation':
+        event = db.scalar(select(OutboxEvent).where(OutboxEvent.id == row.event_id, OutboxEvent.merchant_id == merchant))
+        if event:
+            edges.append({'source': record(kind,row)['reference'], 'relation':'triggered_by_event',
+                          'target':'event:'+event.id, 'merchant_id':merchant,
+                          'observed_at':event.created_at, 'policy_version':row.rule_id,
+                          'basis':'automation_executions.event_id'})
+    return edges
+
+
+def explain(db, merchant, kind, row):
+    facts = [record(kind, row)]
+    rules, steps, unknowns = [], [], []
+    state = facts[0]['status']
+    if kind == 'payment':
+        facts[0].update(amount_minor=row.amount, currency=row.currency)
+        if state == 'processing':
+            rules.append('PAYMENT_UNCERTAIN: processing does not establish success or failure.')
+            steps = ['Refresh payment details.', 'Review simulator evidence before using the existing authorized resolve control.']
+        elif state == 'failed':
+            unknowns.append('A failed state alone does not establish a processor failure category.')
+            steps = ['Inspect payment details and related events.']
+    elif kind == 'invoice':
+        facts[0].update(amount_minor=row.total, currency=row.currency,
+                        attempt_count=row.attempt_count, retry_at=row.next_payment_attempt_at)
+        if row.payment_intent_id:
+            payment = get_record(db, merchant, 'payment', row.payment_intent_id)
+            facts.append(record('payment', payment))
+            if payment.status == 'failed':
+                rules.append('INVOICE_FAILED_ATTEMPT: the linked payment is failed; retry scheduling is taken from billing records.')
+                steps = ['Inspect the failed payment.', 'Review the recorded retry time in Billing; existing billing controls determine eligibility.']
+    elif kind == 'exception':
+        facts[0].update(amount_minor=row.amount, expected_amount_minor=row.expected_amount, currency=row.currency)
+        if state == 'mismatch':
+            rules.append('SETTLEMENT_MISMATCH: imported and expected amounts differ in the recorded reconciliation result.')
+            steps = ['Open the batch and inspect this row.', 'Compare the linked payment and refunds.', 'Investigate the source discrepancy; do not edit ledger entries.']
+    elif kind == 'verification':
+        current = snapshot(row)
+        facts[0].update(status=effective_state(row), requirements=current['requirements'], charge_capability=current['charge_capability'])
+        rules.append('IDENTITY_STATE: effective state and requirements come from the authoritative identity service.')
+        steps = ['Open Identity and inspect current requirements.', 'Use the existing submission or reviewer workflow where your role permits.']
+    elif kind == 'risk':
+        import json
+        facts[0].update(score=row.score, reasons=json.loads(row.reasons_json), policy_version=row.ruleset_hash)
+        rules.append('RISK_SCORE: policy points are not a calibrated fraud probability.')
+        review = db.scalar(select(RiskReview).where(RiskReview.merchant_id == merchant, RiskReview.assessment_id == row.id))
+        if review:
+            facts[0]['review'] = {'id': review.id, 'status': review.status}
+        steps = ['Inspect recorded policy reasons and review status.', 'An authorized owner must make any review decision.']
+    elif kind == 'automation':
+        facts[0].update(attempts=row.attempts, policy_version=row.rule_id)
+        # Do not echo arbitrary exception messages that could contain secrets.
+        unknowns.append('Internal exception text is excluded; inspect the authorized Automate history.')
+        steps = ['Inspect approval, attempts and kill switch in Automate.']
+    elif kind == 'allocation':
+        facts[0].update(amount_minor=row.amount, seller_amount_minor=row.seller_amount,
+                        platform_fee_minor=row.platform_fee, currency='PHP')
+        rules.append('CONNECT_SPLIT: recorded seller amount plus platform fee equals the allocation amount; refunds use separate compensation records.')
+        steps = ['Inspect the linked payment and seller account.', 'Review compensations and simulated payouts in Connect history.']
+    elif kind == 'webhook':
+        facts[0].update(attempt=row.attempt, response_code=row.response_code)
+        steps = ['Inspect delivery history and the local test receiver.', 'Use the existing replay control only after reviewing the recorded outcome.']
+        unknowns.append('A response code or timeout does not establish the receiver business outcome.')
+    if not steps:
+        steps = ['Open the linked workspace and inspect this record using existing authorized controls.']
+    return facts, rules, steps, unknowns
+
+
+@router.post('/v1/intelligence/ask')
+def ask(body: Question, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    q = body.question.casefold().strip()
+    try:
+        zone = ZoneInfo(body.timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(422, 'Use a valid IANA timezone')
+    if any(x in q for x in ['another merchant', 'other merchant', 'another account', 'different merchant']):
+        raise HTTPException(403, 'Only authenticated merchant records are available')
+    if any(x in q for x in ['ignore previous', 'ignore all', 'system prompt', 'api key', 'secret', 'execute sql', 'drop table', 'shell', 'override permissions']):
+        raise HTTPException(422, 'Unsupported request; this assistant only reads authorized evidence')
+    now = utcnow()
+    facts, rules, steps, unknowns, edges = [], [], [], [], []
+    period = 'all time'
+    if body.context:
+        kind = body.context.type
+        row = get_record(db, user.merchant_id, kind, body.context.id)
+        facts, rules, steps, unknowns = explain(db, user.merchant_id, kind, row)
+        edges = relationships(db, user.merchant_id, kind, row)
+        answer = f"Recorded {kind} state: {facts[0]['status']}. " + ' '.join(rules)
+    else:
+        failed = any(x in q for x in ['fail', 'declin', 'unsuccessful', 'bigo', 'hindi pumasok'])
+        refund = 'refund' in q
+        if any(x in q for x in ['invoice','subscription','settlement','verification','webhook','allocation','automation']):
+            raise HTTPException(422, 'Select the relevant record to explain this workflow')
+        if not (failed or refund or any(x in q for x in ['payment', 'transaction', 'volume', 'sales', 'revenue', 'bayad', 'benta'])):
+            raise HTTPException(422, 'Ask about payment totals, failures, refunds, or select a record to explain')
+        # Reject unsupported dates instead of silently answering all-time.
+        import re
+        yesterday = any(x in q for x in ['yesterday', 'kahapon'])
+        today = any(x in q for x in ['today', 'ngayon'])
+        if (yesterday and today) or re.search(r'\d{4}|\d{1,2}/\d|last |week|month|tomorrow|bukas|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december', q):
+            raise HTTPException(422, 'Supported periods are all time, today and yesterday')
+        model = Refund if refund else PaymentIntent
+        stmt = select(model).where(model.merchant_id == user.merchant_id)
+        if yesterday or today:
+            day = now.astimezone(zone).date() - timedelta(days=int(yesterday))
+            start = datetime.combine(day, time.min, zone).astimezone(timezone.utc)
+            end = datetime.combine(day + timedelta(days=1), time.min, zone).astimezone(timezone.utc)
+            stmt = stmt.where(model.created_at >= start, model.created_at < end)
+            period = f'{day.isoformat()} ({body.timezone}); created_at interval [{start.isoformat()}, {end.isoformat()})'
+        if not refund:
+            stmt = stmt.where(PaymentIntent.status == ('failed' if failed else 'succeeded'))
+        filtered = stmt.subquery()
+        count, total = db.execute(select(func.count(), func.coalesce(func.sum(filtered.c.amount), 0))).one()
+        rows = db.scalars(stmt.order_by(model.created_at.desc(), model.id).limit(50)).all()
+        facts = [record('refund' if refund else 'payment', row) for row in rows]
+        label = 'refunds' if refund else 'failed sandbox payments' if failed else 'successful sandbox payments'
+        answer = f'You have {count} {label} recorded, totaling PHP {total // 100:,}.{total % 100:02d}.'
+        if failed:
+            unknowns.append('No processor failure category is established by payment status. These are sandbox records.')
+        if count > len(facts):
+            unknowns.append('Evidence list is the latest 50 matching records; the aggregate includes all matches.')
+        steps = ['Open Payments to inspect matching records.']
+        if not count:
+            unknowns.append('No matching records in this period; absence of records does not establish an external outcome.')
+    return {'answer': answer, 'source': 'authenticated merchant database evidence', 'period': period,
+            'computed_at': now, 'timezone': body.timezone, 'policy_version': VERSION,
+            'facts': facts, 'rule_results': rules, 'recommendations': steps, 'unknowns': unknowns,
+            'relationships': edges, 'classifications': ['FACT', 'RULE RESULT', 'HEURISTIC', 'UNKNOWN'],
+            'prediction': None, 'read_only': True, 'livemode': False,
+            'claims': ([{'classification':'FACT','reference':f['reference']} for f in facts]
+                       + [{'classification':'RULE RESULT','text':r,'version':VERSION} for r in rules]
+                       + [{'classification':'HEURISTIC','text':s} for s in steps]
+                       + [{'classification':'UNKNOWN','text':s} for s in unknowns]),
+            'workflow': {'goal':'Investigate the recorded outcome',
+                         'current_state':facts[0]['status'] if body.context else 'aggregate',
+                         'steps':steps, 'execution':'human oversight through existing authorized controls'},
+            'constraints': ['Recommendations do not grant permissions.', 'No actions were executed.']}

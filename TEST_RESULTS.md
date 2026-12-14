@@ -1,3 +1,16 @@
+## Intelligent workspace verification - 2026-12-14
+
+Final command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/intelligence-final.xml` with disposable restricted PostgreSQL API/worker URLs configured on loopback port 55435.
+
+**144 passed, 0 failed, 0 skipped**, 141.54 seconds. This includes **43 actual Chromium workflows** and **14 PostgreSQL tests** (overlapping categories). Two existing Starlette/AnyIO and Alembic deprecation warnings remain. An earlier full checkpoint passed 142 tests before the additional module/RLS acceptance checks.
+
+- New security/API tests cover fourteen catalog query paths and persisted results, exact minor-unit totals, Manila/New York day boundaries, invalid timezone/unsupported periods, key-scope denial, viewer read-only access, fabricated/foreign references, prompt injection, retrieved untrusted text, pagination, no financial mutation and authoritative evidence for invoice/reconciliation/identity/risk/Connect/automation/webhook explanations. The final expanded cross-module fixture was also rerun independently after adding refund, dispute, subscription and batch records: 1 passed.
+- Final targeted verification after Ask layout/skip-link cleanup: 20 passed. Additional active-page, administrator visibility and desktop collapse browser checks: 7 passed across all viewports.
+- New real Chromium tests exercise search -> Ask Veltra -> exact payment details at 320x720, 360x800, 375x812, 390x844, 414x896, 430x932 and 1440x900, with XSS-safe rendering and no page exceptions. Existing financial/operations/mobile/authentication tests remain passing. Screenshots: ignored `.artifacts/intelligence-browser/ask-*.png`.
+- PostgreSQL 18 was initialized as a new disposable cluster under ignored `.pgtest/intelligence-20261214`, migrated from empty through 0014, and configured with separate non-superuser/non-BYPASSRLS API and limited webhook-worker logins. All existing PostgreSQL financial/security races plus new search/explanation RLS acceptance passed. No existing database was overwritten.
+- Supplied installer tests: 2 passed separately with UTF-8 enabled on Windows. Canonical installer regression is included in the 144. Repeat installer dry-run: no changes. Node syntax checks and pip check passed. `veltra start` and `veltra doctor` observed actual local API/frontend health and retained SQLite revision 0014.
+- New intelligence does not call an external model, train ML, execute tools or mutate finances. Optional model-failure testing is not applicable until a provider exists. General goal planning, full language/relationship coverage, large-tenant search benchmarks and full accessibility/Figma conformance remain incomplete. Original inventories remain 35/38 and 45/48.
+
 Implementation commit `d6d7e2e` also passed both GitHub Actions jobs in [run 49084424913](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/49084424913).
 
 ## Final patch integration verification — 2026-12-13

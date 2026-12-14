@@ -1192,6 +1192,7 @@ def home():
 
 
 @app.get("/payments", response_class=HTMLResponse)
+@app.get("/ask", response_class=HTMLResponse)
 def payments_console():
     return home()
 
@@ -1227,6 +1228,9 @@ app.include_router(governance_router)
 
 from backend.security_api import router as security_router
 app.include_router(security_router)
+
+from backend.intelligence_api import router as intelligence_router
+app.include_router(intelligence_router)
 
 
 # Veltra operations UI routes (existing merchant-scoped sandbox APIs)

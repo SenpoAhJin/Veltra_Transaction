@@ -134,7 +134,7 @@ def check_rate(db,label,limit):
 
 
 def enforce_role(user,request):
-    path=request.url.path;read=request.method in {'GET','HEAD','OPTIONS'}
+    path=request.url.path;read=request.method in {'GET','HEAD','OPTIONS'} or (request.method=='POST' and path=='/v1/intelligence/ask')
     if user.role=='disabled':raise HTTPException(403,'Membership is disabled')
     if path.startswith('/v1/security') or path=='/v1/auth/logout':return
     if user.role=='viewer' and not read:raise HTTPException(403,'Read-only membership')

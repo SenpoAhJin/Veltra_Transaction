@@ -1,3 +1,5 @@
+2026-12-14 intelligent workspace checkpoint: simplified Overview, shared grouped/collapsible navigation, fourteen-type backend search, dedicated Ask Veltra, contextual evidence, six advisory rules and tenant-scoped relationship projections are implemented. See [INTELLIGENT_WORKSPACE.md](INTELLIGENT_WORKSPACE.md). General planning, broad natural-language understanding and optional ML remain incomplete. Fixed counts remain 35/38 and 45/48.
+
 ## 2026-12-13 patch and sandbox workflow integration
 
 The extracted patch was found at `VELTRA_Unavailable_UI_Implementation_Patch/veltra_ui_patch`. README, installer, assets and fixture test were inspected; dry-run reported five intended files; installation created ignored backups. Its Windows path/encoding test defect was fixed and both supplied/canonical installer tests passed. The refined canonical installer now reports no changes on repeat dry-run. Extracted duplicates, caches, backups, databases and secrets are excluded from Git.

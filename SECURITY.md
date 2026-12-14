@@ -1,3 +1,5 @@
+2026-12-14 intelligence boundary: search/explanation use authenticated tenant-scoped read queries; webhook ownership joins scope both events and endpoints. Scoped API keys cannot access cross-module tools. Viewer sessions may use the strictly read-only explanation POST; viewer financial writes remain forbidden. There is no executable SQL/code/shell/financial tool or external LLM. Untrusted titles render as text; secret/internal-error fields are excluded. PostgreSQL RLS and injection/reference/key tests are described in INTELLIGENT_WORKSPACE.md.
+
 ## Sandbox controls added in the integration
 
 Security settings now enforce encrypted TOTP with anti-replay counters and hashed one-use recovery codes, hashed scoped API credentials with rotation/revocation, durable per-email/per-credential rate windows, merchant role restrictions and session listing/revocation. Membership creation cannot assign owner/platform roles; platform operators remain provisioned separately. Sensitive security, privacy, Connect, automation and administrative actions record actor/role/time/reason/entity/previous/resulting state in immutable audit tables.

@@ -22,3 +22,45 @@ Webhook endpoint creation and every delivery attempt restrict destinations to HT
 ## Integration Credential Boundary ? 2026-12-14
 
 `My_API_Keys/` is ignored and had no tracked files at inspection. Its only file was empty. Central configuration rejects malformed/oversized/duplicate JSON, local files outside development, symlink files, Unix group/other access and unsupported activation. Status is platform-admin only and never returns credential values. Windows private ACL provisioning remains operator-managed. No external provider has been configured or verified. See INTEGRATIONS.md.
+
+
+## Account Access And Orientation - 2026-12-14
+
+The standalone access UI keeps existing bearer transport for compatibility.
+Password-first MFA uses two calls to the existing login endpoint: the first
+returns 401 with `X-Veltra-MFA-Required: true` only after a correct password and
+active membership; the second resubmits the password and factor for full server
+verification. There is no partially authenticated session or new challenge token.
+Both calls consume the existing durable per-email login rate window. Passwords
+remain in page memory only during the MFA step, cleared on navigation, success,
+back/cancel, or a five-minute UI timeout. That timeout grants no server authority.
+Existing TOTP counter locking and one-use recovery hashes remain authoritative.
+
+Registration retains 12-character passwords and atomic merchant/owner/session
+creation, adds email/business validation and a durable per-email registration
+rate window, and catches uniqueness races with full rollback. Public errors use
+generic credential/conflict guidance without raw database text. Registration's
+201/409 behavior is preserved for compatibility; generic wording is not a claim
+of complete resistance to registration enumeration or timing analysis.
+
+New `merchant_onboarding` records contain only optional orientation progress,
+protected by forced tenant RLS and owner-only API updates. They never modify
+identity approval or payment capabilities. Registration and login success,
+existing MFA events, logout, and orientation updates are auditable. Raw passwords,
+authenticator setup keys, recovery codes and bearer tokens are not audit fields.
+One-time enrollment material appears only after authenticated password proof;
+previous secrets/recovery codes are never fetched. Explicit downloads remain
+the user's responsibility to store securely.
+
+Workspace/operations conceal their shell until `/v1/me` succeeds, hide stale
+content on page exit, reload persisted history pages, and react to token changes
+in another tab. Logout clears local credentials after server revocation succeeds;
+a network failure remains visible and is not reported as successful logout.
+An invalid/revoked/expired session or disabled membership returns to sign-in.
+
+Future transport decision: Secure HttpOnly SameSite cookies can reduce token
+exposure to JavaScript, but require CSRF protections, origin checks, session
+rotation/expiry review, and compatibility tests across all current interfaces,
+API clients and CLI integrations. No transport migration is claimed here.
+Password reset and email verification are unavailable without an approved
+delivery provider and recovery policy. Live payment processing remains disabled.

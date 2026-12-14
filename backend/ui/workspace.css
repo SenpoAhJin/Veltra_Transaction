@@ -32,3 +32,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}#answer a{overflow-wrap:anywhere
 @media(max-width:760px){.mobile-brand{display:block;color:var(--nav);font-weight:700;font-size:20px}}
 
 @media(max-width:760px){#sidebar{top:var(--veltra-header-height,72px);max-height:calc(100dvh - var(--veltra-header-height,72px))}}
+
+.session-locked body{visibility:hidden}

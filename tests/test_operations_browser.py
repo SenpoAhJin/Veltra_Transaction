@@ -117,7 +117,7 @@ def test_operations_real_mutations_evidence_and_isolation(browser_app):
 def test_operations_missing_expired_session_and_network_error(browser_app):
     browser,url,_=browser_app;context=browser.new_context();page=context.new_page()
     try:
-        page.goto(url+'/customers');expect(page).to_have_url(url+'/')
+        page.goto(url+'/customers');expect(page).to_have_url(url+'/access?screen=signin&next=%2Fcustomers')
         sign_in(page,url)
         page.route('**/v1/customers',lambda route:route.fulfill(status=503,json={'detail':'Synthetic service unavailable'}))
         page.goto(url+'/customers');expect(page.locator('#error')).to_have_text('Synthetic service unavailable')
@@ -128,7 +128,7 @@ def test_operations_missing_expired_session_and_network_error(browser_app):
         assert page.locator('#content img').count()==0
         page.unroute('**/v1/customers')
         page.evaluate("localStorage.setItem('veltra_token','expired')")
-        page.reload();expect(page).to_have_url(url+'/')
+        page.reload();expect(page).to_have_url(url+'/access?screen=signin&next=%2Fcustomers')
     finally:context.close()
 
 
@@ -323,18 +323,23 @@ def test_mfa_enrollment_and_recovery_login_browser(browser_app):
     try:
         sign_in(page,url);token=page.evaluate("localStorage.getItem('veltra_token')")
         headers={'Authorization':'Bearer '+token};email=context.request.get(url+'/v1/me',headers=headers).json()['email']
-        page.goto(url+'/security');page.get_by_label('Current Password',exact=True).fill('synthetic-password-123')
+        page.goto(url+'/access?screen=enroll&next=/security')
+        page.get_by_label('Current Password',exact=True).fill('synthetic-password-123')
         page.get_by_role('button',name='Start MFA Setup',exact=True).click()
-        expect(page.locator('#detail-title')).to_have_text('Save New Authenticator Credentials Once')
-        secret=page.locator('#detail-content dd').nth(0).inner_text()
-        recovery=page.locator('#detail-content dd').nth(1).text_content().splitlines()[0]
-        page.get_by_role('button',name='Close',exact=True).click()
-        page.get_by_label('Authenticator Or Recovery Code',exact=True).fill(totp(secret,int(time.time())//30))
+        secret=page.locator('#enrollment-secret').inner_text()
+        recovery=page.locator('#recovery-codes').text_content().splitlines()[0]
+        page.get_by_label('Authenticator Code',exact=True).fill(totp(secret,int(time.time())//30))
         page.get_by_role('button',name='Enable MFA',exact=True).click()
+        expect(page.locator('#access-title')).to_have_text('MFA Is Enabled')
+        assert page.locator('#enrollment-secret').count()==0
+        page.get_by_role('button',name='Continue',exact=True).click()
         expect(page.locator('#content')).to_contain_text('MFA Is Enabled.')
         assert context.request.post(url+'/v1/auth/logout',headers=headers,data={}).ok
-        page.goto(url+'/security');expect(page).to_have_url(url+'/')
-        page.locator('#email').fill(email);page.locator('#password').fill('synthetic-password-123');page.locator('#otp').fill(recovery)
+        page.goto(url+'/security');expect(page).to_have_url(url+'/access?screen=signin&next=%2Fsecurity')
+        page.locator('#email').fill(email);page.locator('#password').fill('synthetic-password-123')
         page.get_by_role('button',name='Sign In',exact=True).click()
-        expect(page.locator('#app')).to_be_visible()
+        page.get_by_role('button',name='Use A Recovery Code',exact=True).click()
+        page.locator('#otp').fill(recovery)
+        page.get_by_role('button',name='Verify Account',exact=True).click()
+        expect(page.locator('#content')).to_contain_text('MFA Is Enabled.')
     finally:context.close()

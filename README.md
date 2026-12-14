@@ -54,3 +54,15 @@ GitHub Actions runs the locked Python suite against PostgreSQL 18 with restricte
 ## Secure Integration Configuration
 
 See [INTEGRATIONS.md](INTEGRATIONS.md) for the server-only configuration loader and platform-admin Integration Status panel. Ask Veltra remains deterministic and reports its intent and external-data-sharing state. External calls and live payments are disabled.
+
+
+## Account Access And Merchant Orientation
+
+Open `/access` for Welcome, Sign In, Create Account, MFA verification/recovery,
+and authenticated MFA enrollment. Registration creates a merchant-owned sandbox
+workspace; optional orientation persists across sessions and devices. Existing
+merchant sessions and bearer API/CLI clients remain compatible. Apply
+`python -m alembic upgrade head` before starting this version (head:
+`0015_merchant_onboarding`). See [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md)
+for the blueprint mapping, guarded transitions, security boundaries and tests.
+Email password reset and email verification are unavailable. Live payments remain disabled.

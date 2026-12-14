@@ -22,3 +22,17 @@ Fixed verified inventory: 35/38 original; 45/48 expanded. Detailed evidence and 
 - Establish provider-specific official API compatibility, scopes, costs, model access and approved data-sharing policy before implementing/activating network adapters.
 - Supply authorized Canva production SVG/PNG exports; connected board reading works but export tooling is unavailable.
 - Provision private Windows ACLs or an authorized managed store before production credential use. Live financial operations remain disabled.
+
+
+## After Account Access - 2026-12-14
+
+Apply migration `0015_merchant_onboarding` before running the updated app. New
+merchant owners receive optional persisted orientation; existing merchants are
+not forced into a new checklist. The `testing` preview now includes Sign In and
+Create Account at 390 x 844, with a 360 x 800 check.
+
+Remaining: approve email delivery and ownership/recovery policy before building
+password reset or email verification; review HttpOnly cookies and CSRF protections
+across every UI/API/CLI client before changing transport; independently assess
+accessibility, operational key custody, recovery and production readiness. No live
+payment capability is granted by registration, MFA, or orientation.

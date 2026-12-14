@@ -66,3 +66,19 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
 - Added platform-admin Integration Status API and mobile panel.
 - Added explicit deterministic intent and external-sharing metadata to existing evidence-backed Ask Veltra responses.
 - Added synthetic configuration/security tests and mobile admin-panel assertions. No provider connection or approved logo export is claimed.
+
+
+## 2026-12-14 - Separate Account Access And Merchant Orientation
+
+- Replaced the combined authentication form with a dedicated responsive access
+  shell, separate Sign In/Create Account, password confirmation/visibility,
+  conditional MFA, one-use recovery entry, and authenticated MFA enrollment.
+- Preserved backend MFA/session/security algorithms and existing bearer clients;
+  added safe post-password MFA signaling, atomic registration conflict handling,
+  registration validation/rate control, and account/login success audit entries.
+- Added optional owner orientation persisted under forced tenant RLS in migration
+  0015; registration and orientation do not grant live payment capabilities.
+- Connected session expiry, logout and browser history handling across existing
+  workspace/operations, with API, PostgreSQL and Chromium regression coverage.
+- Password reset/email verification remain unavailable; no approved logo export
+  or authentication transport replacement is claimed.

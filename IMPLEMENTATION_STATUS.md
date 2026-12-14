@@ -72,3 +72,21 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
 ## Secure Integrations ? 2026-12-14
 
 Implemented centralized opt-in server configuration, rotation reloads, a managed-secret-store protocol, safe platform-admin status API/panel and explicit local Ask Veltra intent/data-sharing metadata. No credentials were present on disk, so provider adapters and verification remain blocked. Canva board access verified; production export unavailable through connected tools, so logo/favicon installation remains pending. This does not complete commercial readiness or change existing requirement counts.
+
+
+## Account Access Milestone - 2026-12-14
+
+Implemented: a standalone access shell with separate welcome/sign-in/registration
+states, password visibility and confirmation, conditional MFA and recovery-code
+entry, authenticated enrollment with one-time setup material, persisted optional
+merchant orientation, and session/logout handling across workspace and operations.
+Uses existing password hashing, encrypted MFA, replay/recovery controls, session
+hashes, authorization and rate limits. Registration validates trimmed business
+names/email and rolls back unique conflicts atomically. New onboarding rows use
+forced PostgreSQL tenant RLS; historical migrations are unchanged.
+
+Reference: connected Canva design `DAHdskY08jk`, titled **Veltra Access Blueprint**,
+11 pages, read in full as text. This is a functional implementation against the
+verified backend, not a claim of pixel parity with Figma or Canva. Password reset,
+email verification, cookie/CSRF transport migration, and production approval remain
+unimplemented. Detailed evidence: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).

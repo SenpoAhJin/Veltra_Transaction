@@ -69,3 +69,19 @@ These additions are tracked independently and do not change the fixed 38-item ba
 | CLI-010 | Git fetch/status/log are available and push is restricted to authorized destination | Dynamic status/doctor, destination and history checks, permission-aware push path and guarded non-forced push verified against authorized origin; remote `main` hash matched local `c0e759c` | TESTED |
 
 The expanded set contains 48 capabilities (38 original + 10 CLI/workflow items). Nine CLI items are verified (CLI-001 through CLI-003, CLI-005 through CLI-010); VLT-006, VLT-015, VLT-016, VLT-017, VLT-018, VLT-019, VLT-020, VLT-021, VLT-022, VLT-023, VLT-024, VLT-025, VLT-031, VLT-034 and VLT-036 are also verified. The measured completion is 38 / 48 = 79.2%; the original 38-item inventory is 29 / 38 = 76.3%. The global installer modifies only user-level PATH and configuration. The authorized public repository received the local history through the guarded push workflow, and remote `main` matched the verified local commit.
+
+
+## Account Access Acceptance Mapping - 2026-12-14
+
+| Acceptance | Implementation | Verification |
+|---|---|---|
+| Separate sign-in/registration | `access.html`, `access.js`; no registration fields in sign-in | `test_access_browser.py` at seven sizes |
+| Registration validation/retry | `RegisterIn`, atomic register transaction; generic conflict guidance | `test_access.py`, PostgreSQL concurrent-registration test |
+| Conditional MFA/recovery | Existing login verifies password and factors on every attempt; post-password MFA header | `test_access.py`, `test_security_settings.py`, browser MFA journey |
+| Enrollment | Existing setup/enable endpoints; one-time setup view and explicit recovery-code download | `test_access_browser.py`, operations browser regression |
+| Merchant orientation | `/v1/onboarding`, migration 0015; owner-only progression and optional skip | API persistence/role tests, browser refresh, restricted PostgreSQL RLS |
+| Session/role isolation | Existing session checks, shared browser guard, server logout | Existing session/security/RLS suites, access browser expiry and logout |
+| Previous schema upgrade | New migration leaves existing merchant records intact | `test_access_migration.py` |
+| Password reset/email verification | Unavailable; no approved delivery provider | No reset-success claims or Forgot Password control |
+
+Full state/endpoint/security mapping is in [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).

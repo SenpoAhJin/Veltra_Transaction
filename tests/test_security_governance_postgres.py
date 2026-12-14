@@ -51,7 +51,11 @@ def test_security_governance_controls_under_restricted_postgres(restricted_postg
         for table in ('mfa_credentials','api_credentials','governance_audit'):
             with factory() as db:
                 set_db_context(db,merchant_id=other['merchant_id'])
-                assert db.execute(text(f'SELECT * FROM {table}')).all()==[]
+                # Registration now creates this merchant's own security audit row.
+                # It must never expose the first merchant's MFA, keys or audit.
+                rows=db.execute(text(f'SELECT * FROM {table}')).mappings().all()
+                assert all(row['merchant_id']==other['merchant_id'] for row in rows)
+                assert db.execute(text(f'SELECT * FROM {table} WHERE merchant_id=:id'),{'id':account['merchant_id']}).all()==[]
         customer=client.post('/v1/customers',headers=auth,json={'name':'Synthetic private','email':'private@example.test'}).json()
         assert client.post('/v1/privacy/customers/'+customer['id']+'/anonymize',headers=auth,json={'reason':'Synthetic PostgreSQL anonymization'}).status_code==200
         exported=client.post('/v1/privacy/export',headers=auth,json={'reason':'Synthetic PostgreSQL export'})

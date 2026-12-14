@@ -54,10 +54,10 @@
   $('menu').onclick=()=>{const opened=document.body.classList.toggle('menu-open');$('menu').setAttribute('aria-expanded',String(opened));};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('menu-open');$('menu').setAttribute('aria-expanded','false');}});
   async function api(path,opts={}) {
-    const token=authToken();if(!token){location.replace('/');throw Error(VeltraBrand.text("Sign in to access merchant operations."));}
+    const token=authToken();if(!token){VeltraSession.leave();throw Error(VeltraBrand.text("Sign in to access merchant operations."));}
     const headers={'Content-Type':'application/json',Authorization:'Bearer '+token,...opts.headers};
     const resp=await fetch(path,{...opts,headers});let result;try{result=await resp.json();}catch{result={};}
-    if(resp.status===401){localStorage.removeItem('veltra_token');location.replace('/');throw Error(VeltraBrand.text("Your session has expired. Sign in again."));}
+    if((resp.status===401&&String(result.detail).startsWith('Session is invalid'))||(resp.status===403&&result.detail==='Membership is disabled')){localStorage.removeItem('veltra_token');VeltraSession.leave();throw Error(VeltraBrand.text("Your session has expired. Sign in again."));}
     if(!resp.ok){const error=Error(typeof result.detail==='string'?result.detail:`Request Failed (${resp.status})`);error.status=resp.status;throw error;}
     const listPaths=['/v1/customers','/v1/payment_intents','/v1/disputes','/v1/settlements','/v1/risk/reviews','/v1/risk/assessments','/v1/risk/rules','/v1/graph/relationships','/v1/insights/forecasts','/v1/webhook_endpoints','/v1/events','/v1/security/members','/v1/admin/identity','/v1/admin/merchants'];
     if((!opts.method||opts.method==='GET')&&(listPaths.includes(path.split('?')[0])||/^\/v1\/webhook_endpoints\/[^/]+\/deliveries$/.test(path))&&!Array.isArray(result))throw Error(VeltraBrand.text("The service returned an unexpected data format. Refresh or contact the sandbox operator."));
@@ -68,12 +68,12 @@
   function confirmText(text){return window.confirm(text+VeltraBrand.text("\n\nSynthetic sandbox only. No real financial processing."));}
   async function boot(){
     $('loading').hidden=false;$('error').hidden=true;$('content').replaceChildren();
-    try{const me=await api('/v1/me');$('merchant-name').textContent=me.merchant_name||VeltraBrand.text("Merchant workspace");
+    try{const me=await api('/v1/me');VeltraSession.ready();$('merchant-name').textContent=me.merchant_name||VeltraBrand.text("Merchant workspace");
       const handlers={customers,disputes,reconcile,risk,insights,developers,billing,identity,connect,automate,administration,privacy,security};await handlers[section](me);
-    }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+    }catch(e){if(document.documentElement.classList.contains('session-locked'))VeltraSession.leave();$('error').textContent=e.message;$('error').hidden=false;}
     finally{$('loading').hidden=true;}
   }
-  $('logout').onclick=async()=>{try{await post('/v1/auth/logout',{});}catch{}finally{localStorage.removeItem('veltra_token');location.replace('/');}};
+  $('logout').onclick=async()=>{if($('logout').disabled)return;$('logout').disabled=true;try{await post('/v1/auth/logout',{});localStorage.removeItem('veltra_token');VeltraSession.leave();}catch(error){$('error').hidden=false;$('error').textContent=error.message;}finally{$('logout').disabled=false;}};
   $('refresh').onclick=boot;
   async function customers(){const list=await api('/v1/customers');const root=$('content');const layout=el('div',undefined,'ops-grid');const formPanel=box('Add Customer',VeltraBrand.text("Only synthetic contact details are permitted."));const form=el('form',undefined,'ops-form');const name=field('Customer Name'),email=field('Email','email');name.input.maxLength=160;email.input.maxLength=254;
     const message=feedback(form);const submit=button('Create Customer',()=>{});submit.type='submit';add(form,name.wrap,email.wrap,submit,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(submit,message,async()=>{const x=await post('/v1/customers',{name:name.input.value,email:email.input.value});form.reset();await boot();return VeltraBrand.text("Customer created: ")+x.id;});});formPanel.append(form);
@@ -330,16 +330,15 @@
   async function security(me){
     const data=await api('/v1/security'),root=$('content');
     const mfa=box('Multi-Factor Authentication',data.mfa_enabled?VeltraBrand.text("MFA is enabled. Codes cannot be reused."):VeltraBrand.text("MFA is not enabled. Setup requires an operator-configured encryption key."));
-    const password=field('Current Password','password'),code=field('Authenticator Or Recovery Code','text',false);
-    const enrollment=actionForm(VeltraBrand.text("Authenticator enrollment"),[password,code],data.mfa_enabled?'Disable MFA':'Enable MFA',async()=>{
-      const path=data.mfa_enabled?'/v1/security/mfa/disable':'/v1/security/mfa/enable';
-      await post(path,{password:password.input.value,code:code.input.value});password.input.value='';code.input.value='';await boot();
-    });
-    if(!data.mfa_enabled){const msg=feedback(enrollment),setup=button('Start MFA Setup',()=>guarded(setup,msg,async()=>{
-      const response=await post('/v1/security/mfa/setup',{password:password.input.value});
-      detail(VeltraBrand.text("Save new authenticator credentials once"),{"New Secret":response.new_secret,"Recovery Codes":response.new_recovery_codes.join('\n'),Instructions:response.instructions});
-    }),true);setup.disabled=!data.mfa_configured;enrollment.append(setup);}
-    mfa.append(enrollment);root.append(mfa);
+    if(!data.mfa_enabled){
+      const link=el('a','Set Up MFA');link.href='/access?screen=enroll&next=/security';mfa.append(link);
+    }else{
+      const password=field('Current Password','password'),code=field('Authenticator Or Recovery Code','text');
+      const enrollment=actionForm('Manage MFA',[password,code],'Disable MFA',async()=>{
+        await post('/v1/security/mfa/disable',{password:password.input.value,code:code.input.value});password.input.value='';code.input.value='';await boot();
+      });mfa.append(enrollment);
+    }
+    root.append(mfa);
     const sessions=box('Your Sessions');data.sessions.forEach(s=>{const row=rec(s.id,'Expires '+displayDate(s.expires_at)),msg=feedback(row),b=button('Revoke Session',()=>guarded(b,msg,async()=>{
       if(!confirmText(VeltraBrand.text("Revoke this session?")))return 'Canceled.';await post('/v1/security/sessions/'+encodeURIComponent(s.id)+'/revoke',{reason:'Revoked from account security settings'});await boot();
     }),true);row.append(b);sessions.append(row);});root.append(sessions);

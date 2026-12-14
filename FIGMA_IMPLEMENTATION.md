@@ -39,3 +39,22 @@ The sidebar distinguishes existing routes and unavailable interfaces. Missing fe
 Browser acceptance starts a separate migrated SQLite sandbox, creates synthetic merchants and uses actual Chromium with mobile/touch emulation. Overview/Payments run at 320×720, 360×800, 375×812, 390×844, 414×896, 430×932 and 1440×900. Hosted checkout tests success and decline at all six phone sizes. Assertions cover page overflow, navigation, real payment creation/recovery, XSS-safe text, filters, export, loading/error recovery, lost-response replay and checkout reload behavior. Tables intentionally scroll within a labeled keyboard-focusable region. Dialogs use native focus containment; forms have labels, status/error feedback and visible focus styles. Manual assistive-technology and comprehensive accessibility audits remain pending.
 
 `veltra preview mobile`, `desktop` and `responsive` open the real local application with Playwright Chromium. `veltra test mobile` executes browser acceptance. Install Chromium before either command; `CLI_GUIDE.md` documents setup and the developer-tools fallback. The coding-agent `testing` command remains a request for an actual rendered mobile view, separate from automated test results.
+
+
+## Canva Account Access Reference - 2026-12-14
+
+The connected Canva account supplied `DAHdskY08jk`, **Veltra Access Blueprint**
+(11 pages). Its full text includes current/target flows, registration decisions,
+conditional-MFA states, session/recovery, wireframes, ERD, sequence diagrams,
+pseudocode/error matrix, acceptance matrix, and handoff order. Implemented in
+`backend/ui/access.html`, `access.css`, `access.js`, and the existing backend.
+Desktop uses a navy brand panel beside focused forms; mobile uses a single
+column. The accessible Veltra wordmark remains because no approved production
+logo export was supplied. Functional mapping is in AUTHENTICATION_FLOW.md.
+
+No Figma write or new Figma inspection was performed in this milestone. No pixel
+parity or accessibility certification is claimed. Blueprint terms/password-reset
+placeholders were omitted because approved documents/delivery are unavailable;
+existing backend MFA and identity policies take precedence over illustrative
+diagrams. The standing `testing` command includes real mobile sign-in and
+registration screenshots in `.artifacts/access-browser/`.

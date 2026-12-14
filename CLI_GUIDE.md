@@ -35,3 +35,9 @@ Install browser tooling with `.venv312/Scripts/python.exe -m pip install -r requ
 In the coding-agent session, `testing` means show the actual latest mobile UI at 390 × 844, with a 360 × 800 check; `testing checkout`, `testing payments`, `testing billing`, `testing identity`, `testing desktop`, and `testing responsive` select the real route/viewport. Use an actual merchant-created payment link for checkout. Missing screens must remain labeled unavailable. `run tests` means automated tests instead. Capture real browser screenshots when an interactive preview cannot be shared.
 
 `git doctor` reports the active GitHub CLI identity and repository write permission when `gh` is installed. `git push` will not bypass a read-only account or repository rules. After a successful fetch or push, the CLI records the synchronization check time in the current user's Veltra config.
+
+
+For the account-access milestone, `testing` also shows the real Sign In and
+Create Account screens at 390 x 844, with 360 x 800 verification. Automated
+Chromium captures are under `.artifacts/access-browser/`; these are actual
+renderings, not terminal-test substitutes. Existing preview commands remain.

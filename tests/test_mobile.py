@@ -46,10 +46,13 @@ def browser_app(tmp_path_factory):
 
 def sign_in(page, url):
     page.goto(url)
+    page.get_by_role('button', name='Create An Account', exact=True).click()
     page.locator('#merchant').fill('Synthetic browser merchant')
     page.locator('#email').fill(f'browser-{uuid4()}@example.test')
     page.locator('#password').fill('synthetic-password-123')
+    page.locator('#confirm-password').fill('synthetic-password-123')
     page.get_by_role('button', name='Create Account', exact=True).click()
+    page.get_by_role('button', name='Skip For Now', exact=True).click()
     expect(page.locator('#app')).to_be_visible()
     expect(page.locator('#loading')).to_be_hidden()
 

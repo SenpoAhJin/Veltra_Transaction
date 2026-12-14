@@ -462,6 +462,22 @@ class RegisterIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=12, max_length=200)
 
+    @validator('merchant_name')
+    def valid_business_name(cls, value):
+        if len(value.strip()) < 2:
+            raise ValueError('Enter a business name of at least two characters')
+        return value.strip()
+
+    @validator('email')
+    def valid_work_email(cls, value):
+        value = value.strip().lower()
+        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', value):
+            raise ValueError('Enter a valid work email address')
+        return value
+
+    class Config:
+        extra = 'forbid'
+
 
 class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
@@ -691,26 +707,37 @@ def health():
 
 @app.post("/v1/auth/register", status_code=201)
 def register(body: RegisterIn, db: Session = Depends(get_db)):
+    from backend.security_api import check_rate
+    check_rate(db, 'register:' + body.email, 10)
     email = body.email.strip().lower()
     set_db_context(db, auth_lookup=True)
     if db.scalar(select(User).where(User.email == email)):
-        raise HTTPException(409, "An account with this email already exists")
-    set_db_context(db, auth_lookup=False)
-    merchant = Merchant(id=str(uuid4()), name=body.merchant_name.strip())
-    set_db_context(db, merchant_id=merchant.id)
-    db.add(merchant)
-    db.flush()
-    user = User(merchant_id=merchant.id, email=email, password_hash=password_hash(body.password))
-    db.add(user)
-    db.flush()
-    token = secrets.token_urlsafe(32)
-    token_hash = hashlib.sha256(token.encode()).hexdigest()
-    set_db_context(db, session_hash=token_hash)
-    ttl = int(os.getenv("SESSION_TTL_HOURS", "24"))
-    db.add(SessionToken(token_hash=token_hash, user_id=user.id,
-                        expires_at=utcnow() + timedelta(hours=ttl)))
-    db.commit()
-    return {"access_token": token, "token_type": "bearer", "merchant_id": merchant.id, "merchant_name": merchant.name}
+        raise HTTPException(409, "Account creation could not be completed. Try signing in or use another work email.")
+    try:
+        set_db_context(db, auth_lookup=False)
+        merchant = Merchant(id=str(uuid4()), name=body.merchant_name.strip())
+        set_db_context(db, merchant_id=merchant.id)
+        db.add(merchant)
+        db.flush()
+        user = User(merchant_id=merchant.id, email=email, password_hash=password_hash(body.password))
+        db.add(user)
+        db.flush()
+        token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        set_db_context(db, session_hash=token_hash)
+        ttl = int(os.getenv("SESSION_TTL_HOURS", "24"))
+        db.add(SessionToken(token_hash=token_hash, user_id=user.id,
+                            expires_at=utcnow() + timedelta(hours=ttl)))
+        from backend.access_api import MerchantOnboarding
+        from backend.governance_api import record
+        db.add(MerchantOnboarding(merchant_id=merchant.id))
+        record(db, user, merchant.id, user.id, 'security.account_created', 'Merchant owner registration', {}, {'role': 'owner'})
+        db.commit()
+        return {"access_token": token, "token_type": "bearer", "merchant_id": merchant.id, "merchant_name": merchant.name}
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Account creation could not be completed. Try signing in or use another work email.")
+
 
 
 @app.post("/v1/auth/login")
@@ -736,12 +763,16 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
             from backend.governance_api import record
             record(db, user, user.merchant_id, user.id, 'security.login_failed', 'Invalid or missing second factor', {}, {'authenticated': False})
             db.commit()
+        if error.status_code == 401 and not body.code and error.detail == 'MFA code or recovery code required':
+            error.headers = {**(error.headers or {}), 'X-Veltra-MFA-Required': 'true'}
         raise
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     set_db_context(db, session_hash=token_hash)
     db.add(SessionToken(token_hash=token_hash, user_id=user.id,
                         expires_at=utcnow() + timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "24")))))
+    from backend.governance_api import record
+    record(db, user, user.merchant_id, user.id, 'security.login_succeeded', 'Credentials and required factors verified', {}, {'authenticated': True})
     db.commit()
     return {"access_token": token, "token_type": "bearer", "merchant_id": user.merchant_id}
 
@@ -1245,3 +1276,12 @@ for _operations_section in ("customers", "disputes", "reconcile", "risk", "insig
         methods=["GET"], response_class=HTMLResponse,
         include_in_schema=False,
     )
+
+
+from backend.access_api import router as access_router
+app.include_router(access_router)
+
+
+@app.get('/access', response_class=HTMLResponse)
+def account_access():
+    return HTMLResponse((UI_DIR / 'access.html').read_text(encoding='utf-8'), headers={'Cache-Control': 'no-store'})

@@ -129,3 +129,43 @@ checks include 320, 360, 375, 390, 414, 430 and 1440 pixel widths; mobile includ
 390 x 844. Screenshots are in `.artifacts/intelligence-browser/` (ignored), including
 `ask-390.png` and `total-390.png`. The `testing` preview convention is preserved.
 Live payment processing remains disabled.
+
+
+## Account Access And Merchant Orientation - 2026-12-14
+
+Final full local regression with restricted PostgreSQL API and worker roles:
+**207 passed, 0 failed, 0 skipped**, 234.51 seconds. Report:
+`.artifacts/access-final.xml` and `.artifacts/access-final.log` (ignored).
+Two subsequent targeted browser regressions for initial session-service failure
+also passed (8.45 seconds); they verify both Overview and Operations return to
+a visible sign-in/retry form. The collection now contains 209 tests for CI.
+Existing Starlette/AnyIO and Alembic deprecation warnings remain.
+
+Used a fresh disposable PostgreSQL 18 cluster under ignored
+`.pgtest/access-20261214`, loopback port 55440, migrated through
+`0015_merchant_onboarding`, with non-superuser/non-BYPASSRLS API and limited worker
+logins. New checks include forced concurrent registration (one success/one safe
+conflict, no losing merchant), persisted onboarding, role enforcement and tenant
+RLS. Historical migrations were unchanged. A previous-head SQLite upgrade test
+preserved an existing merchant. The cluster was stopped after verification.
+
+Actual Chromium journeys cover separate forms, password confirmation/visibility,
+clean registration, persisted optional orientation, authenticated refresh,
+logout, ordinary sign-in, MFA enrollment and explicit one-time recovery download,
+invalid/replayed/fresh TOTP, one-use recovery and rejection on reuse, expired
+sessions, duplicate email, rate/network feedback, failed logout, cross-tab logout,
+and browser history. Seven requested viewport sizes passed, including 390 x 844.
+No screenshots contain MFA material or real account credentials.
+
+The managed local app was backed up, migrated and restarted. All 45 pre-existing
+sandbox tables retained their record counts; `/access` returns HTTP 200 and
+`/health` still reports `live_processing: false`. Fourteen additional smoke checks
+on this actual app passed (Sign In/Create Account at all seven sizes), including
+form controls and no horizontal overflow; no account data was submitted.
+Actual blank-form captures: `.artifacts/access-browser/live-signin-390.png`,
+`live-register-390.png`, and matching 360/1440 captures. The standing `testing`
+preview includes these real mobile access screens.
+
+Full blueprint-to-endpoint mapping and limitations: AUTHENTICATION_FLOW.md.
+Password reset, email verification, cookie/CSRF transport migration, commercial
+production readiness, and accessibility certification are not claimed.

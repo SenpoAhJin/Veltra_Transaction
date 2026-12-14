@@ -10,7 +10,7 @@ async function api(path, options = {}) {
   const response = await fetch(path, {...options, headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}), ...options.headers}});
   const data = await response.json();
   if (!response.ok) {
-    if (response.status === 401) {token = null; localStorage.removeItem('veltra_token'); $('#app').hidden = true; $('#auth').hidden = false; $('#logout').hidden = true;}
+    if ((response.status === 401 && String(data.detail).startsWith('Session is invalid')) || (response.status === 403 && data.detail === 'Membership is disabled')) {token = null; localStorage.removeItem('veltra_token'); VeltraSession.leave();}
     const error = new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || VeltraBrand.text("Request failed")));
     error.status = response.status; throw error;
   }
@@ -20,21 +20,10 @@ const post = (path, body, headers = {}) => api(path, {method: 'POST', body: JSON
 async function busy(button, work, message) {
   if (button.disabled) return;
   button.disabled = true;
-  try { await work(); } catch (error) { $(message).textContent = error.message; } finally { button.disabled = false; }
+  try { await work(); } catch (error) { $(message).textContent = error.message; $(message).hidden = false; } finally { button.disabled = false; }
 }
-async function authenticate(register, button) {
-  await busy(button, async () => {
-    const payload = {email: $('#email').value, password: $('#password').value};
-    if (!register) payload.code = $('#otp').value;
-    if (register) payload.merchant_name = $('#merchant').value;
-    const result = await post('/v1/auth/' + (register ? 'register' : 'login'), payload);
-    token = result.access_token; localStorage.setItem('veltra_token', token); $('#password').value = ''; $('#authmsg').textContent = ''; await load();
-  }, '#authmsg');
-}
-$('#auth-form').addEventListener('submit', event => { event.preventDefault(); authenticate(false, event.submitter); });
-$('#register').onclick = () => {if ($('#auth-form').reportValidity()) authenticate(true, $('#register'));};
 $('#logout').onclick = () => busy($('#logout'), async () => {
-  await post('/v1/auth/logout', {}); token = null; localStorage.removeItem('veltra_token'); location.reload();
+  await post('/v1/auth/logout', {}); token = null; localStorage.removeItem('veltra_token'); VeltraSession.leave();
 }, '#error');
 $('#menu').onclick = () => {const open = document.body.classList.toggle('menu-open'); $('#menu').setAttribute('aria-expanded', String(open));};
 document.addEventListener('keydown', event => {if (event.key === 'Escape') {document.body.classList.remove('menu-open'); $('#menu').setAttribute('aria-expanded', 'false');}});
@@ -76,7 +65,7 @@ async function load() {
   $('#loading').hidden = false; $('#error').hidden = true; $('#retry').hidden = true;
   try {
     const me = await api('/v1/me'); merchantId = me.merchant_id; $('#merchant-name').textContent = me.merchant_name;
-    $('#auth').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
+    $('#app').hidden = false; $('#logout').hidden = false; VeltraSession.ready();
     const [summary, records, buyers] = await Promise.all([api('/v1/dashboard/summary'), api('/v1/payment_intents'), api('/v1/customers')]);
     payments = records; customers = buyers;
     $('#volume').textContent = money(summary.gross_volume); $('#success').textContent = summary.payment_count ? (100 * summary.succeeded_count / summary.payment_count).toFixed(1) + '%' : '—';
@@ -85,7 +74,7 @@ async function load() {
     $('#alerts').replaceChildren(node('div', `${summary.open_risk_reviews} Pending Risk Review(s)`, 'alert'), node('div', `${payments.filter(p => p.status === 'processing').length} Processing Outcome(s) In The Latest 100 Payments`, 'alert'));
     $('#alerts').append(node('small', VeltraBrand.text("Open Risk for pending reviews. Inspect processing payments from Payments.")));
     renderChart(); renderTable();
-  } catch (error) {payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = VeltraBrand.text("Records unavailable"); $('#empty').hidden = true;}
+  } catch (error) {if(document.documentElement.classList.contains('session-locked'))VeltraSession.leave();payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = VeltraBrand.text("Records unavailable"); $('#empty').hidden = true;}
   finally {$('#loading').hidden = true;}
 }
 $('#retry').onclick = load;
@@ -176,6 +165,7 @@ $('#export').onclick = () => {
   const url = URL.createObjectURL(new Blob([rows.map(row => row.map(cell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   const a = node('a'); a.href = url; a.download = 'veltra-sandbox-payments.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+if (!token) VeltraSession.leave();
 if (token) load().then(()=>{const id=new URLSearchParams(location.search).get('record');if(isPayments&&id)showDetail(id);});
 
 /* VELTRA_INTELLIGENCE_V1 */

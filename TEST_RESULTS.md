@@ -1,3 +1,5 @@
+CI follow-up: implementation commit d9fe11b passed both jobs in run 49202812651. Run 49203017010 failed before tests because the Ubuntu 26.04 Microsoft apt mirror returned HTTP 403 during Playwright dependency installation. Linux CI is now pinned to ubuntu-24.04; no tests or dependency checks were removed. Final runner evidence is recorded in the chat.
+
 ## Intelligent workspace verification - 2026-12-14
 
 Final command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/intelligence-final.xml` with disposable restricted PostgreSQL API/worker URLs configured on loopback port 55435.

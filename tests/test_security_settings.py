@@ -67,7 +67,11 @@ def test_membership_roles_access_reviews_and_no_privilege_escalation(client,auth
     assert client.post('/v1/auth/login',json={'email':body['email'],'password':body['password']}).status_code==403
 
 
-def test_database_rate_limit_and_session_listing(client,auth):
+def test_database_rate_limit_and_session_listing(client,auth,monkeypatch):
+    # All eleven attempts must belong to one fixed rate window, even at :59.
+    import backend.security_api as security_api
+    fixed_now = security_api.utcnow()
+    monkeypatch.setattr(security_api, 'utcnow', lambda: fixed_now)
     login={'email':'owner@example.test','password':'wrong-password'}
     for _ in range(10):assert client.post('/v1/auth/login',json=login).status_code==401
     blocked=client.post('/v1/auth/login',json=login)

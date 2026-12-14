@@ -63,7 +63,7 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
         sign_in(page, url)
         expect(page.locator('#volume')).to_contain_text('0.00')
         expect(page.locator('#empty')).to_be_hidden()
-        page.get_by_text('View recent transactions', exact=True).click()
+        page.get_by_text('View Recent Transactions', exact=True).click()
         expect(page.locator('#empty')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.screenshot(path=str(work / f'overview-{width}.png'), full_page=True)
@@ -85,7 +85,7 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
         page.locator('#detail-dialog .close').click()
         expect(page.locator('#payments tr')).to_have_count(1)
         page.locator('#search').fill('not-a-payment')
-        expect(page.locator('#empty')).to_have_text('No payments match these filters.')
+        expect(page.locator('#empty')).to_have_text('No Payments Match These Filters.')
         page.locator('#search').fill('')
         with page.expect_download() as download:
             page.get_by_role('button', name='Export CSV', exact=True).click()
@@ -159,7 +159,7 @@ def test_hosted_checkout_receipt_replay_and_mobile_layout(browser_app, outcome, 
         page.reload()
         expect(page.locator('#checkout-submit')).to_be_disabled()
         if status == 'succeeded':
-            expect(page.locator('#checkout-result')).to_contain_text('already been used')
+            expect(page.locator('#checkout-result')).to_contain_text('Already Been Used')
         else:
             expect(page.locator('#checkout-result')).to_contain_text(payment_id)
         assert context.request.get(url + '/v1/payment_intents', headers={'Authorization': 'Bearer ' + account['access_token']}).json()[0]['id'] == payment_id

@@ -31,6 +31,8 @@ def test_brand_titles_statuses_and_stored_names(browser_app, width):
                            ('additional_information_required', 'Additional Information Required')]:
             assert page.evaluate('(s) => VeltraBrand.status(s)', raw) == label
         assert page.evaluate('(s) => VeltraBrand.status(s)', 'mfa_required') == 'MFA Required'
+        for term in ['API', 'MFA', 'TOTP', 'JSON', 'CSV', 'PHP', 'SQL', 'PostgreSQL', 'UUID', 'RLS', 'HMAC', 'AI', 'Veltra', 'GitHub', 'JavaScript', 'TypeScript']:
+            assert page.evaluate('(s) => VeltraBrand.status(s)', term) == term
         # Only the display formatter touches status text; source objects stay intact.
         assert page.evaluate("""() => {const row={status:'pending_review',merchant_name:'Context_Sample',amount:5000};
             VeltraBrand.status(row.status); return row;}""") == {
@@ -89,5 +91,46 @@ def test_branding_preserves_merchant_name_minor_units_and_checkout(browser_app):
         expect(page.locator('#checkout-amount')).to_contain_text('50.00')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('img').evaluate_all('(images) => images.every(i => i.complete && i.naturalWidth > 0)')
+    finally:
+        context.close()
+
+@pytest.mark.parametrize('width,height', [(320,720),(360,800),(375,812),(390,844),(414,896),(430,932),(1440,900)])
+def test_approved_static_copy_across_workspace(browser_app, width, height):
+    from pathlib import Path
+    browser, url, _ = browser_app
+    context = browser.new_context(viewport={'width':width,'height':height})
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        sign_in(page, url)
+        required = {
+            '/billing': ['Active Subscriptions','Outstanding Invoices','Upcoming Renewals',
+                         'Recent Invoices','Create Product And Price','Product Name',
+                         'No Subscriptions Yet.','No Invoices Yet.'],
+            '/connect': ['Payment Allocations','Platform Allocation','Seller Allocation',
+                         'New Connected Account','Create Connected Account',
+                         'Record Balanced Allocation','No Connected Accounts Yet.'],
+            '/reconcile': ['Import Synthetic Settlement Batch','Rows JSON Array',
+                           'Import Sandbox Batch','No Settlement Batches Imported.'],
+        }
+        for route, labels in required.items():
+            page.goto(url + route)
+            expect(page.locator('#loading')).to_be_hidden()
+            expect(page.locator('#error')).to_be_hidden()
+            for label in labels:
+                expect(page.get_by_text(label, exact=True).first).to_be_visible()
+            expect(page.get_by_text('Explain A Record In This Workspace', exact=True)).to_be_visible()
+            expect(page.get_by_text('Ask Veltra About A Record', exact=True)).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
+            if width in (390,1440):
+                target = Path(__file__).resolve().parents[1] / '.artifacts/title-case-browser'
+                target.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(target / f'{route[1:]}-{width}.png'), full_page=True)
+        # Unknown copy/data is returned unchanged; no DOM observer rewrites records.
+        for source in ['Context_Sample', 'customer@example.test', 'pending_review', 'Recent invoices from jane']:
+            assert page.evaluate('(value) => VeltraBrand.text(value)', source) == source
+        assert page.evaluate("VeltraBrand.text('Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.')") == 'Use Generated Test Credentials And The /docs OpenAPI Endpoint. Never Publish Signing Secrets.'
+        assert not errors, errors
     finally:
         context.close()

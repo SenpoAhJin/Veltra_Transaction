@@ -26,18 +26,18 @@
   matchMedia('(min-width:768px)').addEventListener('change',e=>{if(!e.matches&&document.body.classList.contains('nav-collapsed'))toggle.click();});
   document.querySelector('header').append(toggle);
   if(location.pathname!=='/'&&location.pathname!=='/payments'&&location.pathname!=='/ask'){
-    const link=document.createElement('a');link.textContent='Ask Veltra about a record';link.href='/ask';document.querySelector('main').prepend(link);
+    const link=document.createElement('a');link.textContent=VeltraBrand.text("Ask Veltra about a record");link.href='/ask';document.querySelector('main').prepend(link);
     // Detail dialogs expose record identifiers as text; offer explicit context
     // selection without interpreting arbitrary descriptions as instructions.
     const kinds={billing:'invoice',reconcile:'exception',risk:'risk',identity:'verification',connect:'account',automate:'automation',developers:'webhook',customers:'customer',disputes:'dispute'};
     const kind=kinds[location.pathname.slice(1)];
-    if(kind){const form=document.createElement('form');form.className='context-assistance';const label=document.createElement('label');label.textContent='Explain a record in this workspace';const input=document.createElement('input');input.placeholder='Record ID';input.required=true;input.maxLength=128;label.append(input);const button=document.createElement('button');button.textContent='Explain Record';form.append(label,button);form.onsubmit=e=>{e.preventDefault();location.href='/ask?type='+kind+'&record='+encodeURIComponent(input.value.trim());};document.querySelector('main').prepend(form);}
+    if(kind){const form=document.createElement('form');form.className='context-assistance';const label=document.createElement('label');label.textContent=VeltraBrand.text("Explain a record in this workspace");const input=document.createElement('input');input.placeholder='Record ID';input.required=true;input.maxLength=128;label.append(input);const button=document.createElement('button');button.textContent='Explain Record';form.append(label,button);form.onsubmit=e=>{e.preventDefault();location.href='/ask?type='+kind+'&record='+encodeURIComponent(input.value.trim());};document.querySelector('main').prepend(form);}
     const params=new URLSearchParams(location.search);
     if(params.has('record')&&params.has('type')&&token){
-      const panel=document.createElement('section');panel.className='panel';panel.setAttribute('aria-label','Selected record');panel.textContent='Loading selected record...';document.querySelector('main').prepend(panel);
+      const panel=document.createElement('section');panel.className='panel';panel.setAttribute('aria-label',VeltraBrand.text("Selected record"));panel.textContent=VeltraBrand.text("Loading selected record...");document.querySelector('main').prepend(panel);
       fetch('/v1/intelligence/ask',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({question:'Explain this record',context:{type:params.get('type'),id:params.get('record')}})})
-        .then(async r=>{const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Selected record unavailable');return data;})
-        .then(data=>{panel.replaceChildren();const h=document.createElement('h2');h.textContent='Selected record: '+data.facts[0].id;const p=document.createElement('p');p.textContent=data.answer;const a=document.createElement('a');a.textContent='Explain this record in Ask Veltra';a.href='/ask?type='+encodeURIComponent(params.get('type'))+'&record='+encodeURIComponent(params.get('record'));panel.append(h,p,a);})
+        .then(async r=>{const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:VeltraBrand.text("Selected record unavailable"));return data;})
+        .then(data=>{panel.replaceChildren();const h=document.createElement('h2');h.textContent=VeltraBrand.text("Selected record: ")+data.facts[0].id;const p=document.createElement('p');p.textContent=data.answer;const a=document.createElement('a');a.textContent=VeltraBrand.text("Explain this record in Ask Veltra");a.href='/ask?type='+encodeURIComponent(params.get('type'))+'&record='+encodeURIComponent(params.get('record'));panel.append(h,p,a);})
         .catch(e=>panel.textContent=e.message);
     }
   }

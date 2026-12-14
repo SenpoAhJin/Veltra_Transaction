@@ -29,7 +29,7 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
             assert page.locator('#sidebar').evaluate('(n)=>!n.inert')
         expect(page.locator('.workspace-hero .assistant')).to_be_visible()
         expect(page.locator('#chart')).to_be_hidden()
-        page.get_by_text('View payment activity chart',exact=True).click()
+        page.get_by_text('View Payment Activity Chart',exact=True).click()
         expect(page.locator('#chart')).to_be_visible()
         token=page.evaluate("localStorage.getItem('veltra_token')")
         r=context.request.post(url+'/v1/payment_intents',headers={'Authorization':'Bearer '+token,'Idempotency-Key':'browser-intelligence'},data={'amount':12345,'description':'Synthetic evidence <img src=x onerror=alert(1)>'})
@@ -43,7 +43,7 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
         expect(page.locator('#sidebar a[href="/ask"]')).to_have_attribute('aria-current','page')
         page.locator('#ask-form button').click()
         expect(page.locator('#answer')).to_contain_text('requires_payment_method')
-        page.get_by_text('Evidence and technical detail',exact=True).click()
+        page.get_by_text('Evidence And Technical Detail',exact=True).click()
         expect(page.locator('#answer')).to_contain_text('12345')
         expect(page.locator('#answer a')).to_have_attribute('href','/payments?record='+rid)
         assert page.locator('#answer img').count()==0

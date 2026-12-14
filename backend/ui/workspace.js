@@ -11,7 +11,7 @@ async function api(path, options = {}) {
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401) {token = null; localStorage.removeItem('veltra_token'); $('#app').hidden = true; $('#auth').hidden = false; $('#logout').hidden = true;}
-    throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || 'Request failed'));
+    throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || VeltraBrand.text("Request failed")));
   }
   return data;
 }
@@ -40,25 +40,25 @@ document.addEventListener('keydown', event => {if (event.key === 'Escape') {docu
 document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
 document.querySelector(`[data-route="${isPayments ? 'payments' : 'overview'}"]`).setAttribute('aria-current', 'page');
 $('#overview').hidden = isPayments; $('#filters').hidden = !isPayments; $('#all-payments').hidden = isPayments;
-if (isPayments) {$('#page-title').textContent = 'Payments'; $('#breadcrumb').textContent = 'Workspace / Payments'; $('#subtitle').textContent = 'Find a transaction, understand its state and take a safe next step.'; $('#new-payment').textContent = 'New Payment'; $('#table-title').textContent = 'All Transactions';}
+if (isPayments) {$('#page-title').textContent = 'Payments'; $('#breadcrumb').textContent = 'Workspace / Payments'; $('#subtitle').textContent = VeltraBrand.text("Find a transaction, understand its state and take a safe next step."); $('#new-payment').textContent = 'New Payment'; $('#table-title').textContent = 'All Transactions';}
 document.title = 'Veltra · ' + (isPayments ? 'Payments' : 'Overview');
 function filtered() {
   const search = $('#search').value.toLowerCase(), status = $('#status').value, days = Number($('#period').value);
   return payments.filter(p => (!status || p.status === status) && (!days || date(p.created_at).getTime() >= Date.now() - days * 86400000) && [p.id, p.description, customerName(p.customer_id)].join(' ').toLowerCase().includes(search));
 }
-function customerName(id) { return customers.find(c => c.id === id)?.name || id || 'No customer attached'; }
+function customerName(id) { return customers.find(c => c.id === id)?.name || id || VeltraBrand.text("No customer attached"); }
 function renderTable() {
   const rows = isPayments ? filtered() : payments.slice(0, 5), size = isPayments ? 10 : 5;
   const pages = Math.max(1, Math.ceil(rows.length / size)); page = Math.min(page, pages);
   $('#payments').replaceChildren();
   rows.slice((page - 1) * size, page * size).forEach(p => {
     const tr = node('tr'), id = node('td'), button = node('button', p.id.slice(0, 8));
-    button.title = p.id; button.setAttribute('aria-label', 'View payment ' + p.id); button.onclick = () => showDetail(p.id); id.append(button); tr.append(id, node('td', customerName(p.customer_id)), node('td', money(p.amount, p.currency)));
+    button.title = p.id; button.setAttribute('aria-label', VeltraBrand.text("View payment ") + p.id); button.onclick = () => showDetail(p.id); id.append(button); tr.append(id, node('td', customerName(p.customer_id)), node('td', money(p.amount, p.currency)));
     const status = node('td'); status.append(node('span', VeltraBrand.status(p.status), 'badge ' + p.status));
     tr.append(status, node('td', date(p.created_at).toLocaleDateString('en-PH', {timeZone: 'Asia/Manila'}))); $('#payments').append(tr);
   });
-  $('#empty').hidden = rows.length > 0; $('#empty').textContent = payments.length ? 'No payments match these filters.' : 'No payments yet. Create a sandbox payment to get started.';
-  $('#row-count').textContent = `${rows.length} matching record(s) · latest ${payments.length} loaded`;
+  $('#empty').hidden = rows.length > 0; $('#empty').textContent = payments.length ? VeltraBrand.text("No payments match these filters.") : VeltraBrand.text("No payments yet. Create a sandbox payment to get started.");
+  $('#row-count').textContent = `${rows.length} Matching Record(s) · Latest ${payments.length} Loaded`;
   $('#page-number').textContent = `${page} / ${pages}`; $('#previous').disabled = page <= 1; $('#next').disabled = page >= pages;
 }
 for (const id of ['search', 'status', 'period']) $('#' + id).addEventListener('input', () => {page = 1; renderTable();});
@@ -69,7 +69,7 @@ function renderChart() {
   const max = Math.max(1, ...buckets.map(b => b.amount)); $('#chart').replaceChildren();
   for (const b of buckets) {const column = node('div', undefined, 'chart-column'), bar = node('div', undefined, 'chart-bar'); bar.style.height = `${Math.max(2, b.amount / max * 130)}px`; column.title = `${b.key}: ${money(b.amount)}`; column.append(bar, node('small', b.label)); $('#chart').append(column);}
   $('#chart').setAttribute('aria-label', buckets.map(b => `${b.key}: ${money(b.amount)}`).join('; '));
-  $('#chart-note').textContent = 'Based on the latest 100 payment records. Empty days show zero.';
+  $('#chart-note').textContent = VeltraBrand.text("Based on the latest 100 payment records. Empty days show zero.");
 }
 async function load() {
   $('#loading').hidden = false; $('#error').hidden = true; $('#retry').hidden = true;
@@ -79,64 +79,64 @@ async function load() {
     const [summary, records, buyers] = await Promise.all([api('/v1/dashboard/summary'), api('/v1/payment_intents'), api('/v1/customers')]);
     payments = records; customers = buyers;
     $('#volume').textContent = money(summary.gross_volume); $('#success').textContent = summary.payment_count ? (100 * summary.succeeded_count / summary.payment_count).toFixed(1) + '%' : '—';
-    $('#payment-count').textContent = `${summary.succeeded_count} succeeded / ${summary.payment_count} intents`;
+    $('#payment-count').textContent = `${summary.succeeded_count} Succeeded / ${summary.payment_count} Intents`;
     $('#risk-count').textContent = summary.open_risk_reviews;
-    $('#alerts').replaceChildren(node('div', `${summary.open_risk_reviews} pending risk review(s)`, 'alert'), node('div', `${payments.filter(p => p.status === 'processing').length} processing outcome(s) in the latest 100 payments`, 'alert'));
-    $('#alerts').append(node('small', 'Open Risk for pending reviews. Inspect processing payments from Payments.'));
+    $('#alerts').replaceChildren(node('div', `${summary.open_risk_reviews} Pending Risk Review(s)`, 'alert'), node('div', `${payments.filter(p => p.status === 'processing').length} Processing Outcome(s) In The Latest 100 Payments`, 'alert'));
+    $('#alerts').append(node('small', VeltraBrand.text("Open Risk for pending reviews. Inspect processing payments from Payments.")));
     renderChart(); renderTable();
-  } catch (error) {payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = 'Records unavailable'; $('#empty').hidden = true;}
+  } catch (error) {payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = VeltraBrand.text("Records unavailable"); $('#empty').hidden = true;}
   finally {$('#loading').hidden = true;}
 }
 $('#retry').onclick = load;
 $('#new-payment').onclick = () => {
   const pending = JSON.parse(sessionStorage.getItem('veltra_pending_payment_' + merchantId) || 'null');
-  if (pending) {$('#amount').value = pending.body.amount; $('#description').value = pending.body.description; $('#create-msg').textContent = 'Retry this interrupted creation to recover the same payment.';}
+  if (pending) {$('#amount').value = pending.body.amount; $('#description').value = pending.body.description; $('#create-msg').textContent = VeltraBrand.text("Retry this interrupted creation to recover the same payment.");}
   $('#create-dialog').showModal();
 };
 // Retain the key and exact request after an uncertain network response. Retrying
 // the form reuses the intent rather than creating another financial operation.
 $('#create-form').addEventListener('submit', event => {
   event.preventDefault(); busy($('#create-submit'), async () => {
-    const amount = Number($('#amount').value); if (!Number.isSafeInteger(amount) || amount <= 0) throw Error('Enter a positive integer amount in centavos.');
+    const amount = Number($('#amount').value); if (!Number.isSafeInteger(amount) || amount <= 0) throw Error(VeltraBrand.text("Enter a positive integer amount in centavos."));
     const body = {amount, currency: 'PHP', description: $('#description').value}, storageKey = 'veltra_pending_payment_' + merchantId;
     let pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-    if (pending && JSON.stringify(pending.body) !== JSON.stringify(body)) throw Error('An earlier creation has an uncertain outcome. Retry its original amount and description before starting another payment.');
+    if (pending && JSON.stringify(pending.body) !== JSON.stringify(body)) throw Error(VeltraBrand.text("An earlier creation has an uncertain outcome. Retry its original amount and description before starting another payment."));
     if (!pending) {pending = {body, key: crypto.randomUUID()}; sessionStorage.setItem(storageKey, JSON.stringify(pending));}
     const intent = await post('/v1/payment_intents', pending.body, {'Idempotency-Key': pending.key});
     // Creation is known; subsequent failures are recovered through this intent.
-    sessionStorage.removeItem(storageKey); $('#create-msg').textContent = 'Created payment ' + intent.id;
+    sessionStorage.removeItem(storageKey); $('#create-msg').textContent = VeltraBrand.text("Created payment ") + intent.id;
     $('#create-dialog').close(); await load(); await showDetail(intent.id);
     try {await post(`/v1/payment_intents/${intent.id}/confirm`, {payment_token: $('#scenario').value}); await load(); await showDetail(intent.id);}
-    catch (error) {$('#detail-msg').textContent = `Payment ${intent.id} was created. ${error.message} Refresh its details before retrying confirmation.`;}
+    catch (error) {$('#detail-msg').textContent = `Payment ${intent.id} Was Created. ${error.message} Refresh Its Details Before Retrying Confirmation.`;}
     $('#create-form').reset();
   }, '#create-msg');
 });
 async function showDetail(id) {
-  $('#detail').replaceChildren(); $('#detail-actions').replaceChildren(); $('#detail-msg').textContent = 'Loading payment…';
+  $('#detail').replaceChildren(); $('#detail-actions').replaceChildren(); $('#detail-msg').textContent = VeltraBrand.text("Loading payment…");
   if (!$('#detail-dialog').open) $('#detail-dialog').showModal();
   try {
     const p = await api('/v1/payment_intents/' + id); $('#detail-msg').textContent = '';
     const dl = node('dl'); for (const [label, value] of Object.entries({Reference: p.id, Amount: money(p.amount, p.currency), Status: VeltraBrand.status(p.status), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
-    $('#detail').append(dl, node('p', 'Sandbox simulation only. No real money was charged.'));
+    $('#detail').append(dl, node('p', VeltraBrand.text("Sandbox simulation only. No real money was charged.")));
     for (const refund of p.refunds) $('#detail').append(node('p', `Refund ${refund.id}: ${money(refund.amount)} · ${refund.status}`));
-    const explain = node('a','Explain this payment'); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
+    const explain = node('a',VeltraBrand.text("Explain this payment")); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh Details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);
     const action = (text, endpoint, outcome, explanation) => {const button = node('button', text); button.onclick = () => busy(button, async () => {
-      if (!window.confirm(`${explanation}\n${money(p.amount)} · ${p.id}\nSandbox only; no real money moves.`)) return;
+      if (!window.confirm(`${explanation}\n${money(p.amount)} · ${p.id}\nSandbox Only; No Real Money Moves.`)) return;
       await post(`/v1/payment_intents/${id}/${endpoint}`, {payment_token: outcome}); await load(); await showDetail(id);
     }, '#detail-msg'); $('#detail-actions').append(button);};
-    if (p.status === 'processing') {action('Resolve As Succeeded', 'resolve', 'tok_success', 'Record this uncertain outcome as succeeded?'); action('Resolve As Failed', 'resolve', 'tok_declined', 'Record this uncertain outcome as failed?');}
-    if (['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete Simulated Step-Up' : 'Simulate Success', 'confirm', 'tok_success', 'Confirm this sandbox payment?');
+    if (p.status === 'processing') {action('Resolve As Succeeded', 'resolve', 'tok_success', VeltraBrand.text("Record this uncertain outcome as succeeded?")); action('Resolve As Failed', 'resolve', 'tok_declined', VeltraBrand.text("Record this uncertain outcome as failed?"));}
+    if (['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete Simulated Step-Up' : 'Simulate Success', 'confirm', 'tok_success', VeltraBrand.text("Confirm this sandbox payment?"));
   } catch (error) {$('#detail-msg').textContent = error.message;}
 }
 function renderAnswer(result) {
   $('#answer').replaceChildren(node('p',result.answer));
   for(const text of result.unknowns)$('#answer').append(node('p','Unknown: '+text));
-  for(const text of result.recommendations)$('#answer').append(node('p','Suggested step: '+text));
-  const details=node('details'), label=node('summary','Evidence and technical detail');details.append(label);
+  for(const text of result.recommendations)$('#answer').append(node('p',VeltraBrand.text("Suggested step: ")+text));
+  const details=node('details'), label=node('summary',VeltraBrand.text("Evidence and technical detail"));details.append(label);
   for(const fact of result.facts){const link=node('a',fact.reference+' - '+fact.status);link.href=fact.url;details.append(link,node('br'));}
   details.append(node('pre',JSON.stringify({facts:result.facts,rules:result.rule_results,relationships:result.relationships},null,2)));$('#answer').append(details);
-  $('#provenance').textContent = `Source: ${result.source} - ${result.period} - ${result.policy_version} - Read only`;
+  $('#provenance').textContent = `Source: ${result.source} - ${result.period} - ${result.policy_version} - Read Only`;
 }
 $('#ask-form').addEventListener('submit', event => {event.preventDefault(); busy(event.submitter, async () => {
   const params=new URLSearchParams(location.search), body={question:$('#question').value,timezone:'Asia/Manila'};
@@ -145,18 +145,18 @@ $('#ask-form').addEventListener('submit', event => {event.preventDefault(); busy
 }, '#answer');});
 if(location.pathname==='/ask') {
   document.body.classList.add('ask-workspace');
-  $('#subtitle').textContent='Find authorized records and understand the evidence behind their state.';
-  $('#workspace-welcome').textContent='Understand your workspace';
+  $('#subtitle').textContent=VeltraBrand.text("Find authorized records and understand the evidence behind their state.");
+  $('#workspace-welcome').textContent=VeltraBrand.text("Understand your workspace");
   $('#page-title').textContent='Ask Veltra';$('#breadcrumb').textContent='Workspace / Ask Veltra';document.title='Veltra \u00b7 Ask Veltra';
   const examples=node('div',undefined,'workspace-shortcuts');
-  for(const question of ['Payments today','Why did payments fail yesterday?','Magkano ang benta kahapon?','Total refunds']){const button=node('button',question);button.type='button';button.onclick=()=>{history.replaceState(null,'','/ask');$('#question').value=question;$('#question').focus();};examples.append(button);}
+  for(const question of [VeltraBrand.text("Payments today"),VeltraBrand.text("Why did payments fail yesterday?"),VeltraBrand.text("Magkano ang benta kahapon?"),VeltraBrand.text("Total refunds")]){const button=node('button',question);button.type='button';button.onclick=()=>{history.replaceState(null,'','/ask');$('#question').value=question;$('#question').focus();};examples.append(button);}
   document.querySelector('.assistant').append(examples);
   const params=new URLSearchParams(location.search);if(params.has('record'))$('#question').value='Explain this record';
 }
 $('#export').onclick = () => {
   // Prefix spreadsheet formulas in user-provided text, then RFC 4180 quote cells.
   const cell = value => '"' + String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""') + '"';
-  const rows = [['Payment ID', 'Customer', 'Amount (centavos)', 'Currency', 'Status', 'Created at', 'Description'], ...filtered().map(p => [p.id, customerName(p.customer_id), p.amount, p.currency, p.status, p.created_at, p.description])];
+  const rows = [['Payment ID', 'Customer', 'Amount (centavos)', 'Currency', 'Status', VeltraBrand.text("Created at"), 'Description'], ...filtered().map(p => [p.id, customerName(p.customer_id), p.amount, p.currency, p.status, p.created_at, p.description])];
   const url = URL.createObjectURL(new Blob([rows.map(row => row.map(cell).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   const a = node('a'); a.href = url; a.download = 'veltra-sandbox-payments.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
@@ -169,25 +169,25 @@ if (token) load().then(()=>{const id=new URLSearchParams(location.search).get('r
   if(!onOverview)return;
   const hero = document.getElementById('assistant-slot');
   const assistant = document.querySelector('.assistant');
-  if(hero && assistant){hero.appendChild(assistant);assistant.setAttribute('aria-label','Ask Veltra financial assistant');}
+  if(hero && assistant){hero.appendChild(assistant);assistant.setAttribute('aria-label',VeltraBrand.text("Ask Veltra financial assistant"));}
   // Preserve all existing data-driven rendering and IDs; detailed tables and
   // historical charts become available on demand instead of dominating Home.
   const chartBlock = document.querySelector('#overview .overview-grid > section:first-child');
-  if(chartBlock){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent='View payment activity chart';disclosure.append(label,chartBlock);document.querySelector('#overview .overview-grid').before(disclosure);}
+  if(chartBlock){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent=VeltraBrand.text("View payment activity chart");disclosure.append(label,chartBlock);document.querySelector('#overview .overview-grid').before(disclosure);}
   const table = document.getElementById('payments')?.closest('section.panel');
-  if(table){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent='View recent transactions';disclosure.append(label,table);document.querySelector('#overview').after(disclosure);}
+  if(table){const disclosure=document.createElement('details');disclosure.className='workspace-details';const label=document.createElement('summary');label.textContent=VeltraBrand.text("View recent transactions");disclosure.append(label,table);document.querySelector('#overview').after(disclosure);}
   const form=document.getElementById('workspace-search-form');
   const input=document.getElementById('workspace-search');
   const root=document.getElementById('workspace-search-results');
   if(!form||!input||!root)return;
   let serial=0,term='';
   async function searchRecords(offset=0){
-    const request=++serial;root.hidden=false;if(!offset)root.textContent='Searching authorized records...';
+    const request=++serial;root.hidden=false;if(!offset)root.textContent=VeltraBrand.text("Searching authorized records...");
     try {
       const result=await api('/v1/search?q='+encodeURIComponent(term)+'&offset='+offset);
       if(request!==serial)return;if(!offset)root.replaceChildren();root.querySelector('.search-more')?.remove();
       for(const record of result.results){const a=node('a',record.type+' - '+record.title+' - '+record.status);a.href='/ask?type='+encodeURIComponent(record.type)+'&record='+encodeURIComponent(record.id);root.append(a);}
-      if(!result.results.length)root.textContent='No authorized matching records.';
+      if(!result.results.length)root.textContent=VeltraBrand.text("No authorized matching records.");
       if(result.next_offset!==null){const more=node('button','More Results','search-more');more.type='button';more.onclick=()=>{more.disabled=true;searchRecords(result.next_offset);};root.append(more);}
     } catch(error){if(request===serial)root.textContent=error.message;}
   }

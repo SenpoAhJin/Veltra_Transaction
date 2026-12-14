@@ -74,12 +74,12 @@ def test_operations_real_mutations_evidence_and_isolation(browser_app):
         page.get_by_role('button',name='Close',exact=True).click()
         page.goto(url+'/reconcile')
         page.get_by_label('Unique Source ID').fill('syn_batch_'+uuid4().hex)
-        page.get_by_label('Settlement Rows (JSON)').fill(json.dumps([
+        page.get_by_label('Rows JSON Array').fill(json.dumps([
             {'external_id':'match','payment_intent_id':payment['id'],'amount':10000},
             {'external_id':'match','payment_intent_id':payment['id'],'amount':10000},
             {'external_id':'mismatch','payment_intent_id':payment['id'],'amount':9000},
             {'external_id':'missing','payment_intent_id':str(uuid4()),'amount':100}]))
-        page.get_by_role('button',name='Import Settlement Batch').click()
+        page.get_by_role('button',name='Import Sandbox Batch').click()
         page.get_by_role('button',name='Inspect Rows').click()
         for state in ('matched','missing','duplicate','mismatch'):expect(page.locator('#detail-content')).to_contain_text(state, ignore_case=True)
         page.get_by_role('button',name='Close',exact=True).click()
@@ -92,7 +92,7 @@ def test_operations_real_mutations_evidence_and_isolation(browser_app):
         page.get_by_role('button',name='Approve',exact=True).click()
         expect(page.locator('#detail-dialog')).not_to_be_visible()
         page.get_by_role('button',name='Build Payment Relationships').click()
-        expect(page.locator('#content')).to_contain_text('merchant-scoped, persisted source link(s)')
+        expect(page.locator('#content')).to_contain_text('Merchant-Scoped, Persisted Source Link(s)')
         expect(page.locator('#content')).to_contain_text('associates customer')
         page.goto(url+'/insights');page.get_by_role('button',name='Generate Scenario').click()
         page.get_by_role('button',name='Inspect Evidence').click()
@@ -124,7 +124,7 @@ def test_operations_missing_expired_session_and_network_error(browser_app):
         page.unroute('**/v1/customers');page.get_by_role('button',name='Refresh Records').click()
         expect(page.locator('#error')).to_be_hidden()
         page.route('**/v1/customers',lambda route:route.fulfill(status=200,json={'unsafe':'<img src=x onerror=alert(1)>'}))
-        page.reload();expect(page.locator('#error')).to_contain_text('unexpected data format')
+        page.reload();expect(page.locator('#error')).to_contain_text('Unexpected Data Format')
         assert page.locator('#content img').count()==0
         page.unroute('**/v1/customers')
         page.evaluate("localStorage.setItem('veltra_token','expired')")
@@ -153,7 +153,7 @@ def test_billing_creation_retry_cancellation_and_uncertain_response(browser_app)
         page.get_by_role('button',name='Advance Clock',exact=True).click()
         expect(page.locator('#content')).to_contain_text('Paid')
         page.get_by_role('button',name='Cancel At Period End',exact=True).click()
-        expect(page.locator('#content')).to_contain_text('Cancel at period end: true')
+        expect(page.locator('#content')).to_contain_text('Cancel At Period End: Yes')
         page.get_by_role('button',name='Cancel Now',exact=True).click()
         expect(page.locator('#content')).to_contain_text('Canceled')
         page.get_by_label('Product Name',exact=True).fill('Synthetic one time')
@@ -185,7 +185,7 @@ def test_identity_submission_restriction_history_and_reviewer_visibility(browser
         sign_in(page,url);page.goto(url+'/identity')
         expect(page.get_by_role('heading',name='Platform Review',exact=True)).to_have_count(0)
         page.get_by_role('button',name='Submit For Review',exact=True).click()
-        expect(page.locator('#content')).to_contain_text('Capture capability: suspended')
+        expect(page.locator('#content')).to_contain_text('Capture Capability: Suspended')
         expect(page.locator('#content')).to_contain_text('Synthetic verification submitted')
         token=page.evaluate("localStorage.getItem('veltra_token')");headers={'Authorization':'Bearer '+token}
         payment=context.request.post(url+'/v1/payment_intents',headers={**headers,'Idempotency-Key':str(uuid4())},data={'amount':1000}).json()
@@ -249,7 +249,7 @@ def test_security_scoped_key_membership_and_privacy_browser(browser_app):
         page.get_by_role('button',name='Create Key',exact=True).click()
         page.get_by_label('Confirm Account Password',exact=True).fill('synthetic-password-123')
         page.get_by_role('button',name='Confirm Credential Change',exact=True).click()
-        expect(page.locator('#detail-title')).to_have_text('Save new key once')
+        expect(page.locator('#detail-title')).to_have_text('Save New Key Once')
         expect(page.locator('#detail-content')).to_contain_text('vlk_')
         secret=page.locator('#detail-content dd').inner_text()
         assert context.request.get(url+'/v1/customers',headers={'Authorization':'Bearer '+secret}).ok
@@ -306,7 +306,7 @@ def test_identity_reviewer_and_administrator_role_flows_browser(browser_app):
         expect(page.locator('#detail-content')).to_contain_text(merchant['merchant_id'])
         page.get_by_label('Investigation Reason').fill('Synthetic browser investigation completed')
         page.get_by_role('button',name='Record Investigation',exact=True).click()
-        expect(page.locator('#detail-content')).to_contain_text('Investigation recorded.')
+        expect(page.locator('#detail-content')).to_contain_text('Investigation Recorded.')
     finally:context.close()
 
 
@@ -318,13 +318,13 @@ def test_mfa_enrollment_and_recovery_login_browser(browser_app):
         headers={'Authorization':'Bearer '+token};email=context.request.get(url+'/v1/me',headers=headers).json()['email']
         page.goto(url+'/security');page.get_by_label('Current Password',exact=True).fill('synthetic-password-123')
         page.get_by_role('button',name='Start MFA Setup',exact=True).click()
-        expect(page.locator('#detail-title')).to_have_text('Save new authenticator credentials once')
+        expect(page.locator('#detail-title')).to_have_text('Save New Authenticator Credentials Once')
         secret=page.locator('#detail-content dd').nth(0).inner_text()
         recovery=page.locator('#detail-content dd').nth(1).text_content().splitlines()[0]
         page.get_by_role('button',name='Close',exact=True).click()
         page.get_by_label('Authenticator Or Recovery Code',exact=True).fill(totp(secret,int(time.time())//30))
         page.get_by_role('button',name='Enable MFA',exact=True).click()
-        expect(page.locator('#content')).to_contain_text('MFA is enabled.')
+        expect(page.locator('#content')).to_contain_text('MFA Is Enabled.')
         assert context.request.post(url+'/v1/auth/logout',headers=headers,data={}).ok
         page.goto(url+'/security');expect(page).to_have_url(url+'/')
         page.locator('#email').fill(email);page.locator('#password').fill('synthetic-password-123');page.locator('#otp').fill(recovery)

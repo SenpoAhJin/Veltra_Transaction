@@ -5,19 +5,19 @@
   const $ = id => document.getElementById(id);
   const section = location.pathname.slice(1).replace(/\/$/, '');
   const pages = {
-    customers: ['Customers', 'Manage customers attached to your synthetic merchant workspace.'],
-    disputes: ['Disputes', 'Review sandbox dispute cases and immutable evidence history.'],
-    reconcile: ['Reconciliation', 'Compare synthetic settlement imports to captured payments.'],
-    risk: ['Risk & Graph', 'Inspect deterministic policy decisions and source-backed relationships.'],
-    insights: ['Financial Insights', 'Scenario forecasts with evidence and explicitly uncalibrated uncertainty.'],
-    developers: ['Developers', 'Inspect sandbox webhooks, event deliveries and API documentation.'],
-    billing: ['Billing', 'Products, invoices and recurring subscriptions with understandable status.'],
-    identity: ['Identity Verification', 'Keep sensitive reviews clear, auditable and explicitly synthetic.'],
-    connect: ['Connect', 'Simulated connected accounts and balanced financial allocations.'],
-    automate: ['Automate', 'Rules are transparent, bounded and auditable, with approval for every execution.'],
-    administration: ['Administration', 'Role-separated sandbox oversight and documented investigations.'],
-    privacy: ['Privacy', 'Synthetic data inventory, exports and eligible contact anonymization.'],
-    security: ['Security Settings', 'Manage authenticators, scoped credentials, sessions and merchant access.']
+    customers: ['Customers', VeltraBrand.text("Manage customers attached to your synthetic merchant workspace.")],
+    disputes: ['Disputes', VeltraBrand.text("Review sandbox dispute cases and immutable evidence history.")],
+    reconcile: ['Reconciliation', VeltraBrand.text("Compare synthetic settlement imports to captured payments.")],
+    risk: ['Risk & Graph', VeltraBrand.text("Inspect deterministic policy decisions and source-backed relationships.")],
+    insights: ['Financial Insights', VeltraBrand.text("Scenario forecasts with evidence and explicitly uncalibrated uncertainty.")],
+    developers: ['Developers', VeltraBrand.text("Inspect sandbox webhooks, event deliveries and API documentation.")],
+    billing: ['Billing', VeltraBrand.text("Products, invoices and recurring subscriptions with understandable status.")],
+    identity: ['Identity Verification', VeltraBrand.text("Keep sensitive reviews clear, auditable and explicitly synthetic.")],
+    connect: ['Connect', VeltraBrand.text("Simulated connected accounts and balanced financial allocations.")],
+    automate: ['Automate', VeltraBrand.text("Rules are transparent, bounded and auditable, with approval for every execution.")],
+    administration: ['Administration', VeltraBrand.text("Role-separated sandbox oversight and documented investigations.")],
+    privacy: ['Privacy', VeltraBrand.text("Synthetic data inventory, exports and eligible contact anonymization.")],
+    security: ['Security Settings', VeltraBrand.text("Manage authenticators, scoped credentials, sessions and merchant access.")]
   };
   const page = pages[section];
   if (!page) { location.replace('/'); return; }
@@ -48,58 +48,58 @@
   function empty(text){return el('p',text,'ops-muted');}
   const feedback = target => {const n=el('p','', 'ops-feedback');n.setAttribute('role','status');target.append(n);return n;};
   function detail(title, obj){$('detail-title').textContent=title;const root=$('detail-content');root.replaceChildren();const dl=el('dl',undefined,'ops-detail');
-    Object.entries(obj).forEach(([k,v])=>add(dl,el('dt',k),el('dd',v===null||v===undefined?'—':(['Status','State','Identity state'].includes(k)?VeltraBrand.status(v):v))));root.append(dl);if(!$('detail-dialog').open)$('detail-dialog').showModal();return root;}
+    Object.entries(obj).forEach(([k,v])=>add(dl,el('dt',k),el('dd',v===null||v===undefined?'—':(['Status','State','Identity State'].includes(k)?VeltraBrand.status(v):v))));root.append(dl);if(!$('detail-dialog').open)$('detail-dialog').showModal();return root;}
   $('close-detail').onclick=()=>$('detail-dialog').close();
   $('detail-dialog').addEventListener('close',()=>$('detail-content').replaceChildren());
   $('menu').onclick=()=>{const opened=document.body.classList.toggle('menu-open');$('menu').setAttribute('aria-expanded',String(opened));};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('menu-open');$('menu').setAttribute('aria-expanded','false');}});
   async function api(path,opts={}) {
-    const token=authToken();if(!token){location.replace('/');throw Error('Sign in to access merchant operations.');}
+    const token=authToken();if(!token){location.replace('/');throw Error(VeltraBrand.text("Sign in to access merchant operations."));}
     const headers={'Content-Type':'application/json',Authorization:'Bearer '+token,...opts.headers};
     const resp=await fetch(path,{...opts,headers});let result;try{result=await resp.json();}catch{result={};}
-    if(resp.status===401){localStorage.removeItem('veltra_token');location.replace('/');throw Error('Your session has expired. Sign in again.');}
-    if(!resp.ok){const error=Error(typeof result.detail==='string'?result.detail:`Request failed (${resp.status})`);error.status=resp.status;throw error;}
+    if(resp.status===401){localStorage.removeItem('veltra_token');location.replace('/');throw Error(VeltraBrand.text("Your session has expired. Sign in again."));}
+    if(!resp.ok){const error=Error(typeof result.detail==='string'?result.detail:`Request Failed (${resp.status})`);error.status=resp.status;throw error;}
     const listPaths=['/v1/customers','/v1/payment_intents','/v1/disputes','/v1/settlements','/v1/risk/reviews','/v1/risk/assessments','/v1/risk/rules','/v1/graph/relationships','/v1/insights/forecasts','/v1/webhook_endpoints','/v1/events','/v1/security/members','/v1/admin/identity','/v1/admin/merchants'];
-    if((!opts.method||opts.method==='GET')&&(listPaths.includes(path.split('?')[0])||/^\/v1\/webhook_endpoints\/[^/]+\/deliveries$/.test(path))&&!Array.isArray(result))throw Error('The service returned an unexpected data format. Refresh or contact the sandbox operator.');
+    if((!opts.method||opts.method==='GET')&&(listPaths.includes(path.split('?')[0])||/^\/v1\/webhook_endpoints\/[^/]+\/deliveries$/.test(path))&&!Array.isArray(result))throw Error(VeltraBrand.text("The service returned an unexpected data format. Refresh or contact the sandbox operator."));
     return result;
   }
   const post=(path,payload,headers={})=>api(path,{method:'POST',body:JSON.stringify(payload),headers});
   async function guarded(b, message, action){if(b.disabled)return;b.disabled=true;message.textContent='Working…';try{const result=await action();message.textContent=result||'Completed.';}catch(e){message.textContent=e.message;}finally{b.disabled=false;}}
-  function confirmText(text){return window.confirm(text+'\n\nSynthetic sandbox only. No real financial processing.');}
+  function confirmText(text){return window.confirm(text+VeltraBrand.text("\n\nSynthetic sandbox only. No real financial processing."));}
   async function boot(){
     $('loading').hidden=false;$('error').hidden=true;$('content').replaceChildren();
-    try{const me=await api('/v1/me');$('merchant-name').textContent=me.merchant_name||'Merchant workspace';
+    try{const me=await api('/v1/me');$('merchant-name').textContent=me.merchant_name||VeltraBrand.text("Merchant workspace");
       const handlers={customers,disputes,reconcile,risk,insights,developers,billing,identity,connect,automate,administration,privacy,security};await handlers[section](me);
     }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
     finally{$('loading').hidden=true;}
   }
   $('logout').onclick=async()=>{try{await post('/v1/auth/logout',{});}catch{}finally{localStorage.removeItem('veltra_token');location.replace('/');}};
   $('refresh').onclick=boot;
-  async function customers(){const list=await api('/v1/customers');const root=$('content');const layout=el('div',undefined,'ops-grid');const formPanel=box('Add Customer','Only synthetic contact details are permitted.');const form=el('form',undefined,'ops-form');const name=field('Customer Name'),email=field('Email','email');name.input.maxLength=160;email.input.maxLength=254;
-    const message=feedback(form);const submit=button('Create Customer',()=>{});submit.type='submit';add(form,name.wrap,email.wrap,submit,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(submit,message,async()=>{const x=await post('/v1/customers',{name:name.input.value,email:email.input.value});form.reset();await boot();return 'Customer created: '+x.id;});});formPanel.append(form);
-    const records=box('Customers',`${list.length} merchant-scoped record(s)`);const holder=el('div',undefined,'ops-list');list.forEach(c=>{const r=rec(c.name,c.email);r.append(button('View Details',()=>detail('Customer', {ID:c.id,Name:c.name,Email:c.email,Created:displayDate(c.created_at)}),true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty('No customers yet. Create a synthetic customer.'));add(layout,formPanel,records);root.append(layout);
+  async function customers(){const list=await api('/v1/customers');const root=$('content');const layout=el('div',undefined,'ops-grid');const formPanel=box('Add Customer',VeltraBrand.text("Only synthetic contact details are permitted."));const form=el('form',undefined,'ops-form');const name=field('Customer Name'),email=field('Email','email');name.input.maxLength=160;email.input.maxLength=254;
+    const message=feedback(form);const submit=button('Create Customer',()=>{});submit.type='submit';add(form,name.wrap,email.wrap,submit,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(submit,message,async()=>{const x=await post('/v1/customers',{name:name.input.value,email:email.input.value});form.reset();await boot();return VeltraBrand.text("Customer created: ")+x.id;});});formPanel.append(form);
+    const records=box('Customers',`${list.length} Merchant-Scoped Record(s)`);const holder=el('div',undefined,'ops-list');list.forEach(c=>{const r=rec(c.name,c.email);r.append(button('View Details',()=>detail('Customer', {ID:c.id,Name:c.name,Email:c.email,Created:displayDate(c.created_at)}),true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty(VeltraBrand.text("No customers yet. Create a synthetic customer.")));add(layout,formPanel,records);root.append(layout);
   }
-  async function disputes(){const [list,payments]=await Promise.all([api('/v1/disputes'),api('/v1/payment_intents')]);const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Dispute Cases',`${list.length} cases • evidence is append-only`);const holder=el('div',undefined,'ops-list');
-    list.forEach(c=>{const r=rec(short(c.id)+' · '+money(c.amount,c.currency),'Payment '+short(c.payment_intent_id)+' · '+c.reason,c.status);r.append(button('Review Case',async()=>{try{const row=await api('/v1/disputes/'+encodeURIComponent(c.id));const panel=detail('Dispute '+short(row.id),{ID:row.id,Payment:row.payment_intent_id,Amount:money(row.amount,row.currency),Status:row.status,Reason:row.reason,'Response due':displayDate(row.response_due_at)});const evidence=box('Evidence History');if(!row.evidence?.length)evidence.append(empty('No evidence submitted.'));(row.evidence||[]).forEach(v=>evidence.append(rec(v.evidence_type,v.description+' · '+displayDate(v.created_at))));panel.append(evidence);if(row.status==='needs_response'){const form=el('form',undefined,'ops-form');const type=field('Evidence Type'),desc=field('Evidence Description','textarea');const message=feedback(form);const b=button('Add Evidence',()=>{});b.type='submit';add(form,type.wrap,desc.wrap,b,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(b,message,async()=>{await post('/v1/disputes/'+encodeURIComponent(row.id)+'/evidence',{evidence_type:type.input.value,description:desc.input.value});$('detail-dialog').close();await boot();return 'Evidence recorded.';});});panel.append(form);}}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty('No dispute cases.'));
-    const newPanel=box('Open Synthetic Dispute','The payment must be succeeded and belong to your merchant.');const form=el('form',undefined,'ops-form');const selectWrap=el('label','Succeeded Payment');const select=el('select');select.required=true;const ok=payments.filter(x=>x.status==='succeeded');ok.forEach(p=>{const opt=el('option',short(p.id)+' · '+money(p.amount));opt.value=p.id;select.append(opt)});selectWrap.append(select);const reference=field('Synthetic Processor Reference'),amount=field('Amount (Centavos)','number'),reason=field('Dispute Reason');amount.input.min='1';amount.input.step='1';reason.input.minLength=3;const msg=feedback(form),sub=button('Create Dispute',()=>{});sub.type='submit';add(form,selectWrap,reference.wrap,amount.wrap,reason.wrap,sub,msg);if(!ok.length)form.append(empty('Create and succeed a sandbox payment before opening a dispute.'));sub.disabled=!ok.length;form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{const val=Number(amount.input.value);if(!Number.isSafeInteger(val)||val<=0)throw Error('Enter a positive integer amount in centavos.');const b={payment_intent_id:select.value,processor_reference:reference.input.value,amount:val,reason:reason.input.value};const result=await post('/v1/disputes',b);await boot();return 'Created dispute '+result.id;});});newPanel.append(form);add(layout,records,newPanel);root.append(layout);
+  async function disputes(){const [list,payments]=await Promise.all([api('/v1/disputes'),api('/v1/payment_intents')]);const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Dispute Cases',`${list.length} Cases • Evidence Is Append-Only`);const holder=el('div',undefined,'ops-list');
+    list.forEach(c=>{const r=rec(short(c.id)+' · '+money(c.amount,c.currency),'Payment '+short(c.payment_intent_id)+' · '+c.reason,c.status);r.append(button('Review Case',async()=>{try{const row=await api('/v1/disputes/'+encodeURIComponent(c.id));const panel=detail('Dispute '+short(row.id),{ID:row.id,Payment:row.payment_intent_id,Amount:money(row.amount,row.currency),Status:row.status,Reason:row.reason,"Response Due":displayDate(row.response_due_at)});const evidence=box('Evidence History');if(!row.evidence?.length)evidence.append(empty(VeltraBrand.text("No evidence submitted.")));(row.evidence||[]).forEach(v=>evidence.append(rec(v.evidence_type,v.description+' · '+displayDate(v.created_at))));panel.append(evidence);if(row.status==='needs_response'){const form=el('form',undefined,'ops-form');const type=field('Evidence Type'),desc=field('Evidence Description','textarea');const message=feedback(form);const b=button('Add Evidence',()=>{});b.type='submit';add(form,type.wrap,desc.wrap,b,message);form.addEventListener('submit',e=>{e.preventDefault();guarded(b,message,async()=>{await post('/v1/disputes/'+encodeURIComponent(row.id)+'/evidence',{evidence_type:type.input.value,description:desc.input.value});$('detail-dialog').close();await boot();return VeltraBrand.text("Evidence recorded.");});});panel.append(form);}}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!list.length)records.append(empty(VeltraBrand.text("No dispute cases.")));
+    const newPanel=box('Open Synthetic Dispute',VeltraBrand.text("The payment must be succeeded and belong to your merchant."));const form=el('form',undefined,'ops-form');const selectWrap=el('label','Succeeded Payment');const select=el('select');select.required=true;const ok=payments.filter(x=>x.status==='succeeded');ok.forEach(p=>{const opt=el('option',short(p.id)+' · '+money(p.amount));opt.value=p.id;select.append(opt)});selectWrap.append(select);const reference=field('Synthetic Processor Reference'),amount=field('Amount (Centavos)','number'),reason=field('Dispute Reason');amount.input.min='1';amount.input.step='1';reason.input.minLength=3;const msg=feedback(form),sub=button('Create Dispute',()=>{});sub.type='submit';add(form,selectWrap,reference.wrap,amount.wrap,reason.wrap,sub,msg);if(!ok.length)form.append(empty(VeltraBrand.text("Create and succeed a sandbox payment before opening a dispute.")));sub.disabled=!ok.length;form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{const val=Number(amount.input.value);if(!Number.isSafeInteger(val)||val<=0)throw Error(VeltraBrand.text("Enter a positive integer amount in centavos."));const b={payment_intent_id:select.value,processor_reference:reference.input.value,amount:val,reason:reason.input.value};const result=await post('/v1/disputes',b);await boot();return VeltraBrand.text("Created dispute ")+result.id;});});newPanel.append(form);add(layout,records,newPanel);root.append(layout);
   }
-  async function reconcile(){const batches=await api('/v1/settlements');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Settlement Batches',`${batches.length} synthetic import(s)`);const holder=el('div',undefined,'ops-list');batches.forEach(b=>{const r=rec(short(b.source_id),`${b.row_count} rows · ${displayDate(b.created_at)}`);const stats=el('div',undefined,'ops-controls');[['matched',b.matched_count],['missing',b.missing_count],['duplicate',b.duplicate_count],['mismatch',b.mismatch_count]].forEach(([k,v])=>stats.append(status(k+': '+v)));r.append(stats);r.append(button('Inspect Rows',async()=>{try{const x=await api('/v1/settlements/'+encodeURIComponent(b.id));const content=detail('Settlement '+x.source_id,{Source:x.source_id,Rows:x.row_count,Matched:x.matched_count,Missing:x.missing_count,Duplicates:x.duplicate_count,Mismatches:x.mismatch_count});const list=box('Classified Rows');(x.rows||[]).forEach(z=>{const entry=rec(short(z.external_id)+' · '+money(z.amount,z.currency),'Payment '+short(z.payment_intent_id)+' · Expected '+(z.expected_amount===null?'—':money(z.expected_amount,z.currency))+' · '+z.reason,z.status);list.append(entry);});content.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!batches.length)records.append(empty('No settlement batches imported.'));
-    const formPanel=box('Import Synthetic Settlement Batch','Provide JSON rows. This imports only synthetic data, never a real settlement file.');const form=el('form',undefined,'ops-form');const source=field('Unique Source ID');const rows=field('Settlement Rows (JSON)','textarea');rows.input.value='[\n  {"external_id":"example-row-1","payment_intent_id":"PAYMENT_ID","amount":10000,"currency":"PHP"}\n]';rows.input.rows=7;const msg=feedback(form),sub=button('Import Settlement Batch',()=>{});sub.type='submit';add(form,source.wrap,rows.wrap,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{let parsed;try{parsed=JSON.parse(rows.input.value);}catch{throw Error('Enter valid JSON.');}if(!Array.isArray(parsed)||!parsed.length)throw Error('Rows must be a nonempty array.');if(!confirmText('Import this synthetic settlement batch?'))return 'Import canceled.';const x=await post('/v1/settlements/import',{source_id:source.input.value,rows:parsed});await boot();return 'Imported '+x.id;});});formPanel.append(form);add(layout,records,formPanel);root.append(layout);
+  async function reconcile(){const batches=await api('/v1/settlements');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Settlement Batches',`${batches.length} Synthetic Import(s)`);const holder=el('div',undefined,'ops-list');batches.forEach(b=>{const r=rec(short(b.source_id),`${b.row_count} Rows · ${displayDate(b.created_at)}`);const stats=el('div',undefined,'ops-controls');[['matched',b.matched_count],['missing',b.missing_count],['duplicate',b.duplicate_count],['mismatch',b.mismatch_count]].forEach(([k,v])=>stats.append(status(k+': '+v)));r.append(stats);r.append(button('Inspect Rows',async()=>{try{const x=await api('/v1/settlements/'+encodeURIComponent(b.id));const content=detail('Settlement '+x.source_id,{Source:x.source_id,Rows:x.row_count,Matched:x.matched_count,Missing:x.missing_count,Duplicates:x.duplicate_count,Mismatches:x.mismatch_count});const list=box('Classified Rows');(x.rows||[]).forEach(z=>{const entry=rec(short(z.external_id)+' · '+money(z.amount,z.currency),'Payment '+short(z.payment_intent_id)+' · Expected '+(z.expected_amount===null?'—':money(z.expected_amount,z.currency))+' · '+z.reason,z.status);list.append(entry);});content.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));holder.append(r);});records.append(holder);if(!batches.length)records.append(empty(VeltraBrand.text("No settlement batches imported.")));
+    const formPanel=box('Import Synthetic Settlement Batch',VeltraBrand.text("Provide JSON rows. This imports only synthetic data, never a real settlement file."));const form=el('form',undefined,'ops-form');const source=field('Unique Source ID');const rows=field(VeltraBrand.text("Settlement Rows (JSON)"),'textarea');rows.input.value='[\n  {"external_id":"example-row-1","payment_intent_id":"PAYMENT_ID","amount":10000,"currency":"PHP"}\n]';rows.input.rows=7;const msg=feedback(form),sub=button(VeltraBrand.text("Import Settlement Batch"),()=>{});sub.type='submit';add(form,source.wrap,rows.wrap,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{let parsed;try{parsed=JSON.parse(rows.input.value);}catch{throw Error(VeltraBrand.text("Enter valid JSON."));}if(!Array.isArray(parsed)||!parsed.length)throw Error(VeltraBrand.text("Rows must be a nonempty array."));if(!confirmText(VeltraBrand.text("Import this synthetic settlement batch?")))return VeltraBrand.text("Import canceled.");const x=await post('/v1/settlements/import',{source_id:source.input.value,rows:parsed});await boot();return 'Imported '+x.id;});});formPanel.append(form);add(layout,records,formPanel);root.append(layout);
   }
-  async function risk(){const [reviews,assessments,rules,edges]=await Promise.all([api('/v1/risk/reviews?status=all'),api('/v1/risk/assessments'),api('/v1/risk/rules'),api('/v1/graph/relationships')]);const root=$('content');const summary=el('div',undefined,'ops-grid three');const values=[['Pending reviews',reviews.filter(r=>r.status==='pending').length],['Assessments',assessments.length],['Evidence links',edges.length]];values.forEach(([k,v])=>{const p=box(k);p.append(el('div',v,'ops-number'));summary.append(p)});root.append(summary);const layout=el('div',undefined,'ops-grid');const cases=box('Human Risk Reviews','Scores are deterministic policy outputs, not calibrated fraud probabilities.');const list=el('div',undefined,'ops-list');reviews.forEach(r=>{const entry=rec(short(r.id),'Payment '+short(r.payment_intent_id)+' · '+displayDate(r.created_at),r.status);entry.append(button('Review',()=>{const panel=detail('Risk review',{ID:r.id,Payment:r.payment_intent_id,Status:r.status,Actor:r.reviewed_by||'—',Note:r.decision_note||'—'});if(r.status!=='pending')return;const f=el('form',undefined,'ops-form');const note=field('Required Decision Note','textarea');note.input.minLength=3;const actions=el('div',undefined,'ops-controls');const msg=feedback(f);for(const outcome of ['approved','rejected']){const b=button(outcome==='approved'?'Approve':'Reject',()=>guarded(b,msg,async()=>{if(!note.input.value.trim()||note.input.value.trim().length<3)throw Error('Provide a decision note of at least three characters.');if(!confirmText('Record this risk review decision?'))return 'Decision canceled.';await post('/v1/risk/reviews/'+encodeURIComponent(r.id)+'/decision',{outcome,note:note.input.value});$('detail-dialog').close();await boot();return 'Review decision recorded.'}),outcome==='rejected');actions.append(b)}add(f,note.wrap,actions,msg);panel.append(f);},true));list.append(entry)});cases.append(list);if(!reviews.length)cases.append(empty('No risk review cases.'));
-    const graph=box('Graph Evidence',`${edges.length} merchant-scoped, persisted source link(s)`);const graphActions=el('div',undefined,'ops-controls');const msg=feedback(graph);const sync=button('Build Payment Relationships',()=>guarded(sync,msg,async()=>{const v=await post('/v1/graph/build',{});await boot();return `Created ${v.created_count} relationship(s).`; }));graphActions.append(sync);graph.append(graphActions);edges.slice(0,12).forEach(x=>graph.append(rec(short(x.source?.id)+' → '+short(x.target?.id),x.evidence?.summary||x.relation)));if(!edges.length)graph.append(empty('No stored edges yet. Graph relationships are not evidence of fraud by themselves.'));graph.append(el('h2','Versioned Rules'));rules.slice(0,8).forEach(x=>graph.append(rec(x.name,`${x.rule_type} · threshold ${x.threshold} · ${x.points} points · version ${x.version}`)));add(layout,cases,graph);root.append(layout);
-    const results=box('Risk Assessments','Versioned rule results and their recorded reasons.');
-    if(!assessments.length)results.append(empty('No risk assessments yet.'));
+  async function risk(){const [reviews,assessments,rules,edges]=await Promise.all([api('/v1/risk/reviews?status=all'),api('/v1/risk/assessments'),api('/v1/risk/rules'),api('/v1/graph/relationships')]);const root=$('content');const summary=el('div',undefined,'ops-grid three');const values=[[VeltraBrand.text("Pending reviews"),reviews.filter(r=>r.status==='pending').length],['Assessments',assessments.length],[VeltraBrand.text("Evidence links"),edges.length]];values.forEach(([k,v])=>{const p=box(k);p.append(el('div',v,'ops-number'));summary.append(p)});root.append(summary);const layout=el('div',undefined,'ops-grid');const cases=box('Human Risk Reviews',VeltraBrand.text("Scores are deterministic policy outputs, not calibrated fraud probabilities."));const list=el('div',undefined,'ops-list');reviews.forEach(r=>{const entry=rec(short(r.id),'Payment '+short(r.payment_intent_id)+' · '+displayDate(r.created_at),r.status);entry.append(button('Review',()=>{const panel=detail(VeltraBrand.text("Risk review"),{ID:r.id,Payment:r.payment_intent_id,Status:r.status,Actor:r.reviewed_by||'—',Note:r.decision_note||'—'});if(r.status!=='pending')return;const f=el('form',undefined,'ops-form');const note=field('Required Decision Note','textarea');note.input.minLength=3;const actions=el('div',undefined,'ops-controls');const msg=feedback(f);for(const outcome of ['approved','rejected']){const b=button(outcome==='approved'?'Approve':'Reject',()=>guarded(b,msg,async()=>{if(!note.input.value.trim()||note.input.value.trim().length<3)throw Error(VeltraBrand.text("Provide a decision note of at least three characters."));if(!confirmText(VeltraBrand.text("Record this risk review decision?")))return VeltraBrand.text("Decision canceled.");await post('/v1/risk/reviews/'+encodeURIComponent(r.id)+'/decision',{outcome,note:note.input.value});$('detail-dialog').close();await boot();return VeltraBrand.text("Review decision recorded.")}),outcome==='rejected');actions.append(b)}add(f,note.wrap,actions,msg);panel.append(f);},true));list.append(entry)});cases.append(list);if(!reviews.length)cases.append(empty(VeltraBrand.text("No risk review cases.")));
+    const graph=box('Graph Evidence',`${edges.length} Merchant-Scoped, Persisted Source Link(s)`);const graphActions=el('div',undefined,'ops-controls');const msg=feedback(graph);const sync=button('Build Payment Relationships',()=>guarded(sync,msg,async()=>{const v=await post('/v1/graph/build',{});await boot();return `Created ${v.created_count} Relationship(s).`; }));graphActions.append(sync);graph.append(graphActions);edges.slice(0,12).forEach(x=>graph.append(rec(short(x.source?.id)+' → '+short(x.target?.id),x.evidence?.summary||x.relation)));if(!edges.length)graph.append(empty(VeltraBrand.text("No stored edges yet. Graph relationships are not evidence of fraud by themselves.")));graph.append(el('h2','Versioned Rules'));rules.slice(0,8).forEach(x=>graph.append(rec(x.name,`${x.rule_type} · Threshold ${x.threshold} · ${x.points} Points · Version ${x.version}`)));add(layout,cases,graph);root.append(layout);
+    const results=box('Risk Assessments',VeltraBrand.text("Versioned rule results and their recorded reasons."));
+    if(!assessments.length)results.append(empty(VeltraBrand.text("No risk assessments yet.")));
     assessments.forEach(a=>{const row=rec('Payment '+a.payment_intent_id,'Score '+a.score+' / 100',a.decision);
-      a.reasons.forEach(reason=>row.append(el('p',reason.name+' · v'+reason.version+' · observed '+reason.observed+' / threshold '+reason.threshold+' · '+reason.points+' points')));
-      if(!a.reasons.length)row.append(empty('No enabled rule triggered.'));results.append(row);});root.append(results);
+      a.reasons.forEach(reason=>row.append(el('p',reason.name+' · v'+reason.version+' · Observed '+reason.observed+' / Threshold '+reason.threshold+' · '+reason.points+' Points')));
+      if(!a.reasons.length)row.append(empty(VeltraBrand.text("No enabled rule triggered.")));results.append(row);});root.append(results);
   }
-  async function insights(){const reports=await api('/v1/insights/forecasts');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Evidence-Backed Scenarios','Repeats the trailing net amount; the range is NOT a calibrated confidence interval.');if(!reports.length)records.append(empty('No insight snapshots.'));reports.forEach(r=>{const x=rec('Next '+r.horizon_days+' days · '+money(r.forecast_amount),`${r.observed_payment_count} observed payment(s) · ${displayDate(r.created_at)}`);x.append(el('p','Illustrative range: '+money(r.range?.lower)+'–'+money(r.range?.upper)));x.append(button('Inspect Evidence',()=>detail('Forecast evidence',{ID:r.id,Formula:r.evidence?.formula||'—',Uncertainty:r.uncertainty,Observed:money(r.observed_net_amount),'Payment IDs':(r.evidence?.payment_ids||[]).join(', ')||'—'}),true));records.append(x)});
-    const create=box('Create Deterministic Scenario','Select a lookback horizon. No machine-learning accuracy is claimed.');const form=el('form',undefined,'ops-form');const label=el('label','Lookback Horizon');const sel=el('select');[7,30,90].forEach(n=>{let opt=el('option',n+' days');opt.value=String(n);if(n===30)opt.selected=true;sel.append(opt)});label.append(sel);const msg=feedback(form),sub=button('Generate Scenario',()=>{});sub.type='submit';add(form,label,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{await post('/v1/insights/forecast',{horizon_days:Number(sel.value)});await boot();return 'Scenario recorded.';});});create.append(form);add(layout,records,create);root.append(layout);
+  async function insights(){const reports=await api('/v1/insights/forecasts');const root=$('content');const layout=el('div',undefined,'ops-grid');const records=box('Evidence-Backed Scenarios',VeltraBrand.text("Repeats the trailing net amount; the range is NOT a calibrated confidence interval."));if(!reports.length)records.append(empty(VeltraBrand.text("No insight snapshots.")));reports.forEach(r=>{const x=rec('Next '+r.horizon_days+' Days · '+money(r.forecast_amount),`${r.observed_payment_count} Observed Payment(s) · ${displayDate(r.created_at)}`);x.append(el('p',VeltraBrand.text("Illustrative range: ")+money(r.range?.lower)+'–'+money(r.range?.upper)));x.append(button('Inspect Evidence',()=>detail(VeltraBrand.text("Forecast evidence"),{ID:r.id,Formula:r.evidence?.formula||'—',Uncertainty:r.uncertainty,Observed:money(r.observed_net_amount),'Payment IDs':(r.evidence?.payment_ids||[]).join(', ')||'—'}),true));records.append(x)});
+    const create=box('Create Deterministic Scenario',VeltraBrand.text("Select a lookback horizon. No machine-learning accuracy is claimed."));const form=el('form',undefined,'ops-form');const label=el('label','Lookback Horizon');const sel=el('select');[7,30,90].forEach(n=>{let opt=el('option',n+' Days');opt.value=String(n);if(n===30)opt.selected=true;sel.append(opt)});label.append(sel);const msg=feedback(form),sub=button('Generate Scenario',()=>{});sub.type='submit';add(form,label,sub,msg);form.addEventListener('submit',e=>{e.preventDefault();guarded(sub,msg,async()=>{await post('/v1/insights/forecast',{horizon_days:Number(sel.value)});await boot();return VeltraBrand.text("Scenario recorded.");});});create.append(form);add(layout,records,create);root.append(layout);
   }
-  async function developers(){const [endpoints,events]=await Promise.all([api('/v1/webhook_endpoints'),api('/v1/events')]);const root=$('content');const intro=box('Developer Tools','Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.');const links=el('div',undefined,'ops-links');const guide=el('a','OpenAPI documentation →');guide.href='/docs';guide.target='_blank';guide.rel='noopener';links.append(guide);intro.append(links);root.append(intro);
-    const layout=el('div',undefined,'ops-grid');const webhooks=box('Webhook Endpoints',`${endpoints.length} configured loopback receiver(s)`);endpoints.forEach(ep=>{const entry=rec(short(ep.id),ep.url||'Configured endpoint',ep.enabled===false?'inactive':'active');entry.append(button('Inspect Deliveries',async()=>{try{const data=await api('/v1/webhook_endpoints/'+encodeURIComponent(ep.id)+'/deliveries');const panel=detail('Webhook deliveries',{Endpoint:ep.id,URL:ep.url});const list=box('Delivery History');if(!data.length)list.append(empty('No delivery attempts.'));data.forEach(item=>list.append(rec(short(item.event_id),JSON.stringify({status:item.status,attempts:item.attempt_count,error:item.last_error,history:item.attempts}))));panel.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));webhooks.append(entry)});if(!endpoints.length)webhooks.append(empty('No local webhook endpoints configured.'));
-    const ev=box('Outbox Events',`${events.length} merchant-scoped event(s)`);events.slice(0,20).forEach(e=>ev.append(rec(e.event_type||e.type||'Event',short(e.id)+' · '+displayDate(e.created_at))));if(!events.length)ev.append(empty('No events yet.'));add(layout,webhooks,ev);root.append(layout);
+  async function developers(){const [endpoints,events]=await Promise.all([api('/v1/webhook_endpoints'),api('/v1/events')]);const root=$('content');const intro=box('Developer Tools',VeltraBrand.text("Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets."));const links=el('div',undefined,'ops-links');const guide=el('a',VeltraBrand.text("OpenAPI documentation →"));guide.href='/docs';guide.target='_blank';guide.rel='noopener';links.append(guide);intro.append(links);root.append(intro);
+    const layout=el('div',undefined,'ops-grid');const webhooks=box('Webhook Endpoints',`${endpoints.length} Configured Loopback Receiver(s)`);endpoints.forEach(ep=>{const entry=rec(short(ep.id),ep.url||VeltraBrand.text("Configured endpoint"),ep.enabled===false?'inactive':'active');entry.append(button('Inspect Deliveries',async()=>{try{const data=await api('/v1/webhook_endpoints/'+encodeURIComponent(ep.id)+'/deliveries');const panel=detail(VeltraBrand.text("Webhook deliveries"),{Endpoint:ep.id,URL:ep.url});const list=box('Delivery History');if(!data.length)list.append(empty(VeltraBrand.text("No delivery attempts.")));data.forEach(item=>list.append(rec(short(item.event_id),JSON.stringify({status:item.status,attempts:item.attempt_count,error:item.last_error,history:item.attempts}))));panel.append(list);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));webhooks.append(entry)});if(!endpoints.length)webhooks.append(empty(VeltraBrand.text("No local webhook endpoints configured.")));
+    const ev=box('Outbox Events',`${events.length} Merchant-Scoped Event(s)`);events.slice(0,20).forEach(e=>ev.append(rec(e.event_type||e.type||'Event',short(e.id)+' · '+displayDate(e.created_at))));if(!events.length)ev.append(empty(VeltraBrand.text("No events yet.")));add(layout,webhooks,ev);root.append(layout);
   }
   function selectField(label, options) {
     const wrap=el('label',label),input=el('select');input.required=true;
@@ -116,7 +116,7 @@
   async function idempotent(path, payload) {
     const scope='veltra_pending:'+authToken()+':'+path;
     let request=JSON.parse(sessionStorage.getItem(scope)||'null');
-    if(request && JSON.stringify(request.payload)!==JSON.stringify(payload))throw Error('Retry the unchanged request first to recover its outcome.');
+    if(request && JSON.stringify(request.payload)!==JSON.stringify(payload))throw Error(VeltraBrand.text("Retry the unchanged request first to recover its outcome."));
     if(!request){request={key:crypto.randomUUID(),payload};sessionStorage.setItem(scope,JSON.stringify(request));}
     try{
       const result=await post(path,request.payload,{'Idempotency-Key':request.key});
@@ -129,109 +129,109 @@
     const root=$('content'),metrics=el('div',undefined,'metrics');
     const now=new Date(clock.current_time),end=new Date(+now+7*86400000);
     for(const [title,value,note] of [
-      ['Active subscriptions',subs.filter(s=>s.status==='active').length,'Renewals tracked'],
-      ['Outstanding invoices',money(invoices.filter(i=>i.status!=='paid').reduce((n,i)=>n+i.total,0)),'Review payment attempts'],
-      ['Products',products.length,'Sandbox catalog'],
-      ['Upcoming renewals',subs.filter(s=>s.status==='active'&&!s.cancel_at_period_end&&new Date(s.current_period_end)>=now&&new Date(s.current_period_end)<=end).length,'Next 7 sandbox days']]){
+      [VeltraBrand.text("Active subscriptions"),subs.filter(s=>s.status==='active').length,VeltraBrand.text("Renewals tracked")],
+      [VeltraBrand.text("Outstanding invoices"),money(invoices.filter(i=>i.status!=='paid').reduce((n,i)=>n+i.total,0)),VeltraBrand.text("Review payment attempts")],
+      ['Products',products.length,VeltraBrand.text("Sandbox catalog")],
+      [VeltraBrand.text("Upcoming renewals"),subs.filter(s=>s.status==='active'&&!s.cancel_at_period_end&&new Date(s.current_period_end)>=now&&new Date(s.current_period_end)<=end).length,VeltraBrand.text("Next 7 sandbox days")]]){
       const metric=el('section',undefined,'panel metric');add(metric,el('i'),el('h2',VeltraBrand.status(title)),el('strong',value),el('small',note));metrics.append(metric);
     }root.append(metrics);
     const lists=el('div',undefined,'overview-grid');
     const subscriptions=box('Subscriptions'),bills=box('Recent Invoices');
-    if(!subs.length)subscriptions.append(empty('No subscriptions yet.'));
+    if(!subs.length)subscriptions.append(empty(VeltraBrand.text("No subscriptions yet.")));
     subs.forEach(s=>{const price=prices.find(p=>p.id===s.price_id),customer=customers.find(c=>c.id===s.customer_id);
-      const row=rec(customer?.name||s.customer_id,(price?money(price.unit_amount)+' / '+price.interval+' · ':'')+'Renews '+displayDate(s.current_period_end),s.status);
-      row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+' · Cancel at period end: '+s.cancel_at_period_end));
+      const row=rec(customer?.name||s.customer_id,(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+'Renews '+displayDate(s.current_period_end),s.status);
+      row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+VeltraBrand.text(" · Cancel at period end: ")+(s.cancel_at_period_end?'Yes':'No')));
       if(s.status!=='canceled'){
         const msg=feedback(row);
         for(const [label,action,payload] of [
-          ['Use success on next retry','scenario',{payment_token:'tok_success'}],
-          ['Cancel at period end','cancel',{at_period_end:true}],['Cancel now','cancel',{at_period_end:false}]]){
+          [VeltraBrand.text("Use success on next retry"),'scenario',{payment_token:'tok_success'}],
+          [VeltraBrand.text("Cancel at period end"),'cancel',{at_period_end:true}],[VeltraBrand.text("Cancel now"),'cancel',{at_period_end:false}]]){
           const b=button(label,()=>guarded(b,msg,async()=>{if(!confirmText(label+'?'))return 'Canceled.';await post('/v1/subscriptions/'+encodeURIComponent(s.id)+'/'+action,payload);await boot();}),true);row.append(b);
         }
       }subscriptions.append(row);
     });
-    if(!invoices.length)bills.append(empty('No invoices yet.'));
+    if(!invoices.length)bills.append(empty(VeltraBrand.text("No invoices yet.")));
     invoices.forEach(i=>{const row=rec(i.invoice_number,money(i.total,i.currency),i.status);
       row.append(el('p','Attempts: '+i.attempt_count+' · Retry: '+displayDate(i.next_payment_attempt_at)));
       row.append(button('Invoice Details',()=>detail('Invoice '+i.invoice_number,{ID:i.id,Customer:i.customer_id,Total:money(i.total),Lines:JSON.stringify(i.lines),'Payment ID':i.payment_intent_id}),true));
       const msg=feedback(row);
       if(i.status!=='paid')for(const scenario of ['tok_success','tok_declined']){
-        const b=button(scenario==='tok_success'?'Simulate invoice success':'Simulate invoice decline',()=>guarded(b,msg,async()=>{
+        const b=button(scenario==='tok_success'?VeltraBrand.text("Simulate invoice success"):VeltraBrand.text("Simulate invoice decline"),()=>guarded(b,msg,async()=>{
           await idempotent('/v1/invoices/'+encodeURIComponent(i.id)+'/pay',{payment_token:scenario});await boot();
         }),true);row.append(b);
       }
       const download=button('Download Invoice CSV',()=>guarded(download,msg,async()=>{
         const response=await fetch('/v1/invoices/'+encodeURIComponent(i.id)+'/download',{headers:{Authorization:'Bearer '+authToken()}});
-        if(!response.ok)throw Error('Invoice download failed ('+response.status+').');
+        if(!response.ok)throw Error(VeltraBrand.text("Invoice download failed (")+response.status+').');
         const url=URL.createObjectURL(await response.blob()),link=el('a');link.href=url;link.download=i.invoice_number+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       }),true);row.append(download);bills.append(row);
     });add(lists,subscriptions,bills);root.append(lists);
     const forms=el('div',undefined,'ops-grid');
-    const name=field('Product Name'),description=field('Product Description','text',false),amount=field('Price (Centavos)','number'),interval=selectField('Billing Interval',[['one_time','One time'],['monthly','Monthly'],['yearly','Yearly']]);
+    const name=field('Product Name'),description=field('Product Description','text',false),amount=field('Price (Centavos)','number'),interval=selectField('Billing Interval',[['one_time',VeltraBrand.text("One time")],['monthly','Monthly'],['yearly','Yearly']]);
     amount.input.min='1';amount.input.step='1';
     let productId=null,productPayload=null;
     forms.append(actionForm('Create Product And Price',[name,description,amount,interval],'Create Product And Price',async()=>{
-      const units=Number(amount.input.value);if(!Number.isSafeInteger(units)||units<1)throw Error('Enter a positive integer price.');
+      const units=Number(amount.input.value);if(!Number.isSafeInteger(units)||units<1)throw Error(VeltraBrand.text("Enter a positive integer price."));
       const payload=JSON.stringify({name:name.input.value,description:description.input.value});
       if(!productId||productPayload!==payload){productId=(await post('/v1/products',JSON.parse(payload))).id;productPayload=payload;}
-      await post('/v1/prices',{product_id:productId,unit_amount:units,interval:interval.input.value,currency:'PHP'});productId=null;await boot();return 'Price created.';
+      await post('/v1/prices',{product_id:productId,unit_amount:units,interval:interval.input.value,currency:'PHP'});productId=null;await boot();return VeltraBrand.text("Price created.");
     }));
     const choices=customers.map(c=>[c.id,c.name+' · '+c.email]);
     const customer=selectField('Invoice Customer',choices),price=selectField('Invoice Price',prices.filter(p=>p.interval==='one_time').map(p=>[p.id,money(p.unit_amount)])),quantity=field('Quantity','number');quantity.input.value='1';quantity.input.min='1';quantity.input.max='1000';
-    forms.append(actionForm('Create Invoice',[customer,price,quantity],'Create Invoice',async()=>{await idempotent('/v1/invoices',{customer_id:customer.input.value,lines:[{price_id:price.input.value,quantity:Number(quantity.input.value)}]});await boot();return 'Invoice created.';}));
-    const subcustomer=selectField('Subscription Customer',choices),recurring=selectField('Recurring Price',prices.filter(p=>p.interval!=='one_time').map(p=>[p.id,money(p.unit_amount)+' / '+p.interval])),scenario=selectField('Payment Scenario',[['tok_success','Simulate success'],['tok_declined','Simulate decline']]);
-    forms.append(actionForm('Start Subscription',[subcustomer,recurring,scenario],'Create Subscription',async()=>{await idempotent('/v1/subscriptions',{customer_id:subcustomer.input.value,price_id:recurring.input.value,payment_token:scenario.input.value});await boot();return 'Subscription created.';}));
+    forms.append(actionForm('Create Invoice',[customer,price,quantity],'Create Invoice',async()=>{await idempotent('/v1/invoices',{customer_id:customer.input.value,lines:[{price_id:price.input.value,quantity:Number(quantity.input.value)}]});await boot();return VeltraBrand.text("Invoice created.");}));
+    const subcustomer=selectField('Subscription Customer',choices),recurring=selectField('Recurring Price',prices.filter(p=>p.interval!=='one_time').map(p=>[p.id,money(p.unit_amount)+' / '+VeltraBrand.status(p.interval)])),scenario=selectField('Payment Scenario',[['tok_success',VeltraBrand.text("Simulate success")],['tok_declined',VeltraBrand.text("Simulate decline")]]);
+    forms.append(actionForm('Start Subscription',[subcustomer,recurring,scenario],'Create Subscription',async()=>{await idempotent('/v1/subscriptions',{customer_id:subcustomer.input.value,price_id:recurring.input.value,payment_token:scenario.input.value});await boot();return VeltraBrand.text("Subscription created.");}));
     const days=field('Advance Days','number');days.input.min='1';days.input.max='3650';days.input.value='30';
-    const clockPanel=actionForm('Sandbox Clock',[days],'Advance Clock',async()=>{if(!confirmText('Advance the sandbox clock and process due renewals?'))return 'Canceled.';await post('/v1/billing/clock/advance',{days:Number(days.input.value)});await boot();});clockPanel.append(el('p','Current simulated time: '+displayDate(clock.current_time)));forms.append(clockPanel);
-    const customerLink=box('Create Billing Customer');const link=el('a','Manage customers →');link.href='/customers';customerLink.append(link);forms.append(customerLink);root.append(forms);
+    const clockPanel=actionForm('Sandbox Clock',[days],'Advance Clock',async()=>{if(!confirmText(VeltraBrand.text("Advance the sandbox clock and process due renewals?")))return 'Canceled.';await post('/v1/billing/clock/advance',{days:Number(days.input.value)});await boot();});clockPanel.append(el('p',VeltraBrand.text("Current simulated time: ")+displayDate(clock.current_time)));forms.append(clockPanel);
+    const customerLink=box('Create Billing Customer');const link=el('a',VeltraBrand.text("Manage customers →"));link.href='/customers';customerLink.append(link);forms.append(customerLink);root.append(forms);
   }
   async function identity(me){
     const [state,history]=await Promise.all([api('/v1/identity'),api('/v1/identity/history')]);
-    const root=$('content'),banner=box('Synthetic Verification Only','Never enter real names, government IDs or documents. Restrictions are enforced by the backend.');banner.classList.add('ops-help');banner.append(status(state.state));root.append(banner);
+    const root=$('content'),banner=box('Synthetic Verification Only',VeltraBrand.text("Never enter real names, government IDs or documents. Restrictions are enforced by the backend."));banner.classList.add('ops-help');banner.append(status(state.state));root.append(banner);
     const layout=el('div',undefined,'overview-grid');
     const business=field('Business Reference'),individual=field('Individual Reference'),ownership=field('Ownership Reference');
     for(const [f,prefix] of [[business,'syn_business_'],[individual,'syn_person_'],[ownership,'syn_owner_']]){f.input.pattern=prefix+'[a-zA-Z0-9_-]{1,64}';f.input.value=prefix+'demo';}
     const submit=actionForm('Business Verification',[business,individual,ownership],'Submit For Review',async()=>{
-      await post('/v1/identity/submit',{business_label:business.input.value,individual_reference:individual.input.value,ownership_reference:ownership.input.value});await boot();return 'Submitted. New captures are suspended until approval.';
-    });submit.append(el('p','Capture capability: '+state.charge_capability));
+      await post('/v1/identity/submit',{business_label:business.input.value,individual_reference:individual.input.value,ownership_reference:ownership.input.value});await boot();return VeltraBrand.text("Submitted. New captures are suspended until approval.");
+    });submit.append(el('p',VeltraBrand.text("Capture capability: ")+VeltraBrand.status(state.charge_capability)));
     state.requirements.forEach(r=>submit.append(status(r)));
-    const review=box('Review History');if(!history.length)review.append(empty('No review records yet.'));
-    history.forEach(r=>review.append(rec(r.previous_state+' → '+r.state,r.reason+' · '+r.role+' · '+r.actor_id+' · '+displayDate(r.created_at))));
+    const review=box('Review History');if(!history.length)review.append(empty(VeltraBrand.text("No review records yet.")));
+    history.forEach(r=>review.append(rec(VeltraBrand.status(r.previous_state)+' → '+VeltraBrand.status(r.state),r.reason+' · '+r.role+' · '+r.actor_id+' · '+displayDate(r.created_at))));
     add(layout,submit,review);root.append(layout);
     if(me.role==='platform_reviewer'){
       const queue=await api('/v1/admin/identity?purpose=sandbox_capture');
-      const cases=box('Purpose-Scoped Review Queue','Sandbox capture verification only. At most 100 cases are shown.');
-      if(!queue.length)cases.append(empty('No eligible verification cases.'));
+      const cases=box('Purpose-Scoped Review Queue',VeltraBrand.text("Sandbox capture verification only. At most 100 cases are shown."));
+      if(!queue.length)cases.append(empty(VeltraBrand.text("No eligible verification cases.")));
       const merchant=field('Merchant ID'),action=selectField('Review Action',['assign','request_information','approve','reject','restrict','reopen','expire'].map(x=>[x,VeltraBrand.status(x)])),reason=field('Review Reason','textarea');reason.input.minLength=5;reason.input.maxLength=500;
-      const requested=selectField('Requested Requirement',[['synthetic_business','Business reference'],['synthetic_individual','Individual reference'],['synthetic_ownership','Ownership reference']]);
+      const requested=selectField('Requested Requirement',[['synthetic_business',VeltraBrand.text("Business reference")],['synthetic_individual',VeltraBrand.text("Individual reference")],['synthetic_ownership',VeltraBrand.text("Ownership reference")]]);
       queue.forEach(c=>{const row=rec(c.business_label,c.merchant_id,c.state);row.append(button('Inspect Verification Case',async()=>{
         try{const data=await api('/v1/admin/identity/'+encodeURIComponent(c.merchant_id)+'?purpose=sandbox_capture');
           merchant.input.value=c.merchant_id;
-          detail('Verification case',{Merchant:c.merchant_id,State:data.state,Reviewer:data.reviewer_id,Requirements:data.requirements.join(', '),History:JSON.stringify(data.history)});
+          detail(VeltraBrand.text("Verification case"),{Merchant:c.merchant_id,State:data.state,Reviewer:data.reviewer_id,Requirements:data.requirements.join(', '),History:JSON.stringify(data.history)});
         }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
       },true));cases.append(row);});root.append(cases);
       root.append(actionForm('Platform Review',[merchant,action,reason,requested],'Record Review Decision',async()=>{
-        if(!confirmText('Record this identity review decision?'))return 'Canceled.';
+        if(!confirmText(VeltraBrand.text("Record this identity review decision?")))return 'Canceled.';
         const payload={action:action.input.value,reason:reason.input.value};
         if(action.input.value==='request_information')payload.requirements=[requested.input.value];
-        const result=await post('/v1/admin/identity/'+encodeURIComponent(merchant.input.value)+'/review',payload);await boot();return 'Recorded: '+result.state;
+        const result=await post('/v1/admin/identity/'+encodeURIComponent(merchant.input.value)+'/review',payload);await boot();return 'Recorded: '+VeltraBrand.status(result.state);
       }));
     }
   }
   async function connect(){
     const [accounts,history,payments]=await Promise.all([api('/v1/connect/accounts'),api('/v1/connect/history'),api('/v1/payment_intents')]);
-    const root=$('content'),summary=box('How A Simulated Split Works','One captured payment → balanced allocations. No real funds move. Refunds compensate the original split; payouts remain simulated records.');
+    const root=$('content'),summary=box('How A Simulated Split Works',VeltraBrand.text("One captured payment → balanced allocations. No real funds move. Refunds compensate the original split; payouts remain simulated records."));
     const totals=el('div',undefined,'ops-grid three');
-    for(const [label,amount] of [['Payment allocations',history.allocations.reduce((n,a)=>n+a.amount,0)],['Platform allocation',history.allocations.reduce((n,a)=>n+a.platform_fee,0)],['Seller allocation',history.allocations.reduce((n,a)=>n+a.seller_amount,0)]]){
+    for(const [label,amount] of [[VeltraBrand.text("Payment allocations"),history.allocations.reduce((n,a)=>n+a.amount,0)],[VeltraBrand.text("Platform allocation"),history.allocations.reduce((n,a)=>n+a.platform_fee,0)],[VeltraBrand.text("Seller allocation"),history.allocations.reduce((n,a)=>n+a.seller_amount,0)]]){
       const panel=rec(label,money(amount));totals.append(panel);
     }summary.append(totals);root.append(summary);
-    const list=box('Connected Accounts','Synthetic seller records. A negative available balance records debt after a refund of an already paid allocation.');
-    if(!accounts.length)list.append(empty('No connected accounts yet.'));
+    const list=box('Connected Accounts',VeltraBrand.text("Synthetic seller records. A negative available balance records debt after a refund of an already paid allocation."));
+    if(!accounts.length)list.append(empty(VeltraBrand.text("No connected accounts yet.")));
     accounts.forEach(a=>{
-      const row=rec(a.reference,'Available '+money(a.balance.available)+' · Allocated '+money(a.balance.allocated)+' · Refunded '+money(a.balance.compensated)+' · Paid out '+money(a.balance.paid_out),a.state);
+      const row=rec(a.reference,'Available '+money(a.balance.available)+' · Allocated '+money(a.balance.allocated)+' · Refunded '+money(a.balance.compensated)+VeltraBrand.text(" · Paid out ")+money(a.balance.paid_out),a.state);
       const msg=feedback(row);
-      for(const state of ['verified','restricted']){const b=button(state==='verified'?'Simulate verification':'Restrict seller',()=>guarded(b,msg,async()=>{
-        const reason=prompt('Reason for this synthetic seller state change');if(!reason)return 'Canceled.';
+      for(const state of ['verified','restricted']){const b=button(state==='verified'?VeltraBrand.text("Simulate verification"):VeltraBrand.text("Restrict seller"),()=>guarded(b,msg,async()=>{
+        const reason=prompt(VeltraBrand.text("Reason for this synthetic seller state change"));if(!reason)return 'Canceled.';
         await post('/v1/connect/accounts/'+encodeURIComponent(a.id)+'/onboarding',{state,reason});await boot();
       }),true);row.append(b);}
       list.append(row);
@@ -242,66 +242,66 @@
     const payment=selectField('Captured Payment',payments.filter(p=>p.status==='succeeded').map(p=>[p.id,p.id+' · '+money(p.amount)]));
     const fee=field('Platform Fee (Centavos)','number');fee.input.value='0';fee.input.min='0';fee.input.step='1';
     forms.append(actionForm('Allocate Captured Payment',[seller,payment,fee],'Record Balanced Allocation',async()=>{
-      if(!confirmText('Allocate this captured sandbox payment?'))return 'Canceled.';
+      if(!confirmText(VeltraBrand.text("Allocate this captured sandbox payment?")))return 'Canceled.';
       await idempotent('/v1/connect/allocations',{account_id:seller.input.value,payment_intent_id:payment.input.value,platform_fee:Number(fee.input.value)});await boot();
     }));
     const receiver=selectField('Payout Seller',accounts.filter(a=>a.state==='verified').map(a=>[a.id,a.reference]));
     const amount=field('Payout Amount (Centavos)','number');amount.input.min='1';amount.input.step='1';
     forms.append(actionForm('Simulated Payout',[receiver,amount],'Record Simulated Payout',async()=>{
-      if(!confirmText('Record a simulated payout? No bank transfer occurs.'))return 'Canceled.';
+      if(!confirmText(VeltraBrand.text("Record a simulated payout? No bank transfer occurs.")))return 'Canceled.';
       await idempotent('/v1/connect/accounts/'+encodeURIComponent(receiver.input.value)+'/payouts',{amount:Number(amount.input.value)});await boot();
     }));root.append(forms);
     const records=box('Allocation And Audit History');
     for(const [kind,rows] of Object.entries(history)){
-      records.append(el('h3',kind));if(!rows.length)records.append(empty('No records yet.'));
+      records.append(el('h3',VeltraBrand.status(kind)));if(!rows.length)records.append(empty(VeltraBrand.text("No records yet.")));
       rows.forEach(r=>records.append(rec(r.id,JSON.stringify(r))));
     }root.append(records);
   }
   async function automate(){
     const data=await api('/v1/automate'),root=$('content');
-    const safeguards=box('Execution Safeguards','Only non-financial scenario generation is supported. Every execution needs owner approval. Policy versions and audit records are immutable.');
+    const safeguards=box('Execution Safeguards',VeltraBrand.text("Only non-financial scenario generation is supported. Every execution needs owner approval. Policy versions and audit records are immutable."));
     safeguards.append(status(data.stopped?'stopped':'enabled'));
-    const msg=feedback(safeguards),kill=button(data.stopped?'Resume automation':'Stop all automation',()=>guarded(kill,msg,async()=>{
-      const reason=prompt('Reason for changing the automation kill switch');if(!reason)return 'Canceled.';
+    const msg=feedback(safeguards),kill=button(data.stopped?VeltraBrand.text("Resume automation"):VeltraBrand.text("Stop all automation"),()=>guarded(kill,msg,async()=>{
+      const reason=prompt(VeltraBrand.text("Reason for changing the automation kill switch"));if(!reason)return 'Canceled.';
       await post('/v1/automate/control',{stopped:!data.stopped,reason});await boot();
     }),!data.stopped);safeguards.append(kill);root.append(safeguards);
-    const layout=el('div',undefined,'ops-grid'),rules=box('Automation Rules','Create a new version with the same key to supersede an existing policy.');
-    if(!data.rules.length)rules.append(empty('No automation rules yet.'));
-    data.rules.forEach(r=>rules.append(rec(r.rule_key+' · v'+r.version,r.trigger+' · amount ≥ '+r.minimum_amount+' centavos → '+r.action+' · '+r.horizon_days+' days',r.enabled?'enabled':'paused')));
-    const key=field('Rule Key'),trigger=selectField('Trigger',[['payment_intent.succeeded','Payment succeeded'],['refund.succeeded','Refund succeeded']]);
+    const layout=el('div',undefined,'ops-grid'),rules=box('Automation Rules',VeltraBrand.text("Create a new version with the same key to supersede an existing policy."));
+    if(!data.rules.length)rules.append(empty(VeltraBrand.text("No automation rules yet.")));
+    data.rules.forEach(r=>rules.append(rec(r.rule_key+' · v'+r.version,r.trigger+' · Amount ≥ '+r.minimum_amount+' Centavos → '+r.action+' · '+r.horizon_days+' Days',r.enabled?'enabled':'paused')));
+    const key=field('Rule Key'),trigger=selectField('Trigger',[['payment_intent.succeeded',VeltraBrand.text("Payment succeeded")],['refund.succeeded',VeltraBrand.text("Refund succeeded")]]);
     const minimum=field('Minimum Amount (Centavos)','number');minimum.input.min='0';minimum.input.step='1';minimum.input.value='0';
-    const horizon=selectField('Scenario Horizon',[[7,'7 days'],[30,'30 days'],[90,'90 days']]),enabled=selectField('Policy Status',[['true','Enabled'],['false','Paused']]),reason=field('Policy Reason','textarea');reason.input.minLength=5;
+    const horizon=selectField('Scenario Horizon',[[7,'7 Days'],[30,'30 Days'],[90,'90 Days']]),enabled=selectField('Policy Status',[['true','Enabled'],['false','Paused']]),reason=field('Policy Reason','textarea');reason.input.minLength=5;
     const form=actionForm('Create Policy Version',[key,trigger,minimum,horizon,enabled,reason],'Save Policy Version',async()=>{
       await post('/v1/automate/rules',{rule_key:key.input.value,trigger:trigger.input.value,minimum_amount:Number(minimum.input.value),horizon_days:Number(horizon.input.value),enabled:enabled.input.value==='true',reason:reason.input.value});await boot();
     });add(layout,rules,form);root.append(layout);
-    const runs=box('Execution Records','The tenant-scoped worker discovers events and executes approved records. Start it with the documented CLI worker command.');
+    const runs=box('Execution Records',VeltraBrand.text("The tenant-scoped worker discovers events and executes approved records. Start it with the documented CLI worker command."));
     const queueMsg=feedback(runs),scan=button('Discover Eligible Events',()=>guarded(scan,queueMsg,async()=>{await post('/v1/automate/enqueue',{});await boot();}));runs.append(scan);
-    if(!data.executions.length)runs.append(empty('No execution records yet.'));
+    if(!data.executions.length)runs.append(empty(VeltraBrand.text("No execution records yet.")));
     data.executions.forEach(r=>{const row=rec(r.id,'Source '+r.event_id+' · Policy '+r.rule_id+' · Attempts '+r.attempts+' · Result '+(r.result_id||'—')+' · Error '+(r.last_error||'—'),r.status);
       if(r.status==='awaiting_approval'){
         const message=feedback(row);
-        for(const decision of ['approve','reject']){const b=button(decision==='approve'?'Approve execution':'Reject execution',()=>guarded(b,message,async()=>{
-          const note=prompt('Reason for this execution decision');if(!note)return 'Canceled.';
+        for(const decision of ['approve','reject']){const b=button(decision==='approve'?VeltraBrand.text("Approve execution"):VeltraBrand.text("Reject execution"),()=>guarded(b,message,async()=>{
+          const note=prompt(VeltraBrand.text("Reason for this execution decision"));if(!note)return 'Canceled.';
           await post('/v1/automate/executions/'+encodeURIComponent(r.id)+'/decision',{decision,reason:note});await boot();
         }),decision==='reject');row.append(b);}
       }runs.append(row);
     });root.append(runs);
-    const log=box('Automation Audit History');if(!data.audit.length)log.append(empty('No audit records yet.'));
+    const log=box('Automation Audit History');if(!data.audit.length)log.append(empty(VeltraBrand.text("No audit records yet.")));
     data.audit.forEach(a=>log.append(rec(a.reason,a.actor_id+' · '+a.role+' · '+displayDate(a.created_at)+' · '+a.previous_state+' → '+a.resulting_state)));root.append(log);
   }
   async function administration(me){
-    const root=$('content');if(me.role!=='platform_admin'){root.append(box('Platform Administrator Required','Ordinary merchant sessions have no platform-wide administrative access. Identity reviewers use the separate Identity queue.'));return;}
-    const merchants=await api('/v1/admin/merchants?purpose=sandbox_operations'),list=box('Merchant Oversight','At most 100 merchants are shown. Every inspection requires a reason and records an audit event.');
+    const root=$('content');if(me.role!=='platform_admin'){root.append(box('Platform Administrator Required',VeltraBrand.text("Ordinary merchant sessions have no platform-wide administrative access. Identity reviewers use the separate Identity queue.")));return;}
+    const merchants=await api('/v1/admin/merchants?purpose=sandbox_operations'),list=box('Merchant Oversight',VeltraBrand.text("At most 100 merchants are shown. Every inspection requires a reason and records an audit event."));
     merchants.forEach(m=>{const row=rec(m.name,m.id),msg=feedback(row);
       const inspect=button('Inspect Merchant',()=>guarded(inspect,msg,async()=>{
-        const reason=prompt('Operational purpose and reason for inspecting this merchant');if(!reason)return 'Canceled.';
+        const reason=prompt(VeltraBrand.text("Operational purpose and reason for inspecting this merchant"));if(!reason)return 'Canceled.';
         const data=await post('/v1/admin/merchants/'+encodeURIComponent(m.id)+'/inspect',{reason});
-        const panel=detail('Merchant '+m.name,{ID:m.id,'Identity state':data.identity_state});
-        for(const [key,rows] of Object.entries(data))if(Array.isArray(rows)){const section=box(key.replaceAll('_',' '));if(!rows.length)section.append(empty('No records.'));rows.forEach(r=>section.append(rec(r.id||r.event_id||key,JSON.stringify(r))));panel.append(section);}
-        const entity=selectField('Investigation Entity Type',[['merchant','Merchant'],['dispute','Dispute'],['settlement','Settlement'],['risk_review','Risk review'],['automation','Automation']]);
+        const panel=detail('Merchant '+m.name,{ID:m.id,"Identity State":data.identity_state});
+        for(const [key,rows] of Object.entries(data))if(Array.isArray(rows)){const section=box(key.replaceAll('_',' '));if(!rows.length)section.append(empty(VeltraBrand.text("No records.")));rows.forEach(r=>section.append(rec(r.id||r.event_id||key,JSON.stringify(r))));panel.append(section);}
+        const entity=selectField('Investigation Entity Type',[['merchant','Merchant'],['dispute','Dispute'],['settlement','Settlement'],['risk_review',VeltraBrand.text("Risk review")],['automation','Automation']]);
         const id=field('Affected Entity ID');id.input.value=m.id;
         const outcome=selectField('Investigation Outcome',[['open','Open'],['reviewed','Reviewed'],['escalated','Escalated']]),note=field('Investigation Reason','textarea');note.input.minLength=5;
-        panel.append(actionForm('Record Investigation',[entity,id,outcome,note],'Record Investigation',async()=>{await post('/v1/admin/merchants/'+encodeURIComponent(m.id)+'/investigations',{entity_type:entity.input.value,entity_id:id.input.value,outcome:outcome.input.value,reason:note.input.value});return 'Investigation recorded.';}));
+        panel.append(actionForm('Record Investigation',[entity,id,outcome,note],'Record Investigation',async()=>{await post('/v1/admin/merchants/'+encodeURIComponent(m.id)+'/investigations',{entity_type:entity.input.value,entity_id:id.input.value,outcome:outcome.input.value,reason:note.input.value});return VeltraBrand.text("Investigation recorded.");}));
       }),true);row.append(inspect);list.append(row);
     });root.append(list);
   }
@@ -312,71 +312,71 @@
     const reason=field('Privacy Action Reason','textarea');reason.input.minLength=5;
     root.append(actionForm('Export Synthetic Merchant Data',[reason],'Download Data Export',async()=>{
       const data=await post('/v1/privacy/export',{reason:reason.input.value}),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=el('a');
-      link.href=url;link.download='veltra-synthetic-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'Export downloaded.';
+      link.href=url;link.download='veltra-synthetic-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return VeltraBrand.text("Export downloaded.");
     }));
-    const contacts=box('Eligible Contact Anonymization','Financial references and immutable history remain intact. Only synthetic customer name/email fields are anonymized.');
+    const contacts=box('Eligible Contact Anonymization',VeltraBrand.text("Financial references and immutable history remain intact. Only synthetic customer name/email fields are anonymized."));
     customers.forEach(c=>{const row=rec(c.name,c.email),msg=feedback(row),b=button('Anonymize Contact',()=>guarded(b,msg,async()=>{
-      const reason=prompt('Reason for anonymizing this synthetic contact');if(!reason)return 'Canceled.';
-      if(!confirmText('Permanently anonymize this synthetic customer contact?'))return 'Canceled.';
+      const reason=prompt(VeltraBrand.text("Reason for anonymizing this synthetic contact"));if(!reason)return 'Canceled.';
+      if(!confirmText(VeltraBrand.text("Permanently anonymize this synthetic customer contact?")))return 'Canceled.';
       await post('/v1/privacy/customers/'+encodeURIComponent(c.id)+'/anonymize',{reason});await boot();
     }),true);row.append(b);contacts.append(row);});root.append(contacts);
     const log=box('Privacy Audit Records');data.audit.forEach(a=>log.append(rec(a.action,a.actor_id+' · '+a.reason+' · '+displayDate(a.created_at))));root.append(log);
   }
   async function security(me){
     const data=await api('/v1/security'),root=$('content');
-    const mfa=box('Multi-Factor Authentication',data.mfa_enabled?'MFA is enabled. Codes cannot be reused.':'MFA is not enabled. Setup requires an operator-configured encryption key.');
+    const mfa=box('Multi-Factor Authentication',data.mfa_enabled?VeltraBrand.text("MFA is enabled. Codes cannot be reused."):VeltraBrand.text("MFA is not enabled. Setup requires an operator-configured encryption key."));
     const password=field('Current Password','password'),code=field('Authenticator Or Recovery Code','text',false);
-    const enrollment=actionForm('Authenticator enrollment',[password,code],data.mfa_enabled?'Disable MFA':'Enable MFA',async()=>{
+    const enrollment=actionForm(VeltraBrand.text("Authenticator enrollment"),[password,code],data.mfa_enabled?'Disable MFA':'Enable MFA',async()=>{
       const path=data.mfa_enabled?'/v1/security/mfa/disable':'/v1/security/mfa/enable';
       await post(path,{password:password.input.value,code:code.input.value});password.input.value='';code.input.value='';await boot();
     });
     if(!data.mfa_enabled){const msg=feedback(enrollment),setup=button('Start MFA Setup',()=>guarded(setup,msg,async()=>{
       const response=await post('/v1/security/mfa/setup',{password:password.input.value});
-      detail('Save new authenticator credentials once',{'New secret':response.new_secret,'Recovery codes':response.new_recovery_codes.join('\n'),Instructions:response.instructions});
+      detail(VeltraBrand.text("Save new authenticator credentials once"),{"New Secret":response.new_secret,"Recovery Codes":response.new_recovery_codes.join('\n'),Instructions:response.instructions});
     }),true);setup.disabled=!data.mfa_configured;enrollment.append(setup);}
     mfa.append(enrollment);root.append(mfa);
     const sessions=box('Your Sessions');data.sessions.forEach(s=>{const row=rec(s.id,'Expires '+displayDate(s.expires_at)),msg=feedback(row),b=button('Revoke Session',()=>guarded(b,msg,async()=>{
-      if(!confirmText('Revoke this session?'))return 'Canceled.';await post('/v1/security/sessions/'+encodeURIComponent(s.id)+'/revoke',{reason:'Revoked from account security settings'});await boot();
+      if(!confirmText(VeltraBrand.text("Revoke this session?")))return 'Canceled.';await post('/v1/security/sessions/'+encodeURIComponent(s.id)+'/revoke',{reason:'Revoked from account security settings'});await boot();
     }),true);row.append(b);sessions.append(row);});root.append(sessions);
     if(me.role==='owner'){
-      const keys=box('Scoped API Keys','Existing secrets are never displayed. New secrets appear once. Keys expire within 90 days.');
+      const keys=box('Scoped API Keys',VeltraBrand.text("Existing secrets are never displayed. New secrets appear once. Keys expire within 90 days."));
       const secretProof=()=>new Promise((resolve,reject)=>{
-        const panel=detail('Confirm credential change',{}),form=el('form',undefined,'ops-form');
+        const panel=detail(VeltraBrand.text("Confirm credential change"),{}),form=el('form',undefined,'ops-form');
         const password=field('Confirm Account Password','password'),code=field('Fresh Authenticator Or Recovery Code','text',data.mfa_enabled);
         const submit=button('Confirm Credential Change',()=>{});submit.type='submit';add(form,password.wrap,code.wrap,submit);panel.append(form);
-        const canceled=()=>reject(Error('Credential change canceled.'));$('detail-dialog').addEventListener('close',canceled,{once:true});
+        const canceled=()=>reject(Error(VeltraBrand.text("Credential change canceled.")));$('detail-dialog').addEventListener('close',canceled,{once:true});
         form.onsubmit=e=>{e.preventDefault();const proof={password:password.input.value,code:code.input.value};
           $('detail-dialog').removeEventListener('close',canceled);$('detail-dialog').close();resolve(proof);};
       });
       data.keys.forEach(k=>{const row=rec(k.name,k.prefix+'… · '+k.scopes.join(', ')+' · Expires '+displayDate(k.expires_at),k.revoked?'revoked':'active'),msg=feedback(row);
         if(!k.revoked){const rotate=button('Rotate Key',()=>guarded(rotate,msg,async()=>{
-          const result=await post('/v1/security/keys/'+encodeURIComponent(k.id)+'/rotate',{name:k.name,scopes:k.scopes,days:30,...(await secretProof())});await boot();detail('Save new key once',{'New secret':result.new_secret});
+          const result=await post('/v1/security/keys/'+encodeURIComponent(k.id)+'/rotate',{name:k.name,scopes:k.scopes,days:30,...(await secretProof())});await boot();detail(VeltraBrand.text("Save new key once"),{"New Secret":result.new_secret});
         }),true),revoke=button('Revoke Key',()=>guarded(revoke,msg,async()=>{await post('/v1/security/keys/'+encodeURIComponent(k.id)+'/revoke',await secretProof());await boot();}),true);add(row,rotate,revoke);}keys.append(row);
       });
       const name=field('Key Name'),scope=selectField('Credential Scope',data.allowed_scopes.map(s=>[s,s])),days=field('Key Lifetime (Days)','number');days.input.value='30';days.input.min='1';days.input.max='90';
       keys.append(actionForm('Create Scoped Key',[name,scope,days],'Create Key',async()=>{
-        const result=await post('/v1/security/keys',{name:name.input.value,scopes:[scope.input.value],days:Number(days.input.value),...(await secretProof())});await boot();detail('Save new key once',{'New secret':result.new_secret});
+        const result=await post('/v1/security/keys',{name:name.input.value,scopes:[scope.input.value],days:Number(days.input.value),...(await secretProof())});await boot();detail(VeltraBrand.text("Save new key once"),{"New Secret":result.new_secret});
       }));root.append(keys);
-      const members=await api('/v1/security/members'),access=box('Merchant Memberships','Roles apply within this merchant. Platform roles cannot be assigned here. Multi-merchant membership is not supported.');
+      const members=await api('/v1/security/members'),access=box('Merchant Memberships',VeltraBrand.text("Roles apply within this merchant. Platform roles cannot be assigned here. Multi-merchant membership is not supported."));
       members.forEach(m=>{const row=rec(m.email,m.id,m.role),msg=feedback(row);
         if(!['owner','platform_admin','platform_reviewer'].includes(m.role)){
           const b=button('Change Member Role',()=>guarded(b,msg,async()=>{
             const role=prompt('Role: viewer, developer, finance, privacy_officer or disabled');if(!role)return 'Canceled.';
-            const reason=prompt('Reason for access change');if(!reason)return 'Canceled.';
+            const reason=prompt(VeltraBrand.text("Reason for access change"));if(!reason)return 'Canceled.';
             await post('/v1/security/members/'+encodeURIComponent(m.id)+'/role',{role,reason});await boot();
           }),true);row.append(b);
         }access.append(row);
       });
       const email=field('Member Email','email'),initial=field('Initial Member Password','password');initial.input.minLength=12;
-      const role=selectField('Member Role',['viewer','developer','finance','privacy_officer'].map(r=>[r,r])),reason=field('Membership Reason','textarea');reason.input.minLength=5;
+      const role=selectField('Member Role',['viewer','developer','finance','privacy_officer'].map(r=>[r,VeltraBrand.status(r)])),reason=field('Membership Reason','textarea');reason.input.minLength=5;
       access.append(actionForm('Create Merchant Membership',[email,initial,role,reason],'Add Member',async()=>{
         await post('/v1/security/members',{email:email.input.value,password:initial.input.value,role:role.input.value,reason:reason.input.value});initial.input.value='';await boot();
       }));const reviewMsg=feedback(access),review=button('Record Access Review',()=>guarded(review,reviewMsg,async()=>{
-        const reason=prompt('Access review findings and reason');if(!reason)return 'Canceled.';
+        const reason=prompt(VeltraBrand.text("Access review findings and reason"));if(!reason)return 'Canceled.';
         await post('/v1/security/access_reviews',{reason});await boot();
       }),true);access.append(review);root.append(access);
     }
-    const logs=box('Security Logs','Login limit: 10 attempts per email/minute. Authenticated limit: 600 requests per credential/minute.');
+    const logs=box('Security Logs',VeltraBrand.text("Login limit: 10 attempts per email/minute. Authenticated limit: 600 requests per credential/minute."));
     data.logs.forEach(l=>logs.append(rec(l.action,l.actor_id+' · '+l.role+' · '+l.reason+' · '+displayDate(l.created_at))));root.append(logs);
   }
   boot();

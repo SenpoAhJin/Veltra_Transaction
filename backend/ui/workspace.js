@@ -73,6 +73,8 @@ async function load() {
     $('#risk-count').textContent = summary.open_risk_reviews;
     $('#alerts').replaceChildren(node('div', `${summary.open_risk_reviews} Pending Risk Review(s)`, 'alert'), node('div', `${payments.filter(p => p.status === 'processing').length} Processing Outcome(s) In The Latest 100 Payments`, 'alert'));
     $('#alerts').append(node('small', VeltraBrand.text("Open Risk for pending reviews. Inspect processing payments from Payments.")));
+    const fees=await api('/v1/fees/summary');
+    $('#alerts').append(node('p','Veltra Platform Fees: ' + money(fees.total_platform_fees) + ' | Refunded Fees: ' + money(fees.refunded_platform_fees) + ' | Net Retained Fees: ' + money(fees.net_retained_platform_fees)));
     renderChart(); renderTable();
   } catch (error) {if(document.documentElement.classList.contains('session-locked'))VeltraSession.leave();payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = VeltraBrand.text("Records unavailable"); $('#empty').hidden = true;}
   finally {$('#loading').hidden = true;}
@@ -108,6 +110,14 @@ async function showDetail(id) {
     const p = await api('/v1/payment_intents/' + id); $('#detail-msg').textContent = '';
     const dl = node('dl'); for (const [label, value] of Object.entries({Reference: p.id, Amount: money(p.amount, p.currency), Status: VeltraBrand.status(p.status), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
     $('#detail').append(dl, node('p', VeltraBrand.text("Sandbox simulation only. No real money was charged.")));
+    const fee = await api('/v1/fees/payments/' + id);
+    if (fee.allocation) {
+      const a = fee.allocation;
+      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':fee.settlement_status, 'Fee Policy':a.policy_version || 'Legacy Manual'})) dl.append(node('dt',label),node('dd',value));
+      const journey = node('details'); journey.append(node('summary','Transaction Journey'));
+      for (const e of fee.events) journey.append(node('p',e.type + ' · ' + e.created_at));
+      $('#detail').append(journey);
+    }
     for (const refund of p.refunds) $('#detail').append(node('p', `Refund ${refund.id}: ${money(refund.amount)} · ${refund.status}`));
     const explain = node('a',VeltraBrand.text("Explain this payment")); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh Details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);

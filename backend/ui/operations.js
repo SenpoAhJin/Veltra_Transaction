@@ -291,6 +291,13 @@
   }
   async function administration(me){
     const root=$('content');if(me.role!=='platform_admin'){root.append(box('Platform Administrator Required',VeltraBrand.text("Ordinary merchant sessions have no platform-wide administrative access. Identity reviewers use the separate Identity queue.")));return;}
+    const fees=await api('/v1/admin/fees'), revenue=box('Platform Fee Revenue','Sandbox ledger records only. No funds collected. Provider costs, taxes and net earnings are unknown.');
+    revenue.append(rec('Gross Payment Volume',money(fees.gross_payment_volume)),rec('Eligible Captured Volume',money(fees.eligible_captured_volume)),rec('Total Platform Fees',money(fees.total_platform_fees)),rec('Refunded Platform Fees',money(fees.refunded_platform_fees)),rec('Net Retained Platform Fees',money(fees.net_retained_platform_fees)));
+    for(const merchant of fees.revenue_by_merchant){
+      const evidence=el('details');evidence.append(el('summary',merchant.merchant_name+' | '+money(merchant.net_retained_platform_fees)));
+      const pre=el('pre',JSON.stringify(merchant,null,2));pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';evidence.append(pre);revenue.append(evidence);
+    }
+    root.append(revenue);
     const status=await api('/v1/admin/integrations'), integrations=box('Integration Status','External Calls Disabled · Live Payments Disabled');
     integrations.append(rec('Ask Veltra','Local Deterministic Assistant'));
     if(status.last_error_category)integrations.append(rec('Configuration Error','Review Server Configuration'));

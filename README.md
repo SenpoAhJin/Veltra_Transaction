@@ -66,3 +66,7 @@ merchant sessions and bearer API/CLI clients remain compatible. Apply
 `0015_merchant_onboarding`). See [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md)
 for the blueprint mapping, guarded transitions, security boundaries and tests.
 Email password reset and email verification are unavailable. Live payments remain disabled.
+
+## Automatic Sandbox Fees
+
+Hosted checkout now snapshots a configurable 2% merchant-paid platform fee and records balanced Connect allocations on successful capture. Open /payment-demo or Run Payment Demo in navigation. Apply Alembic through 0016_platform_fees first. See [SANDBOX_PLATFORM_FEES.md](SANDBOX_PLATFORM_FEES.md) for policy, reports, refunds and verification. Live processing remains disabled.

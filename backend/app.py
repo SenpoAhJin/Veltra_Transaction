@@ -74,6 +74,8 @@ class PaymentIntent(Base):
     description: Mapped[str] = mapped_column(String(240), default="", nullable=False)
     livemode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    fee_policy: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    fee_bps: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
     __table_args__ = (CheckConstraint("amount > 0", name="ck_payment_amount_positive"),)
 
@@ -82,6 +84,7 @@ class PaymentLink(Base):
     __tablename__ = "payment_links"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     merchant_id: Mapped[str] = mapped_column(ForeignKey("merchants.id"), index=True, nullable=False)
+    price_id: Mapped[str | None] = mapped_column(ForeignKey('prices.id'), nullable=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="PHP", nullable=False)
     description: Mapped[str] = mapped_column(String(240), default="", nullable=False)
@@ -625,6 +628,7 @@ class InsightIn(BaseModel):
 
 
 class PaymentLinkIn(BaseModel):
+    price_id: str | None = Field(default=None, max_length=36)
     amount: MinorUnits
     description: str = Field(default="", max_length=240)
 
@@ -898,6 +902,8 @@ def confirm_payment(payment_id: str, body: ConfirmIn, user: User = Depends(curre
         event(db, user.merchant_id, "payment_intent.payment_failed", {"payment_intent_id": row.id})
     else:
         event(db, user.merchant_id, f"payment_intent.{row.status}", {"payment_intent_id": row.id})
+    from backend.platform_fees import apply_fee
+    apply_fee(db, row)
     db.commit()
     return row
 
@@ -928,13 +934,19 @@ def resolve_processing_payment(payment_id: str, body: ConfirmIn, user: User = De
         "currency": row.currency,
         "resolution": "sandbox_unknown_outcome",
     })
+    from backend.platform_fees import apply_fee
+    apply_fee(db, row)
     db.commit()
     return row
 
 
 @app.post("/v1/payment_links", status_code=201)
 def create_payment_link(body: PaymentLinkIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    row = PaymentLink(merchant_id=user.merchant_id, amount=body.amount, currency="PHP", description=body.description)
+    if body.price_id:
+        price = db.scalar(select(Price).where(Price.id==body.price_id, Price.merchant_id==user.merchant_id, Price.active.is_(True)))
+        if not price or price.unit_amount != body.amount:
+            raise HTTPException(422, "Checkout price must match an active merchant price")
+    row = PaymentLink(merchant_id=user.merchant_id, price_id=body.price_id, amount=body.amount, currency="PHP", description=body.description)
     db.add(row)
     db.commit()
     return {"id": row.id, "url": f"/checkout/{row.id}", "amount": row.amount, "currency": row.currency,
@@ -945,7 +957,7 @@ def create_payment_link(body: PaymentLinkIn, user: User = Depends(current_user),
 def list_payment_links(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(PaymentLink).where(PaymentLink.merchant_id == user.merchant_id).order_by(PaymentLink.created_at.desc())).all()
     return [{"id": x.id, "url": f"/checkout/{x.id}", "amount": x.amount, "currency": x.currency,
-             "description": x.description, "status": "paid" if x.payment_intent_id else ("active" if x.active else "inactive"),
+             "description": x.description, "status": (("paid" if db.get(PaymentIntent, x.payment_intent_id).status == "succeeded" else db.get(PaymentIntent, x.payment_intent_id).status) if x.payment_intent_id else ("active" if x.active else "inactive")),
              "payment_intent_id": x.payment_intent_id} for x in rows]
 
 
@@ -963,7 +975,7 @@ def checkout_page(link_id: str, db: Session = Depends(get_db)):
     values = {"MERCHANT": escape(merchant.name),
               "AMOUNT": f"PHP {row.amount // 100:,}.{row.amount % 100:02d}",
               "DESCRIPTION": escape(row.description),
-              "COMPLETED": "true" if row.payment_intent_id else "false"}
+              "COMPLETED": "true" if row.payment_intent_id and db.get(PaymentIntent, row.payment_intent_id).status == "succeeded" else "false"}
     # A single pass prevents merchant text from injecting other placeholders.
     return HTMLResponse(re.sub(r"%%(MERCHANT|AMOUNT|DESCRIPTION|COMPLETED)%%",
                                lambda match: values[match.group(1)], template))
@@ -982,7 +994,7 @@ def pay_payment_link(link_id: str, body: CheckoutIn,
         PaymentLink.id == link_id,
         PaymentLink.merchant_id == link.merchant_id,
         PaymentLink.active.is_(True),
-    ).with_for_update())
+    ).with_for_update().execution_options(populate_existing=True))
     if not link:
         raise HTTPException(404, "Payment link is unavailable")
     if link.payment_intent_id:
@@ -1000,6 +1012,10 @@ def pay_payment_link(link_id: str, body: CheckoutIn,
     db.flush()
     db.add(IdempotencyRecord(merchant_id=link.merchant_id, key=idempotency_key,
                              request_hash=request_hash, resource_id=payment.id))
+    from backend.platform_fees import snapshot_policy
+    payment.fee_policy, payment.fee_bps = snapshot_policy()
+    # Reserve every attempt, including uncertain outcomes, against double charging.
+    link.payment_intent_id = payment.id
     payment.status = simulate_outcome(body.payment_token)
     if payment.status == "succeeded":
         post_ledger(db, link.merchant_id, payment.id, "charge", "provider_clearing", "merchant_payable", payment.amount, payment.currency)
@@ -1009,6 +1025,8 @@ def pay_payment_link(link_id: str, body: CheckoutIn,
         event(db, link.merchant_id, "payment_intent.payment_failed", {"payment_intent_id": payment.id})
     else:
         event(db, link.merchant_id, f"payment_intent.{payment.status}", {"payment_intent_id": payment.id})
+    from backend.platform_fees import apply_fee
+    apply_fee(db, payment)
     db.commit()
     return payment
 
@@ -1285,3 +1303,6 @@ app.include_router(access_router)
 @app.get('/access', response_class=HTMLResponse)
 def account_access():
     return HTMLResponse((UI_DIR / 'access.html').read_text(encoding='utf-8'), headers={'Cache-Control': 'no-store'})
+
+from backend.platform_fees import router as fees_router
+app.include_router(fees_router)

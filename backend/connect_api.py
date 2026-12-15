@@ -33,6 +33,7 @@ class ConnectAllocation(Base):
     amount: Mapped[int]=mapped_column(BigInteger,nullable=False)
     seller_amount: Mapped[int]=mapped_column(BigInteger,nullable=False)
     platform_fee: Mapped[int]=mapped_column(BigInteger,nullable=False)
+    policy_version: Mapped[str | None]=mapped_column(String(80),nullable=True)
     idempotency_key: Mapped[str]=mapped_column(String(255),nullable=False)
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),nullable=False,default=utcnow)
     __table_args__=(CheckConstraint('amount > 0 AND seller_amount >= 0 AND platform_fee >= 0 AND seller_amount + platform_fee = amount'),)
@@ -153,6 +154,7 @@ def allocate(body:AllocationIn,key:str=Header(alias='Idempotency-Key',min_length
     if prior:
         if prior.idempotency_key==key and prior.account_id==body.account_id and prior.platform_fee==body.platform_fee:return output(prior)
         raise HTTPException(409,'Payment already allocated; replay its unchanged idempotency key')
+    if payment.fee_policy:raise HTTPException(409,'Automatic pricing reserves this payment allocation')
     if payment.status!='succeeded':raise HTTPException(409,'Only captured payments can be allocated')
     refunded=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.merchant_id==user.merchant_id,Refund.payment_intent_id==payment.id))
     if refunded:raise HTTPException(409,'Allocate before the first refund')
@@ -160,7 +162,7 @@ def allocate(body:AllocationIn,key:str=Header(alias='Idempotency-Key',min_length
     account=account_row(db,user.merchant_id,body.account_id,True)
     if account.state!='verified':raise HTTPException(403,'Synthetic seller verification required')
     row=ConnectAllocation(merchant_id=user.merchant_id,account_id=account.id,payment_intent_id=payment.id,
-        amount=payment.amount,seller_amount=payment.amount-body.platform_fee,platform_fee=body.platform_fee,idempotency_key=key)
+        amount=payment.amount,seller_amount=payment.amount-body.platform_fee,platform_fee=body.platform_fee,policy_version="manual-v1",idempotency_key=key)
     db.add(row);db.flush()
     if row.seller_amount:post_ledger(db,user.merchant_id,row.id,'connect_seller','merchant_payable','seller:'+account.id,row.seller_amount,payment.currency)
     if row.platform_fee:post_ledger(db,user.merchant_id,row.id,'connect_fee','merchant_payable','connect_platform_fee',row.platform_fee,payment.currency)

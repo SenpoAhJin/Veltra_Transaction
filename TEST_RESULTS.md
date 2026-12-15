@@ -169,3 +169,9 @@ preview includes these real mobile access screens.
 Full blueprint-to-endpoint mapping and limitations: AUTHENTICATION_FLOW.md.
 Password reset, email verification, cookie/CSRF transport migration, commercial
 production readiness, and accessibility certification are not claimed.
+
+## Automatic Sandbox Fees — 2026-12-15
+
+Full regression: 227 passed, 0 failed, 0 skipped in 295.72s, with two existing dependency deprecation warnings. Used disposable PostgreSQL 18 on loopback port 55441, migrated through 0016_platform_fees, with separate restricted API and worker logins. Evidence: ignored .artifacts/payment-fees-final.xml and payment-fees-final.log.
+
+Final focused release checks after the additional policy, migration, rate-display and browser assertions: 29 passed in 30.28s. Includes actual Chromium at 390px and 1440px, registration and sign-in for Veltra Demo Store, product/price/link creation, customer success and receipt, merchant transaction breakdown, authorized platform report, full refund and balanced final entries. Also verifies pending-policy stability after a default-rate change, tiny zero-fee payments, separate non-booking cost schedules, real prior-schema upgrades, concurrent PostgreSQL checkout, manual-allocation exclusion, duplicate concurrent refunds and post-payout compensation. Evidence: .artifacts/payment-fees-release.xml and payment-fees-release.log. Existing six-width mobile checkout acceptance separately passed in the 36-test mobile/fee run. Screenshots: .artifacts/payment-fees/checkout-390.png and transaction-390.png. Live processing remains disabled.

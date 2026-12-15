@@ -22,6 +22,19 @@ form.addEventListener('submit', async event => {
     if (!attempt) {attempt = {key: crypto.randomUUID(), token: scenario.value}; sessionStorage.setItem(storageKey, JSON.stringify(attempt));}
     const response = await fetch(`/v1/checkout/${encodeURIComponent(linkId)}/pay`, {method: 'POST', headers: {'Content-Type': 'application/json', 'Idempotency-Key': attempt.key}, body: JSON.stringify({payment_token: attempt.token})});
     const payment = await response.json(); if (!response.ok) throw Error(typeof payment.detail === 'string' ? payment.detail : VeltraBrand.text("Checkout is unavailable. Contact the merchant."));
-    attempt.payment = payment; sessionStorage.setItem(storageKey, JSON.stringify(attempt)); finish(payment);
+    attempt.payment = payment; sessionStorage.setItem(storageKey, JSON.stringify(attempt)); finish(payment); await loadReceipt();
   } catch (error) {result.textContent = error.message; next.textContent = VeltraBrand.text("The response was interrupted or unavailable. Retry to recover the same attempt; do not start another payment."); button.disabled = false;}
 });
+
+async function loadReceipt() {
+  const response = await fetch('/v1/checkout/' + encodeURIComponent(linkId) + '/receipt');
+  if (!response.ok) return;
+  const receipt = await response.json();
+  if (receipt.receipt_id) {
+    document.querySelector('#receipt')?.remove();
+    const evidence = document.createElement('p'); evidence.id='receipt';
+    evidence.textContent='Sandbox Receipt | ' + receipt.receipt_id + ' | PHP ' + (receipt.amount/100).toFixed(2) + ' | ' + receipt.status;
+    document.querySelector('#checkout-next').append(evidence);
+  }
+}
+loadReceipt();

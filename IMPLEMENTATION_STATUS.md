@@ -90,3 +90,8 @@ Reference: connected Canva design `DAHdskY08jk`, titled **Veltra Access Blueprin
 verified backend, not a claim of pixel parity with Figma or Canva. Password reset,
 email verification, cookie/CSRF transport migration, and production approval remain
 unimplemented. Detailed evidence: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+Integrated the supplied payment UI bundle into the existing standalone route; added dedicated responsive CSS, session gating, safe sign-in return, integer price parsing, transaction-specific fee/refund evidence, readable chronological events and merchant transaction/receipt links. Declined and processing attempts are visible without earned fees. Platform revenue controls require the existing platform-admin role. Provider costs/taxes remain unbooked and live processing remains disabled. Financial write services, fee snapshots, ledger postings, refund compensation, RLS and migrations are preserved.

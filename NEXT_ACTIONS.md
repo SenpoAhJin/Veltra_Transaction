@@ -36,3 +36,8 @@ password reset or email verification; review HttpOnly cookies and CSRF protectio
 across every UI/API/CLI client before changing transport; independently assess
 accessibility, operational key custody, recovery and production readiness. No live
 payment capability is granted by registration, MFA, or orientation.
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+Use `veltra preview mobile` or the current `/payment-demo` route for the standing `testing` request. Reinstall from tracked `scripts/apply_payment_demo_ui.py --project . --dry-run`; do not blindly reapply the older supplied UI over the integrated refinements. Remaining commercial dependencies: approved production operating model and payment partners, reconciliation evidence, legal/regulatory/security review, recovery and operational readiness. Customer-open analytics are not recorded; settlement appears only from actual matched synthetic reconciliation rows. Provider cost/tax schedules do not book actual expenses or calculate net profit.

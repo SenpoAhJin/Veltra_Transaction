@@ -63,10 +63,15 @@ and authenticated MFA enrollment. Registration creates a merchant-owned sandbox
 workspace; optional orientation persists across sessions and devices. Existing
 merchant sessions and bearer API/CLI clients remain compatible. Apply
 `python -m alembic upgrade head` before starting this version (head:
-`0015_merchant_onboarding`). See [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md)
+`0016_platform_fees`). See [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md)
 for the blueprint mapping, guarded transitions, security boundaries and tests.
 Email password reset and email verification are unavailable. Live payments remain disabled.
 
 ## Automatic Sandbox Fees
 
 Hosted checkout now snapshots a configurable 2% merchant-paid platform fee and records balanced Connect allocations on successful capture. Open /payment-demo or Run Payment Demo in navigation. Apply Alembic through 0016_platform_fees first. See [SANDBOX_PLATFORM_FEES.md](SANDBOX_PLATFORM_FEES.md) for policy, reports, refunds and verification. Live processing remains disabled.
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+Open `/payment-demo` for the three-stage guided sandbox: Prepare Checkout, Complete Test Payment, Review Payment Results. Prices are entered in PHP and converted to integer centavos. Sign-in returns to the demo without bypassing MFA. The initial 2% preview is illustrative; saved capture/allocation records determine actual results. `veltra preview mobile`, `desktop`, and `responsive` now open this route. See INTEGRATION_REPORT.md for patch installation and verification evidence.

@@ -469,7 +469,7 @@ def _preview(project: Path | None, mode: str) -> int:
         return result
     print(f"Actual Veltra application: {APP_URL}")
     print("Opening Chromium with device emulation. Close the browser to finish preview.")
-    result = subprocess.run([_python(project), "-m", "veltra.preview", mode, "--url", APP_URL], cwd=project)
+    result = subprocess.run([_python(project), "-m", "veltra.preview", mode, "--url", APP_URL + "/payment-demo"], cwd=project)
     if result.returncode:
         print("Install preview support: python -m pip install -r requirements-dev.txt")
         print("Then: python -m playwright install chromium")

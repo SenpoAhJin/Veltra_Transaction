@@ -2,12 +2,14 @@
 import os
 import json
 from pathlib import Path
+from datetime import timezone
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.app import (Merchant, PaymentIntent, PaymentLink, OutboxEvent, User,
-    current_user, get_db, set_db_context, post_ledger, event, SettlementRow, SettlementBatch, Product, Price)
+    current_user, get_db, set_db_context, post_ledger, event, SettlementRow, SettlementBatch, Product, Price,
+    Refund, LedgerEntry, LedgerTransaction)
 from backend.connect_api import (ConnectedAccount, ConnectAllocation, ConnectCompensation, output)
 from backend.governance_api import admin_role
 
@@ -148,8 +150,25 @@ def journey(payment_id:str, user:User=Depends(current_user), db:Session=Depends(
     if settlement:
         batch = db.get(SettlementBatch, settlement.batch_id)
         timeline.append({'type':'settlement_simulated', 'created_at':batch.created_at})
+    timeline.sort(key=lambda e:e['created_at'].replace(tzinfo=timezone.utc).timestamp())
+    refunds = db.scalars(select(Refund).where(Refund.merchant_id==user.merchant_id,
+        Refund.payment_intent_id==payment_id)).all()
+    compensations = db.scalars(select(ConnectCompensation).where(
+        ConnectCompensation.merchant_id==user.merchant_id,
+        ConnectCompensation.allocation_id==allocation.id)).all() if allocation else []
+    references = [payment_id, *[r.id for r in refunds], *[r.id for r in compensations]]
+    if allocation: references.append(allocation.id)
+    ledger = db.scalars(select(LedgerEntry).join(LedgerTransaction,
+        LedgerEntry.transaction_id==LedgerTransaction.id).where(
+        LedgerEntry.merchant_id==user.merchant_id, LedgerTransaction.merchant_id==user.merchant_id,
+        LedgerTransaction.reference_id.in_(references)).order_by(LedgerEntry.created_at,LedgerEntry.id)).all()
     return {'payment_id':payment.id, 'amount':payment.amount, 'status':payment.status,
         'fee_bps':payment.fee_bps,
+        'refunded_amount':sum(r.amount for r in refunds),
+        'reversed_platform_fee':sum(c.platform_fee for c in compensations),
+        'net_retained_platform_fee':allocation.platform_fee-sum(c.platform_fee for c in compensations) if allocation else None,
+        'ledger_entries':[output(e) for e in ledger],
+        'refunds':[output(r) for r in refunds],
         'allocation':output(allocation) if allocation else None, 'settlement_status':'simulated' if settlement else 'not_recorded',
         'receipt_id':payment.id if payment.status=='succeeded' else None,
         'events':timeline,
@@ -165,6 +184,7 @@ def receipt(link_id:str, db:Session=Depends(get_db)):
     payment=db.get(PaymentIntent,link.payment_intent_id) if link.payment_intent_id else None
     if not payment: raise HTTPException(404,'No payment submitted')
     return {'receipt_id':payment.id if payment.status=='succeeded' else None,
+        'payment_intent_id':payment.id,
         'amount':payment.amount,'currency':payment.currency,'status':payment.status,
         'created_at':payment.created_at,'livemode':False}
 

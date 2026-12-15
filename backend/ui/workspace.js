@@ -76,6 +76,8 @@ async function load() {
     const fees=await api('/v1/fees/summary');
     $('#alerts').append(node('p','Veltra Platform Fees: ' + money(fees.total_platform_fees) + ' | Refunded Fees: ' + money(fees.refunded_platform_fees) + ' | Net Retained Fees: ' + money(fees.net_retained_platform_fees)));
     renderChart(); renderTable();
+    const selected=new URLSearchParams(location.search).get('payment');
+    if(selected && records.some(p=>p.id===selected) && !$('#detail-dialog').open) await showDetail(selected);
   } catch (error) {if(document.documentElement.classList.contains('session-locked'))VeltraSession.leave();payments = []; customers = []; $('#error').textContent = error.message; $('#error').hidden = false; $('#retry').hidden = false; $('#payments').replaceChildren(); $('#volume').textContent = '—'; $('#success').textContent = '—'; $('#risk-count').textContent = '—'; $('#chart').replaceChildren(); $('#alerts').replaceChildren(); $('#row-count').textContent = VeltraBrand.text("Records unavailable"); $('#empty').hidden = true;}
   finally {$('#loading').hidden = true;}
 }
@@ -113,7 +115,7 @@ async function showDetail(id) {
     const fee = await api('/v1/fees/payments/' + id);
     if (fee.allocation) {
       const a = fee.allocation;
-      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':fee.settlement_status, 'Fee Policy':a.policy_version || 'Legacy Manual'})) dl.append(node('dt',label),node('dd',value));
+      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':VeltraBrand.status(fee.settlement_status), 'Fee Policy':a.policy_version || 'Legacy Manual'})) dl.append(node('dt',label),node('dd',value));
       const journey = node('details'); journey.append(node('summary','Transaction Journey'));
       for (const e of fee.events) journey.append(node('p',e.type + ' · ' + e.created_at));
       $('#detail').append(journey);

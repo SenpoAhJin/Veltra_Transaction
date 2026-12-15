@@ -7,7 +7,7 @@ import argparse
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("mobile", "desktop", "responsive"))
-    parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument("--url", default="http://127.0.0.1:8000/payment-demo")
     args = parser.parse_args()
     try:
         from playwright.sync_api import sync_playwright
@@ -16,7 +16,7 @@ def main() -> int:
             browser = playwright.chromium.launch(headless=False)
             widths = [(390, 844)] if args.mode == "mobile" else [(1440, 900)]
             if args.mode == "responsive":
-                widths = [(360, 800), (390, 844), (768, 1024), (1440, 900)]
+                widths = [(320, 720), (360, 800), (375, 812), (390, 844), (414, 896), (430, 932), (1440, 900)]
             for width, height in widths:
                 context = browser.new_context(viewport={"width": width, "height": height},
                     is_mobile=width < 768, has_touch=width < 768)

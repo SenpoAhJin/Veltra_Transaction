@@ -1,1 +1,90 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veltra Payment Demo</title><link rel="stylesheet" href="/assets/workspace.css"><script src="/assets/payment-demo.js" defer></script></head><body class="checkout"><main style="max-width:760px;margin:auto;padding:24px"><a href="/">Veltra Merchant Dashboard</a><h1>Run Payment Demo</h1><p>Sandbox records only. No real funds move. Sign in to your disposable merchant workspace first.</p><a href="/access">Sign In Or Create Account</a><section class="panel"><h2>Prepare Checkout</h2><label>Product Name <input id="demo-product" value="Sample Product" maxlength="160"></label><label>Price In Centavos <input id="demo-amount" value="100000" type="number" min="1" step="1"></label><button id="prepare">Prepare Synthetic Product And Checkout</button><button id="new-demo" type="button">Prepare Another Demo</button><p id="status" role="status"></p><a id="checkout" hidden target="_blank" rel="noopener">Open Customer Checkout</a></section><section class="panel"><h2>Merchant Perspective</h2><button id="refresh">Refresh Payment Evidence</button><div id="evidence"></div><h3>Transaction Journey</h3><ol id="journey"></ol><p id="unsupported"></p><button id="refund" hidden>Refund Entire Sandbox Payment</button><details><summary>Technical Accounting Evidence</summary><pre id="technical" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details></section><section class="panel"><h2>Platform Revenue</h2><p>Platform administrators can inspect a merchant's fee report. Recorded fees are simulated gross revenue; provider costs and taxes are unknown. Net earnings are not calculated.</p><label>Merchant Reference <input id="merchant-ref"></label><button id="platform">Inspect Authorized Revenue</button><pre id="platform-result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="application-name" content="Veltra">
+  <title>Veltra · Payment Demo</title>
+  <link rel="stylesheet" href="/assets/workspace.css">
+  <link rel="stylesheet" href="/assets/payment-demo.css">
+  <script src="/assets/payment-demo.js" defer></script>
+</head>
+<body class="demo-page">
+  <a class="demo-skip" href="#main-content">Skip To Main Content</a>
+  <header class="demo-header">
+    <a class="demo-wordmark" href="/" aria-label="Veltra Home">Veltra</a>
+    <nav class="demo-topnav" aria-label="Demo Navigation">
+      <a href="/">Merchant Workspace</a>
+      <span class="demo-sandbox">● Sandbox · No Live Payments</span>
+    </nav>
+  </header>
+  <main id="main-content" class="demo-main">
+    <div class="demo-hero">
+      <div>
+        <p class="demo-eyebrow">VELTRA / SANDBOX PAYMENT JOURNEY</p>
+        <h1>See How A Payment Works</h1>
+        <p class="demo-subtitle">Create a test checkout, complete a simulated payment, and inspect the recorded platform fee and merchant allocation.</p>
+      </div>
+      <span class="demo-pill" id="workspace-context">Merchant Sign-In Required</span>
+    </div>
+    <section id="auth-banner" class="demo-auth-banner" aria-live="polite">
+      <span class="demo-auth-symbol" aria-hidden="true">🔒</span>
+      <div><strong id="auth-heading">Sign In To Start Your Demo</strong><p id="auth-copy">Sign in before creating a checkout or reviewing payment records.</p></div>
+      <a class="demo-button demo-button-primary" href="/access?screen=signin&amp;next=%2Fpayment-demo">Sign In Or Create Account</a>
+    </section>
+    <div class="demo-layout">
+      <div class="demo-primary">
+        <section class="demo-panel" id="step-one" aria-labelledby="step-one-title">
+          <div class="demo-section-heading"><div class="demo-step-number">1</div><div><p class="demo-overline">MERCHANT SETUP</p><h2 id="step-one-title">Prepare Checkout</h2></div></div>
+          <p class="demo-description">Use a sample product to generate a customer checkout link.</p>
+          <form id="demo-form" novalidate>
+            <div class="demo-fields">
+              <label for="demo-product">Product Name<input id="demo-product" name="product" value="Sample Product" required maxlength="160" autocomplete="off"></label>
+              <label for="demo-amount">Price (PHP)<input id="demo-amount" name="amount" value="1000.00" inputmode="decimal" type="text" required aria-describedby="amount-help"><span id="amount-help" class="demo-field-help">Enter a peso amount. Veltra converts it to integer centavos for the payment API.</span></label>
+            </div>
+            <div class="demo-actions"><button id="prepare" disabled type="submit" class="demo-button demo-button-primary">Create Test Checkout</button><button id="new-demo" type="button" class="demo-button demo-button-light">Start A New Demo</button></div>
+            <p id="status" class="demo-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <section class="demo-panel" id="step-two" aria-labelledby="step-two-title">
+          <div class="demo-section-heading"><div class="demo-step-number">2</div><div><p class="demo-overline">CUSTOMER EXPERIENCE</p><h2 id="step-two-title">Complete Test Payment</h2></div></div>
+          <p class="demo-description">Open customer checkout in a new tab, select a test outcome, and confirm the simulated payment.</p>
+          <div class="demo-next-box" id="checkout-state">
+            <span class="demo-small-icon" aria-hidden="true">↗</span>
+            <div><strong id="checkout-state-title">Checkout Not Created Yet</strong><p id="checkout-state-copy">Create A Test Checkout In Step 1 To Continue.</p></div>
+          </div>
+          <a id="checkout" class="demo-button demo-button-primary demo-checkout-link" hidden target="_blank" rel="noopener noreferrer">Open Customer Checkout <span aria-hidden="true">↗</span></a>
+        </section>
+        <section class="demo-panel" id="step-three" aria-labelledby="step-three-title">
+          <div class="demo-section-heading"><div class="demo-step-number">3</div><div><p class="demo-overline">MERCHANT RESULTS</p><h2 id="step-three-title">Review Payment Results</h2></div></div>
+          <div class="demo-actions"><button id="refresh" disabled type="button" class="demo-button demo-button-light">Refresh Payment Results</button><button id="refund" type="button" class="demo-button demo-button-danger" hidden>Refund Remaining Payment</button></div>
+          <p id="refresh-status" class="demo-feedback" role="status" aria-live="polite"></p>
+          <div class="demo-actions"><a id="receipt-link" hidden target="_blank" rel="noopener" class="demo-button demo-button-light">View Receipt</a><a id="transaction-link" hidden class="demo-button demo-button-light">View Merchant Transaction</a></div><div class="demo-results" id="evidence"><div class="demo-empty"><span aria-hidden="true">▤</span><strong>Payment Results Will Appear Here</strong><p>Complete checkout, then refresh to view its saved amounts and status.</p></div></div>
+          <details class="demo-advanced"><summary>View Transaction Journey</summary><ol id="journey" class="demo-timeline"></ol><p id="unsupported" class="demo-muted"></p></details>
+          <details class="demo-advanced"><summary>View Technical Accounting Evidence</summary><pre id="technical"></pre></details>
+        </section>
+      </div>
+      <aside class="demo-aside" aria-label="Payment Summary And Administrative Tools">
+        <section class="demo-panel demo-fee-panel" aria-labelledby="split-title">
+          <div class="demo-aside-heading"><span class="demo-small-icon" aria-hidden="true">%</span><h2 id="split-title">Payment Fee Breakdown</h2></div>
+          <p class="demo-description">Illustrative 2% preview only. The server applies its configured policy; recorded results may differ from this preview.</p>
+          <div class="demo-gross"><span>Customer Pays</span><strong id="gross-preview">₱1,000.00</strong></div>
+          <div class="demo-share-meter" aria-hidden="true"><span class="demo-merchant-segment"></span><span class="demo-veltra-segment"></span></div>
+          <div class="demo-share-row"><span><i class="demo-legend-green"></i> Merchant Allocation</span><strong id="merchant-preview">₱980.00</strong></div>
+          <div class="demo-share-row"><span><i class="demo-legend-blue"></i> Veltra Fee (2%)</span><strong id="fee-preview">₱20.00</strong></div>
+          <div class="demo-share-total"><span>Total Allocation</span><strong id="total-preview">₱1,000.00</strong></div>
+          <p class="demo-caveat">Provider costs and taxes are not included. These are sandbox accounting records, not collected funds or net profit.</p>
+        </section>
+        <section class="demo-panel demo-admin-panel" aria-labelledby="admin-title">
+          <div class="demo-aside-heading"><span class="demo-small-icon" aria-hidden="true">▣</span><h2 id="admin-title">Platform Revenue</h2></div>
+          <p class="demo-description">Restricted To Authorized Platform Administrators.</p>
+          <p id="admin-notice">Sign in as a platform administrator to review revenue. Merchant sessions cannot access platform reports.</p><div id="admin-controls" hidden><label for="merchant-ref">Merchant Reference<input id="merchant-ref" placeholder="Enter Merchant ID" autocomplete="off"></label>
+          <button id="platform" disabled type="button" class="demo-button demo-button-light demo-full">View Authorized Revenue</button>
+          </div><div id="platform-result" class="demo-platform-result" role="status" aria-live="polite"></div>
+        </section>
+      </aside>
+    </div>
+    <footer class="demo-footer">Veltra Financial Infrastructure & Intelligence · Synthetic Sandbox · No Real Funds Move</footer>
+  </main>
+</body>
+</html>

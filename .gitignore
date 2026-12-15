@@ -1,4 +1,4 @@
-﻿.venv/
+.venv/
 .venv312/
 __pycache__/
 .pytest_cache/
@@ -44,3 +44,7 @@ VELTRA_Intelligent_Workspace_Starter_Patch.zip
 # Local provider credentials
 My_API_Keys/
 My_API_Keys/**
+
+# Original supplied payment UI bundle; canonical source and installer are tracked.
+veltra_payment_demo_ui_patch/
+VELTRA_Payment_Demo_UI_Fix.zip

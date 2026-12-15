@@ -82,3 +82,8 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
   workspace/operations, with API, PostgreSQL and Chromium regression coverage.
 - Password reset/email verification remain unavailable; no approved logo export
   or authentication transport replacement is claimed.
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+Integrated the supplied Payment Demo UI Fix with the existing route structure. Added responsive three-stage UI, PHP validation and illustrative preview, safe sign-in return, expired-session handling, actual failed/processing/succeeded result states, transaction-specific refund/fee reporting and ledger evidence. Added readable event timelines, receipt and merchant transaction links, role-restricted revenue views, installer compatibility tests and SQLite/PostgreSQL Chromium acceptance. Preview commands default to Payment Demo. No financial-write or migration changes; no live processing enabled.

@@ -64,3 +64,8 @@ rotation/expiry review, and compatibility tests across all current interfaces,
 API clients and CLI integrations. No transport migration is claimed here.
 Password reset and email verification are unavailable without an approved
 delivery provider and recovery policy. Live payment processing remains disabled.
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+The payment demo verifies `/v1/me` before protected preparation and before reading merchant results. Missing/expired/revoked sessions disable mutations, clear stale visible evidence and retain only the allowlisted `/payment-demo` sign-in destination. MFA verification remains in the existing access flow. Read-only memberships cannot prepare/refund through the UI; backend role checks remain authoritative. Browser storage remains bearer-based under the existing security model; no cookie/CSRF transport migration is claimed. Customer checkout runs without a merchant session. Public receipt responses add only a payment reference to the prior safe allowlist; merchant ledger, allocations and refund details require tenant-scoped authorization. Platform revenue requires platform_admin on the server. Tests provision synthetic administrator roles directly in disposable databases only. Secrets, local databases, clusters, original supplied bundles and backups are excluded from Git.

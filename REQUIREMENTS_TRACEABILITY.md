@@ -85,3 +85,15 @@ The expanded set contains 48 capabilities (38 original + 10 CLI/workflow items).
 | Password reset/email verification | Unavailable; no approved delivery provider | No reset-success claims or Forgot Password control |
 
 Full state/endpoint/security mapping is in [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
+
+
+## Guided Payment Demo UI - 2026-12-15
+
+| Acceptance | Source And Evidence |
+|---|---|
+| Supplied patch, guarded installation, backups and repeatability | `veltra_payment_demo_ui_patch/`; canonical `scripts/apply_payment_demo_ui.py`; `test_payment_demo_installer.py` |
+| Session gating, expiry, return destination, price validation and keyboard interaction | `payment-demo.js`, `access.js`; `test_platform_fees_browser.py` |
+| Actual capture, fee split, receipt, merchant detail and authorized revenue | Existing checkout/Connect APIs; seven-size Chromium acceptance |
+| Per-payment ledger and cumulative refund evidence | `platform_fees.py`; `test_payment_demo_reporting.py` |
+| Restricted PostgreSQL browser payment, post-payout partial and remaining refund | `test_payment_demo_postgres_browser.py` plus existing concurrent Connect/refund suites |
+| Live processing and commercial approvals | Disabled; approved operating model, partners, security/regulatory review and operational readiness remain external dependencies |

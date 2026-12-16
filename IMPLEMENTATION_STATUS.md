@@ -100,3 +100,8 @@ Integrated the supplied payment UI bundle into the existing standalone route; ad
 ## Payment Links Management ? 2026-12-16
 
 Integrated the supplied merchant workspace and added link details, optional expiry, disable, database-backed creation idempotency, server search/status filtering/pagination, session return navigation and read-only Ask Veltra link/fee evidence. Existing payment outcomes, fees, ledger, refund and settlement services are reused. Customer-open analytics and external sharing providers remain unavailable. Actual verification is recorded in TEST_RESULTS.md.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.

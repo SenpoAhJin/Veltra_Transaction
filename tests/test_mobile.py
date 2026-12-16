@@ -157,14 +157,14 @@ def test_hosted_checkout_receipt_replay_and_mobile_layout(browser_app, outcome, 
         with page.expect_response('**/pay') as response:
             page.locator('#checkout-submit').click()
         payment_id = response.value.json()['id']
-        expect(page.locator('#checkout-result')).to_contain_text(status.title())
+        expect(page.locator('#checkout-result')).to_contain_text('Payment Successful' if status=='succeeded' else 'Payment Failed')
         expect(page.locator('#checkout-submit')).to_be_disabled()
         page.reload()
         expect(page.locator('#checkout-submit')).to_be_disabled()
         if status == 'succeeded':
-            expect(page.locator('#checkout-result')).to_contain_text('Already Been Used')
+            expect(page.locator('#checkout-result')).to_contain_text('Payment Successful')
         else:
-            expect(page.locator('#checkout-result')).to_contain_text(payment_id)
+            expect(page.locator('#checkout-result')).to_contain_text('Payment Failed')
         assert context.request.get(url + '/v1/payment_intents', headers={'Authorization': 'Bearer ' + account['access_token']}).json()[0]['id'] == payment_id
     finally:
         context.close()

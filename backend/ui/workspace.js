@@ -2,7 +2,7 @@
 const $ = selector => document.querySelector(selector);
 const isPayments = location.pathname === '/payments';
 let token = localStorage.getItem('veltra_token'), payments = [], customers = [], page = 1, merchantId;
-const money = (amount, currency = 'PHP') => (amount / 100).toLocaleString('en-PH', {style: 'currency', currency});
+const money = (amount, currency='PHP') => VeltraUI.currency(amount,currency);
 const date = value => new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z');
 const dayKey = value => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'}).format(value);
 function node(tag, text, className) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; }
@@ -11,7 +11,7 @@ async function api(path, options = {}) {
   const data = await response.json();
   if (!response.ok) {
     if ((response.status === 401 && String(data.detail).startsWith('Session is invalid')) || (response.status === 403 && data.detail === 'Membership is disabled')) {token = null; localStorage.removeItem('veltra_token'); VeltraSession.leave();}
-    const error = new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || VeltraBrand.text("Request failed")));
+    const error = new Error(typeof data.detail === 'string' ? data.detail : 'Check your entries and try again.');
     error.status = response.status; throw error;
   }
   return data;
@@ -36,14 +36,14 @@ function filtered() {
   const search = $('#search').value.toLowerCase(), status = $('#status').value, days = Number($('#period').value);
   return payments.filter(p => (!status || p.status === status) && (!days || date(p.created_at).getTime() >= Date.now() - days * 86400000) && [p.id, p.description, customerName(p.customer_id)].join(' ').toLowerCase().includes(search));
 }
-function customerName(id) { return customers.find(c => c.id === id)?.name || id || VeltraBrand.text("No customer attached"); }
+function customerName(id) { return customers.find(c => c.id === id)?.name || VeltraBrand.text("No customer attached"); }
 function renderTable() {
   const rows = isPayments ? filtered() : payments.slice(0, 5), size = isPayments ? 10 : 5;
   const pages = Math.max(1, Math.ceil(rows.length / size)); page = Math.min(page, pages);
   $('#payments').replaceChildren();
   rows.slice((page - 1) * size, page * size).forEach(p => {
-    const tr = node('tr'), id = node('td'), button = node('button', p.id.slice(0, 8));
-    button.title = p.id; button.setAttribute('aria-label', VeltraBrand.text("View payment ") + p.id); button.onclick = () => showDetail(p.id); id.append(button); tr.append(id, node('td', customerName(p.customer_id)), node('td', money(p.amount, p.currency)));
+    const tr = node('tr'), id = node('td'), button = node('button', p.description || 'View Payment');
+    button.setAttribute('aria-label', 'View Payment '+(p.description || 'Details')); button.onclick = () => showDetail(p.id); id.append(button); tr.append(id, node('td', customerName(p.customer_id)), node('td', money(p.amount, p.currency)));
     const status = node('td'); status.append(node('span', VeltraBrand.status(p.status), 'badge ' + p.status));
     tr.append(status, node('td', date(p.created_at).toLocaleDateString('en-PH', {timeZone: 'Asia/Manila'}))); $('#payments').append(tr);
   });
@@ -98,10 +98,10 @@ $('#create-form').addEventListener('submit', event => {
     if (!pending) {pending = {body, key: crypto.randomUUID()}; sessionStorage.setItem(storageKey, JSON.stringify(pending));}
     const intent = await post('/v1/payment_intents', pending.body, {'Idempotency-Key': pending.key});
     // Creation is known; subsequent failures are recovered through this intent.
-    sessionStorage.removeItem(storageKey); $('#create-msg').textContent = VeltraBrand.text("Created payment ") + intent.id;
+    sessionStorage.removeItem(storageKey); $('#create-msg').textContent = 'Payment Created';
     $('#create-dialog').close(); await load(); await showDetail(intent.id);
     try {await post(`/v1/payment_intents/${intent.id}/confirm`, {payment_token: $('#scenario').value}); await load(); await showDetail(intent.id);}
-    catch (error) {$('#detail-msg').textContent = `Payment ${intent.id} Was Created. ${error.message} Refresh Its Details Before Retrying Confirmation.`;}
+    catch (error) {$('#detail-msg').textContent = `Payment created. ${error.message} Refresh its details before retrying confirmation.`;}
     $('#create-form').reset();
   }, '#create-msg');
 });
@@ -110,17 +110,18 @@ async function showDetail(id) {
   if (!$('#detail-dialog').open) $('#detail-dialog').showModal();
   try {
     const p = await api('/v1/payment_intents/' + id); $('#detail-msg').textContent = '';
-    const dl = node('dl'); for (const [label, value] of Object.entries({Reference: p.id, Amount: money(p.amount, p.currency), Status: VeltraBrand.status(p.status), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
+    const dl = node('dl'); for (const [label, value] of Object.entries({Amount: money(p.amount, p.currency), Status: VeltraBrand.status(p.status), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
+    const technical=node('details');technical.append(node('summary','Technical Details'),node('p','Payment ID: '+p.id));$('#detail').append(technical);
     $('#detail').append(dl, node('p', VeltraBrand.text("Sandbox simulation only. No real money was charged.")));
     const fee = await api('/v1/fees/payments/' + id);
     if (fee.allocation) {
       const a = fee.allocation;
       for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':VeltraBrand.status(fee.settlement_status), 'Fee Policy':a.policy_version || 'Legacy Manual'})) dl.append(node('dt',label),node('dd',value));
       const journey = node('details'); journey.append(node('summary','Transaction Journey'));
-      for (const e of fee.events) journey.append(node('p',e.type + ' · ' + e.created_at));
+      for (const e of fee.events) journey.append(node('p',VeltraBrand.status(e.type.replaceAll('.',' ')) + ' / ' + VeltraUI.absolute(e.created_at)));
       $('#detail').append(journey);
     }
-    for (const refund of p.refunds) $('#detail').append(node('p', `Refund ${refund.id}: ${money(refund.amount)} · ${refund.status}`));
+    for (const refund of p.refunds) $('#detail').append(node('p', `Refund: ${money(refund.amount)} / ${VeltraUI.status(refund.status)}`));
     const explain = node('a',VeltraBrand.text("Explain this payment")); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh Details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);
     const action = (text, endpoint, outcome, explanation) => {const button = node('button', text); button.onclick = () => busy(button, async () => {

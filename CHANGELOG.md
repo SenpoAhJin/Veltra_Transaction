@@ -92,3 +92,8 @@ Integrated the supplied Payment Demo UI Fix with the existing route structure. A
 ## Payment Links Management ? 2026-12-16
 
 Added merchant Payment Links workspace, optional timezone-aware expiry, disable/detail APIs, durable merchant creation retries with concurrency protection, server pagination/search/status filters, sign-in return destination, copy/public checkout navigation, tab reload retry recovery, and read-only link/fee intelligence. Preserved historical payment outcomes and receipts after link disabling. Added migration 0017 and API/Chromium/restricted PostgreSQL acceptance. Live processing remains disabled.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.

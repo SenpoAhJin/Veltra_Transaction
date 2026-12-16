@@ -46,3 +46,8 @@ Use `veltra preview mobile` or the current `/payment-demo` route for the standin
 ## Payment Links Management ? 2026-12-16
 
 Use `/payment-links` after applying migration 0017. Remaining product work: cursor pagination for mutation-heavy large datasets, richer inline financial/settlement summaries (currently linked to existing payment details), manual assistive-technology review and consent/retention design before any customer-open analytics. Fee/link Ask Veltra summaries currently cover all time; evidence lists are bounded. Commercial release still requires authorized provider arrangements, operating-model/legal review, security assessment and release approval. Real rails remain disabled.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.

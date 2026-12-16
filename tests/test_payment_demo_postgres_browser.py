@@ -47,7 +47,7 @@ def test_restricted_postgres_browser_payment_payout_and_refunds(postgres_browser
         account,headers=merchant_access(merchant,page,url);link=prepare(page)
         checkout=customer.new_page();checkout.goto(url+link)
         checkout.get_by_role('button',name='Confirm Simulated Payment').click()
-        expect(checkout.locator('#checkout-result')).to_contain_text('Succeeded')
+        expect(checkout.locator('#checkout-result')).to_contain_text('Payment Successful')
         page.get_by_role('button',name='Refresh Payment Results').click()
         expect(page.locator('#evidence')).to_contain_text('\u20b1980.00')
         summary=merchant.request.get(url+'/v1/fees/summary',headers=headers).json()

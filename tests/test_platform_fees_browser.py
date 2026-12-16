@@ -53,8 +53,9 @@ def test_payment_demo_browser(browser_app,width,height):
         assert customer.evaluate("localStorage.getItem('veltra_token')")==None
         expect(customer.locator('#checkout-description')).to_have_text('Sample Product')
         customer.get_by_role('button',name='Confirm Simulated Payment').click()
-        expect(customer.locator('#checkout-result')).to_contain_text('Succeeded')
-        expect(customer.locator('#receipt')).to_contain_text('1000.00')
+        expect(customer.locator('#checkout-result')).to_contain_text('Payment Successful')
+        customer.get_by_text('View Receipt',exact=True).click()
+        expect(customer.locator('#receipt')).to_contain_text('1,000.00')
         page.get_by_role('button',name='Refresh Payment Results').click()
         expect(page.locator('#evidence')).to_contain_text('Payment Succeeded')
         expect(page.locator('#evidence')).to_contain_text('\u20b120.00')

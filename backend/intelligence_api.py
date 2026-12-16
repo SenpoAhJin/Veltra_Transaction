@@ -258,7 +258,13 @@ def presentation(answer, summary, facts, question, context):
         if status == 'recorded':
             answer = f"I found the {kind} record."
         if kind == 'payment':
-            if status == 'processing':
+            if status == 'succeeded':
+                amount = fact.get('amount_minor')
+                if isinstance(amount, int) and fact.get('currency') == 'PHP':
+                    answer = f'Yes. The test payment of PHP {amount // 100:,}.{amount % 100:02d} was successfully recorded.'
+                else:
+                    answer = 'Yes. The test payment was successfully recorded.'
+            elif status == 'processing':
                 state = 'INSUFFICIENT_EVIDENCE'
                 answer = "I found the payment, but its final outcome hasn't been recorded yet."
             elif status == 'failed':
@@ -270,7 +276,15 @@ def presentation(answer, summary, facts, question, context):
             elif status == 'requires_action':
                 answer = 'This payment needs an additional authentication step.'
         elif kind == 'payment_link':
-            answer = f'This payment link is recorded as {readable}.'
+            answer = {
+                'paid': 'This link was used for a successful test payment and cannot be used again.',
+                'expired': 'This payment link has expired.',
+                'disabled': 'The merchant disabled this payment link.',
+                'active': 'This payment link is available for a test payment.',
+                'processing': 'A test payment is still processing. Do not submit another payment.',
+                'failed': 'A test payment failed. Ask the merchant for a new link.',
+                'requires_action': 'The test payment needs an additional authentication step.'
+            }.get(status, 'The payment link outcome is not available. Review its details.')
             explanation = {
                 'disabled':'The merchant disabled this link. New payment attempts are blocked.',
                 'expired':'The configured expiry has passed. New payment attempts are blocked.',

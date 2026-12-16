@@ -80,3 +80,8 @@ Open `/payment-demo` for the three-stage guided sandbox: Prepare Checkout, Compl
 ## Payment Links Management ? 2026-12-16
 
 Payment Links is available at `/payment-links` under Money. Sign in, enter PHP pesos and a description, optionally set an expiry, create/copy a customer checkout URL, and inspect its payment. The server keeps integer centavos and the existing 2% capture policy. Apply `python -m alembic upgrade head` (0017) before starting. See PAYMENT_LINKS.md for lifecycle, API compatibility and limitations.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.

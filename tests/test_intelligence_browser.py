@@ -144,7 +144,7 @@ def test_real_financial_answer_and_material_limitation(browser_app, width, heigh
         page.screenshot(path=str(Path(__file__).resolve().parents[1]/f'.artifacts/intelligence-browser/total-{width}.png'),full_page=True)
         page.goto(url+'/ask?type=payment&record='+rid)
         page.locator('#ask-form button').click()
-        expect(page.locator('.intelligence-main')).to_contain_text('succeeded')
+        expect(page.locator('.intelligence-main')).to_contain_text('was successfully recorded')
         expect(page.locator('.intelligence-metrics')).to_contain_text('PHP 2,450.01')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     finally:

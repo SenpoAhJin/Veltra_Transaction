@@ -68,3 +68,8 @@ Inspected the referenced Figma file `zZN9oA8TVOcm9udfh7BsOo` through its connect
 ## Payment Links Management ? 2026-12-16
 
 The supplied Payment Links HTML/CSS/JS was integrated using navy navigation, cobalt actions and neutral financial cards. Mobile navigation stays accessible. Static labels follow the established title-case convention. Actual rendered seven-width evidence is under `.artifacts/payment-links/`; no new Figma inspection, write, pixel parity or accessibility certification is claimed.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.

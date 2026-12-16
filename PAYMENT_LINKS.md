@@ -31,3 +31,18 @@ Ask Veltra supports authorized active/paid/disabled/expired link lists and expli
 No customer-open analytics, conversion counts, email delivery, messaging provider, real money transfer, provider costs/tax evidence or profit calculation was introduced. Created/disabled events contain link IDs in the existing outbox; sandbox audit retention remains indefinite pending a production retention policy. The tab retains a per-merchant pending creation key/form signature to recover an ambiguous network failure across reloads. Changing the form begins a new operation; successful creation clears that retry record.
 
 Actual evidence and commercial limitations are recorded in TEST_RESULTS.md, SECURITY.md and NEXT_ACTIONS.md. The standing `testing` request continues to mean an actual rendered mobile application view.
+
+
+## Natural-Language Presentation Update - 2026-12-16
+
+Payment Links now offers Never Expires, 24 hours, 7 days, 30 days, and a custom native date/time control shown only when requested. The current workspace has no persisted merchant timezone setting; this implementation explicitly supports Asia/Manila, with UTC ISO API values. Native local dates are validated by round-trip and must be in the future. Existing server timezone-awareness and future-expiry validation remain authoritative. No accounting behavior, schema, historical records, or live-payment settings changed.
+
+A shared presentation utility formats PHP minor units, statuses, exact Philippine dates, times, and supplemental relative expiry labels. Offset-free UTC API timestamps are interpreted as UTC. Payment-link lists show description, amount, status, creation and expiration dates. Authenticated details retain exact identifiers in Technical Details. Creation shows the returned link immediately; interrupted retries preserve both the idempotency key and original preset timestamp and block edited retries.
+
+Hosted checkout presents server-confirmed status without payment UUIDs. The expandable printable receipt uses persisted amount, status and transaction date plus the server-rendered merchant/product snapshot. It discloses test-only processing and offers no PDF download. Payment overview buttons use descriptions rather than truncated UUIDs; customer fallbacks and dispute/risk summary labels are readable. Existing developer evidence and authorized audit screens retain technical data.
+
+Logo blocker: a recursive workspace search found no ZIP files or extracted production branding exports. The only candidates were `.artifacts/canva-logo-page-1.png` through `page-5.png`, existing presentation-board previews. Page 1 was visually inspected: navy/blue angular mark and Veltra wordmark on a corporate presentation board. These are not verified transparent production exports. The existing wordmark is preserved; approved logo and favicon installation remain pending. No archive scripts were executed and no replacement artwork was invented.
+
+Browser evidence is local under `.artifacts/natural-ui/`: custom-expiration and receipt screenshots at all seven requested widths, plus live application expiration screens at 390 and 1440. These artifacts are ignored by Git. The existing `testing`/preview behavior is unchanged. Broader system-wide copy review, approved asset integration and arbitrary workspace/DST timezone support remain incomplete; this update is not completion of the full redesign brief.
+
+Final local suite: 256 passed, 21 environment-dependent skips, zero failures (272.70 seconds). See TEST_RESULTS.md for the executed command and evidence.

@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 const isPayments = location.pathname === '/payments';
 let token = localStorage.getItem('veltra_token'), payments = [], customers = [], page = 1, merchantId;
 const money = (amount, currency='PHP') => VeltraUI.currency(amount,currency);
-const date = value => new Date(value.endsWith('Z') || /[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z');
+const date = value => new Date(VeltraUI.timestamp(value));
 const dayKey = value => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'}).format(value);
 function node(tag, text, className) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; }
 async function api(path, options = {}) {
@@ -11,7 +11,7 @@ async function api(path, options = {}) {
   const data = await response.json();
   if (!response.ok) {
     if ((response.status === 401 && String(data.detail).startsWith('Session is invalid')) || (response.status === 403 && data.detail === 'Membership is disabled')) {token = null; localStorage.removeItem('veltra_token'); VeltraSession.leave();}
-    const error = new Error(typeof data.detail === 'string' ? data.detail : 'Check your entries and try again.');
+    const error = new Error(response.status>=500?VeltraUI.serviceError():typeof data.detail === 'string' ? data.detail : 'Check your entries and try again.');
     error.status = response.status; throw error;
   }
   return data;
@@ -45,7 +45,7 @@ function renderTable() {
     const tr = node('tr'), id = node('td'), button = node('button', p.description || 'View Payment');
     button.setAttribute('aria-label', 'View Payment '+(p.description || 'Details')); button.onclick = () => showDetail(p.id); id.append(button); tr.append(id, node('td', customerName(p.customer_id)), node('td', money(p.amount, p.currency)));
     const status = node('td'); status.append(node('span', VeltraBrand.status(p.status), 'badge ' + p.status));
-    tr.append(status, node('td', date(p.created_at).toLocaleDateString('en-PH', {timeZone: 'Asia/Manila'}))); $('#payments').append(tr);
+    tr.append(status, node('td', VeltraUI.date(p.created_at))); $('#payments').append(tr);
   });
   $('#empty').hidden = rows.length > 0; $('#empty').textContent = payments.length ? VeltraBrand.text("No payments match these filters.") : VeltraBrand.text("No payments yet. Create a sandbox payment to get started.");
   $('#row-count').textContent = `${rows.length} Matching Record(s) · Latest ${payments.length} Loaded`;
@@ -115,8 +115,8 @@ async function showDetail(id) {
     $('#detail').append(dl, node('p', VeltraBrand.text("Sandbox simulation only. No real money was charged.")));
     const fee = await api('/v1/fees/payments/' + id);
     if (fee.allocation) {
-      const a = fee.allocation;
-      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':VeltraBrand.status(fee.settlement_status), 'Fee Policy':a.policy_version || 'Legacy Manual'})) dl.append(node('dt',label),node('dd',value));
+      const a = fee.allocation;technical.append(node('p','Fee Policy: '+(a.policy_version||'Legacy Manual')));
+      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':VeltraBrand.status(fee.settlement_status)})) dl.append(node('dt',label),node('dd',value));
       const journey = node('details'); journey.append(node('summary','Transaction Journey'));
       for (const e of fee.events) journey.append(node('p',VeltraBrand.status(e.type.replaceAll('.',' ')) + ' / ' + VeltraUI.absolute(e.created_at)));
       $('#detail').append(journey);
@@ -125,7 +125,7 @@ async function showDetail(id) {
     const explain = node('a',VeltraBrand.text("Explain this payment")); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh Details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);
     const action = (text, endpoint, outcome, explanation) => {const button = node('button', text); button.onclick = () => busy(button, async () => {
-      if (!window.confirm(`${explanation}\n${money(p.amount)} · ${p.id}\nSandbox Only; No Real Money Moves.`)) return;
+      if (!window.confirm(`${explanation}\n${money(p.amount)} / ${p.description || 'Selected Payment'}\nSandbox Only; No Real Money Moves.`)) return;
       await post(`/v1/payment_intents/${id}/${endpoint}`, {payment_token: outcome}); await load(); await showDetail(id);
     }, '#detail-msg'); $('#detail-actions').append(button);};
     if (p.status === 'processing') {action('Resolve As Succeeded', 'resolve', 'tok_success', VeltraBrand.text("Record this uncertain outcome as succeeded?")); action('Resolve As Failed', 'resolve', 'tok_declined', VeltraBrand.text("Record this uncertain outcome as failed?"));}
@@ -213,7 +213,7 @@ if (token) load().then(()=>{const id=new URLSearchParams(location.search).get('r
     try {
       const result=await api('/v1/search?q='+encodeURIComponent(term)+'&offset='+offset);
       if(request!==serial)return;if(!offset)root.replaceChildren();root.querySelector('.search-more')?.remove();
-      for(const record of result.results){const a=node('a',record.type+' - '+record.title+' - '+record.status);a.href='/ask?type='+encodeURIComponent(record.type)+'&record='+encodeURIComponent(record.id);root.append(a);}
+      for(const record of result.results){const a=node('a',VeltraBrand.status(record.type)+' - '+record.title+' - '+VeltraBrand.status(record.status));a.href='/ask?type='+encodeURIComponent(record.type)+'&record='+encodeURIComponent(record.id);root.append(a);}
       if(!result.results.length)root.textContent=VeltraBrand.text("No authorized matching records.");
       if(result.next_offset!==null){const more=node('button','More Results','search-more');more.type='button';more.onclick=()=>{more.disabled=true;searchRecords(result.next_offset);};root.append(more);}
     } catch(error){if(request===serial)root.textContent=error.message;}

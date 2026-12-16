@@ -46,3 +46,31 @@ Logo blocker: a recursive workspace search found no ZIP files or extracted produ
 Browser evidence is local under `.artifacts/natural-ui/`: custom-expiration and receipt screenshots at all seven requested widths, plus live application expiration screens at 390 and 1440. These artifacts are ignored by Git. The existing `testing`/preview behavior is unchanged. Broader system-wide copy review, approved asset integration and arbitrary workspace/DST timezone support remain incomplete; this update is not completion of the full redesign brief.
 
 Final local suite: 256 passed, 21 environment-dependent skips, zero failures (272.70 seconds). See TEST_RESULTS.md for the executed command and evidence.
+
+
+## Follow-Up Asset Search And UI Review - 2026-12-16
+
+A second recursive search included hidden/nested directories and common archive/image/vector formats across the workspace. It found no ZIP, 7z, RAR, TAR or GZ archives. The seven SVGs belong to Playwright's browser tooling. Outside dependencies and metadata, the 159 image candidates at scan time were all under `.artifacts`; the full local inventory is `.artifacts/logo-rescan-inventory.txt`. No production branding directory or original logo export was found.
+
+All five `.artifacts/canva-logo-page-1.png` through `canva-logo-page-5.png` were visually inspected. Each is a 596 x 336 RGB PNG with no alpha channel. They show the presentation cover, horizontal mark on white, dark-surface mark, icon/favicon mockups, and typography/color specifications. The approved source supplied by the user is Canva design `DAHdqwy3ht0`, Veltra Logo Design Board. The local files are presentation previews, not verified production exports. Exact blocker: the original standalone SVG or suitable transparent high-resolution logo/app-icon exports are absent from this workspace. They were not cropped, traced, substituted, or installed. Existing wordmarks remain; logo/favicon acceptance is pending.
+
+Development continued independently. Billing renders persisted invoice items as descriptions, quantities, unit prices and totals. Connect and Automation show readable record summaries. Security sessions/memberships, risk relationships/assessments, privacy inventory and audit history no longer use UUIDs or raw JSON as ordinary summaries. Authorized Technical Details retain the unchanged exact identifiers, state snapshots and records. Developer tools and purpose-authorized administrative inspection intentionally retain technical evidence. Existing credential enrollment remains a distinct one-time authorized flow. No secret fields were newly disclosed.
+
+The shared utility now distinguishes missing/invalid timestamps from never-expiring links, formats short and past expiration intervals, labels privacy record categories, and normalizes UTC timestamps for the billing clock and payment-demo journey. Unsupported expiration presets are rejected. Server errors have safe retry guidance; recorded domain validation remains available. Customer checkout explicitly separates failed, processing and additional-authentication states without inventing a failure reason or claiming an unconfirmed capture.
+
+Expanded browser assertions verify invoice item rendering, hidden UUIDs in ordinary Connect/Automation/Security views, exact identifiers in expanded authorized evidence, no duplicate fees for pending checkout, and interrupted seven-day expiry creation retaining its original timestamp. All storage, accounting, fee policy, ledger, authorization and migration behavior is unchanged. Live payments remain disabled.
+
+
+## Original Canva PDF Integration - 2026-12-16
+
+This supersedes the missing-export blocker recorded above. `Veltra Logo Design Board.pdf` appeared in the project after the second search. Its original Canva metadata names design `DAHdqwy3ht0`, and its artwork was visually compared with the approved board. SHA-256: `c96562284eb47dc515569eb74af03b0ac43d5e816b72ada24a9d226c5a6b0741`.
+
+The PDF contains separately masked original transparent monograms (page 2: 260 x 236 pixels; page 3: 240 x 236) and native Muli wordmark glyphs. `scripts/extract_brand_assets.py` extracts those original image/mask objects and glyph outlines, preserving the board's positions, proportions and colors. It does not crop or trace a preview, substitute a font, or upscale a bitmap. The resulting self-contained SVGs combine the original transparent bitmap marks with original glyph paths; they are not claimed to be entirely vector artwork. Their source resolution exceeds the rendered header/receipt sizes. A separately authored, infinitely scalable vector monogram would still require a new original export for large print use.
+
+`backend/ui/brand/manifest.json` records source/object hashes and variants. Shared `brand-assets.js` and `brand-assets.css` install the approved dark variant on navy navigation/authentication/payment headers and the light variant on mobile navigation and receipts. The same source marks power `app-icon.svg`, used as the browser favicon with light/dark preference support. Every HTML template loads the shared component and favicon. No financial behavior or live-processing setting changed.
+
+The supplied PDF is preserved locally, unchanged; normalized public UI assets and the reproducible extraction script are tracked. PyMuPDF was installed only under ignored `.artifacts/pdf-inspection` for this offline extraction, not added to application runtime dependencies. Existing 596 x 336 preview boards were not installed.
+
+Actual Chromium branding acceptance covers Sign In, Registration, Overview, Payments, Ask Veltra, Customers, Billing, Connect, Reconciliation, Risk, Insights, Developers, Identity, Automation, Administration, Privacy, Security, Payment Demo, Payment Links, customer checkout and receipt. Asset loads, favicon decoding, SVG safety/hashes, light/dark variants and no horizontal overflow were verified. Local screenshots are under `.artifacts/approved-brand/`; populated operations screenshots are under `.artifacts/natural-ui-followup/`.
+
+Final integrated UI verification: 264 passed, 21 local environment-dependent skips, zero failures. The wheel now includes nested branding assets; the built archive and live asset URLs match the provenance hashes. See TEST_RESULTS.md.

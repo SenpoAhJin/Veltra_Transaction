@@ -1,0 +1,36 @@
+{
+  "source_file": "Veltra Logo Design Board.pdf",
+  "source_sha256": "c96562284eb47dc515569eb74af03b0ac43d5e816b72ada24a9d226c5a6b0741",
+  "canva_design": "DAHdqwy3ht0",
+  "title": "Veltra Logo Design Board",
+  "method": "Original transparent image objects and original native glyph paths. No preview crop, tracing, replacement font, or image upscaling.",
+  "variants": {
+    "light": {
+      "page": 2,
+      "image_object": 41,
+      "mask_object": 229,
+      "original_pixels": [
+        260,
+        236
+      ],
+      "font": "Muli-Bold",
+      "monogram_sha256": "bcaa43d4bc2c67cc87fabddcedf6320f0a2751a9b150ae56396989aff64d2067"
+    },
+    "dark": {
+      "page": 3,
+      "image_object": 52,
+      "mask_object": 252,
+      "original_pixels": [
+        240,
+        236
+      ],
+      "font": "Muli-SemiBold",
+      "monogram_sha256": "d7d0b86ca957f532b8bcd0ac59f2f7e87ebc806696444ad74b09c450d803b968"
+    }
+  },
+  "assets": {
+    "app-icon.svg": "a2e25d7cf2b235e93ea3db5c3ee1826fccab76f8985326d58947da33d371a9c0",
+    "logo-dark.svg": "e68278ca7805d16e302ebf62bfe2cbab383a1afd731e2db34d0e5be1cbcf3219",
+    "logo-light.svg": "25a2b91323b2777aea1d34dedb941707a1a8500aa0ca76e4a1a1f388be384732"
+  }
+}

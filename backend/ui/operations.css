@@ -22,3 +22,5 @@
 .ops-tag{color:#596a83;font-size:11px;margin-bottom:8px}.ops-links{display:flex;gap:14px;flex-wrap:wrap}
 @media(max-width:1000px){.ops-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.ops-grid,.ops-grid.three{grid-template-columns:1fr}.ops-form.two{grid-template-columns:1fr}.ops-panel{padding:18px}.ops-controls button{flex:1}.ops-detail{grid-template-columns:1fr;gap:3px}.ops-detail dd{margin-bottom:9px}}
+
+.ops-technical {margin-top:12px} .ops-technical summary {cursor:pointer;font-size:12px;font-weight:600} .ops-technical pre {white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:12px} .ops-technical[open] {padding:12px;background:#f5f7fb;border-radius:8px}

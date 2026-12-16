@@ -10,7 +10,8 @@ def test_brand_titles_statuses_and_stored_names(browser_app, width):
     page = context.new_page()
     try:
         sign_in(page, url)
-        assert page.locator('.brand').inner_text() == 'Veltra'
+        expect(page.locator('.brand .veltra-logo')).to_have_attribute('alt','Veltra')
+        expect(page.locator('.brand .veltra-logo')).to_have_attribute('src','/assets/brand/logo-dark.svg')
         if width < 768:
             page.get_by_role('button', name='Menu', exact=True).click()
             expect(page.locator('#sidebar')).to_be_visible()
@@ -86,11 +87,11 @@ def test_branding_preserves_merchant_name_minor_units_and_checkout(browser_app):
                                     data={'amount': 5000}).json()
         page.goto(url + link['url'])
         expect(page).to_have_title('Veltra \u00b7 Hosted Checkout')
-        expect(page.locator('.brand')).to_have_text('Veltra')
+        expect(page.locator('.brand .veltra-logo')).to_have_attribute('alt','Veltra')
         expect(page.locator('.summary h2')).to_have_text('Context_Sample')
         expect(page.locator('#checkout-amount')).to_contain_text('50.00')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        assert page.locator('img').evaluate_all('(images) => images.every(i => i.complete && i.naturalWidth > 0)')
+        page.wait_for_function('Array.from(document.images).every(i=>i.complete&&i.naturalWidth>0)')
     finally:
         context.close()
 

@@ -1,3 +1,4 @@
+import re
 """Actual API-backed operations acceptance in isolated Chromium and SQLite."""
 import json
 import sqlite3
@@ -86,7 +87,7 @@ def test_operations_real_mutations_evidence_and_isolation(browser_app):
         post('/v1/risk/rules',{'rule_key':'large','name':'Synthetic amount rule','rule_type':'amount_threshold','threshold':5000,'points':60})
         assessment=post('/v1/risk/assessments',{'payment_intent_id':payment['id']})
         page.goto(url+'/risk')
-        expect(page.locator('#content')).to_contain_text('Score 60 / 100')
+        expect(page.locator('#content')).to_contain_text('Policy Points: 60')
         page.get_by_role('button',name='Review',exact=True).click()
         page.get_by_label('Required Decision Note').fill('Reviewed synthetic evidence')
         page.get_by_role('button',name='Approve',exact=True).click()
@@ -120,7 +121,7 @@ def test_operations_missing_expired_session_and_network_error(browser_app):
         page.goto(url+'/customers');expect(page).to_have_url(url+'/access?screen=signin&next=%2Fcustomers')
         sign_in(page,url)
         page.route('**/v1/customers',lambda route:route.fulfill(status=503,json={'detail':'Synthetic service unavailable'}))
-        page.goto(url+'/customers');expect(page.locator('#error')).to_have_text('Synthetic service unavailable')
+        page.goto(url+'/customers');expect(page.locator('#error')).to_have_text('Veltra is temporarily unavailable. Please try again shortly.')
         page.unroute('**/v1/customers');page.get_by_role('button',name='Refresh Records').click()
         expect(page.locator('#error')).to_be_hidden()
         page.route('**/v1/customers',lambda route:route.fulfill(status=200,json={'unsafe':'<img src=x onerror=alert(1)>'}))
@@ -164,7 +165,7 @@ def test_billing_creation_retry_cancellation_and_uncertain_response(browser_app)
             response=route.fetch();assert response.ok;route.abort('failed')
         page.route('**/v1/invoices',lose_response,times=1)
         page.get_by_role('button',name='Create Invoice',exact=True).click()
-        expect(page.locator('.ops-feedback').filter(has_text='Failed to fetch')).to_be_visible()
+        expect(page.locator('.ops-feedback').filter(has_text='Could not reach Veltra')).to_be_visible()
         before=context.request.get(url+'/v1/invoices',headers=headers).json()
         page.get_by_role('button',name='Create Invoice',exact=True).click()
         expect(page.locator('#loading')).to_be_hidden()
@@ -174,6 +175,9 @@ def test_billing_creation_retry_cancellation_and_uncertain_response(browser_app)
         expect(page.get_by_role('button',name='Simulate Invoice Success',exact=True)).to_have_count(0)
         with page.expect_download() as download:page.get_by_role('button',name='Download Invoice CSV').first.click()
         assert '2500' in Path(download.value.path()).read_text()
+        page.get_by_role('button',name='Invoice Details',exact=True).first.click()
+        expect(page.get_by_role('heading',name='Invoice Items',exact=True)).to_be_visible()
+        assert not re.search(r'[a-f0-9]{8}-[a-f0-9-]{27,}',page.locator('#detail-content').inner_text())
         assert customer['id']
     finally:context.close()
 
@@ -212,6 +216,11 @@ def test_connect_synthetic_onboarding_allocation_and_payout(browser_app):
         page.get_by_label('Payout Amount (Centavos)').fill('5000')
         page.get_by_role('button',name='Record Simulated Payout',exact=True).click()
         expect(page.locator('#content')).to_contain_text('Available ₱40.00')
+        assert not re.search(r'[a-f0-9]{8}-[a-f0-9-]{27,}',page.locator('#content').inner_text())
+        history=page.get_by_role('heading',name='Allocation And Audit History',exact=True).locator('..')
+        assert payment['id'] in history.text_content()
+        history.get_by_text('Technical Details',exact=True).first.click()
+        assert payment['id'] in history.inner_text()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     finally:context.close()
 
@@ -233,6 +242,7 @@ def test_automate_policy_approval_and_kill_switch_browser(browser_app):
         page.get_by_role('button',name='Discover Eligible Events').click()
         page.get_by_role('button',name='Approve Execution').click()
         expect(page.locator('#content')).to_contain_text('Ready')
+        assert not re.search(r'[a-f0-9]{8}-[a-f0-9-]{27,}',page.locator('#content').inner_text())
         page.get_by_role('button',name='Stop All Automation').click()
         expect(page.get_by_role('button',name='Resume Automation')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -244,6 +254,7 @@ def test_security_scoped_key_membership_and_privacy_browser(browser_app):
     page=context.new_page();page.on('dialog',lambda dialog:dialog.accept('Synthetic browser access review') if dialog.type=='prompt' else dialog.accept())
     try:
         sign_in(page,url);page.goto(url+'/security')
+        assert not re.search(r'[a-f0-9]{8}-[a-f0-9-]{27,}',page.locator('#content').inner_text())
         page.get_by_label('Key Name',exact=True).fill('Synthetic browser key')
         page.get_by_label('Credential Scope').select_option('read:customers')
         page.get_by_role('button',name='Create Key',exact=True).click()

@@ -1,3 +1,5 @@
+Latest branding update: approved original Canva PDF objects now supply the shared application logo and favicon. See PAYMENT_LINKS.md for verified provenance and TEST_RESULTS.md for test evidence. Live payments remain disabled.
+
 Intelligent workspace (2026-12-14): the supplied dashboard patch is integrated; `/ask` and `/v1/search` now use read-only, merchant-scoped database tools. See [INTELLIGENT_WORKSPACE.md](INTELLIGENT_WORKSPACE.md) for contracts, evidence, separate acceptance inventory and limitations. Live payments remain disabled.
 
 Latest integration: the supplied operations patch is integrated. See [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) for verified routes, API/browser/PostgreSQL/recovery evidence and remaining gaps. Run `python -m alembic upgrade head` before using the updated application. `veltra security init` initializes local encrypted-MFA key custody without displaying the key. `veltra worker automate run <merchant-uuid>` runs approved non-financial scenario automation using the restricted API database connection. Live payment processing remains disabled.
@@ -85,3 +87,9 @@ Payment Links is available at `/payment-links` under Money. Sign in, enter PHP p
 ## Natural-Language Presentation Update - 2026-12-16
 
 Payment-link expiration presets, Philippine Time formatting, immediate creation feedback, readable checkout receipts and selected workspace labels are implemented. Exact IDs remain available in authorized details; accounting and live-payment settings are unchanged. See [PAYMENT_LINKS.md](PAYMENT_LINKS.md) for behavior, verification evidence and limitations. Approved logo/favicon integration is blocked: no ZIP or production export was found in the recursive workspace search; existing Canva board previews are unsuitable. The current wordmark remains. Broader copy review and full branding acceptance remain pending.
+
+
+Follow-up review (2026-12-16): repeated the hidden/nested asset search and inspected all five 596 x 336 Canva board previews. No production logo export or archive exists locally; approved logo/favicon installation remains blocked. Development continued with readable Billing, Connect, Automation, Security, Privacy and risk summaries, explicit technical disclosures, date-boundary fixes and pending-checkout guidance. See PAYMENT_LINKS.md for exact asset evidence and remaining limits, and TEST_RESULTS.md for executed verification. Live processing remains disabled.
+
+
+Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker: the subsequently supplied `Veltra Logo Design Board.pdf` identifies approved Canva design `DAHdqwy3ht0` and contains original transparent monograms plus native wordmark glyphs. Those objects now provide the shared light/dark application logos, receipt branding, app icon and favicon. No preview crop, tracing, replacement font or bitmap upscaling was used. See PAYMENT_LINKS.md and `backend/ui/brand/manifest.json` for provenance, UI coverage, extraction method and source-resolution limits. Live processing remains disabled.

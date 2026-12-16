@@ -1,0 +1,3 @@
+
+# Keep verified SVG asset bytes stable for provenance hashes on every platform.
+backend/ui/brand/*.svg -text

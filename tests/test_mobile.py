@@ -94,7 +94,7 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
             page.get_by_role('button', name='Export CSV', exact=True).click()
         assert '12500' in Path(download.value.path()).read_text()
         page.route('**/v1/payment_intents', lambda route: route.fulfill(status=503, json={'detail': 'Synthetic offline check'}))
-        page.reload(); expect(page.locator('#error')).to_have_text('Synthetic offline check')
+        page.reload(); expect(page.locator('#error')).to_have_text('Veltra is temporarily unavailable. Please try again shortly.')
         expect(page.locator('#payments tr')).to_have_count(0)
         page.unroute('**/v1/payment_intents'); page.get_by_role('button', name='Retry Loading').click()
         expect(page.locator('#payments tr')).to_have_count(1)
@@ -157,14 +157,14 @@ def test_hosted_checkout_receipt_replay_and_mobile_layout(browser_app, outcome, 
         with page.expect_response('**/pay') as response:
             page.locator('#checkout-submit').click()
         payment_id = response.value.json()['id']
-        expect(page.locator('#checkout-result')).to_contain_text('Payment Successful' if status=='succeeded' else 'Payment Failed')
+        expect(page.locator('#checkout-result')).to_contain_text('Payment Successful' if status=='succeeded' else 'Payment Could Not Be Completed')
         expect(page.locator('#checkout-submit')).to_be_disabled()
         page.reload()
         expect(page.locator('#checkout-submit')).to_be_disabled()
         if status == 'succeeded':
             expect(page.locator('#checkout-result')).to_contain_text('Payment Successful')
         else:
-            expect(page.locator('#checkout-result')).to_contain_text('Payment Failed')
+            expect(page.locator('#checkout-result')).to_contain_text('Payment Could Not Be Completed')
         assert context.request.get(url + '/v1/payment_intents', headers={'Authorization': 'Bearer ' + account['access_token']}).json()[0]['id'] == payment_id
     finally:
         context.close()

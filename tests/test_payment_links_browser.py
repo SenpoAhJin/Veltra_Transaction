@@ -86,6 +86,7 @@ def test_creation_lost_response_reload_and_safe_rendering(browser_app):
         page.goto(url+'/payment-links')
         page.evaluate('(token)=>localStorage.setItem("veltra_token",token)',account['access_token'])
         page.reload();expect(page.locator('#create')).to_be_enabled()
+        page.locator('#expiration').select_option('7')
         description='<img src=x onerror=alert(1)>'
         page.locator('#description').fill(description)
         def lose_response(route):
@@ -96,13 +97,16 @@ def test_creation_lost_response_reload_and_safe_rendering(browser_app):
         page.locator('#create').click()
         expect(page.locator('#create-status')).to_contain_text('Could Not Reach')
         assert len(context.request.get(url+'/v1/payment_links',headers=headers).json())==1
+        original_expiry=context.request.get(url+'/v1/payment_links',headers=headers).json()[0]['expires_at']
         page.unroute('**/v1/payment_links',lose_response)
         page.reload();expect(page.locator('#create')).to_be_enabled()
+        page.locator('#expiration').select_option('7')
         page.locator('#description').fill(description);page.locator('#create').click()
         expect(page.locator('#create-status')).to_contain_text('Checkout Link Created')
         expect(page.locator('.link-row')).to_have_count(1)
         assert page.locator('.link-row img').count()==0
         assert len(context.request.get(url+'/v1/payment_links',headers=headers).json())==1
+        assert context.request.get(url+'/v1/payment_links',headers=headers).json()[0]['expires_at']==original_expiry
         # Verify actual server pagination rather than a frontend-only slice.
         for i in range(21):
             assert context.request.post(url+'/v1/payment_links',headers=headers,data={'amount':100,'description':f'Paging {i}'}).status==201
@@ -114,5 +118,31 @@ def test_creation_lost_response_reload_and_safe_rendering(browser_app):
         expect(page.locator('.empty')).to_contain_text('No Payment Links Yet')
         page.route('**/v1/payment_links?*',lambda route:route.abort())
         page.locator('#refresh').click();expect(page.locator('#list-status')).to_contain_text('Could Not Reach')
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize('token,heading',[('tok_timeout','Payment Is Still Processing'),('tok_requires_action','Additional Test Authentication Required')])
+@pytest.mark.parametrize('width,height',[(390,844),(1440,900)])
+def test_customer_pending_outcome_uses_persisted_status(browser_app,token,heading,width,height):
+    browser,url,_=browser_app
+    context=browser.new_context(viewport={'width':width,'height':height})
+    page=context.new_page()
+    try:
+        account=context.request.post(url+'/v1/auth/register',data={'merchant_name':'Recorded Outcome Store','email':uuid4().hex+'@example.test','password':'synthetic-password-123'}).json()
+        headers={'Authorization':'Bearer '+account['access_token']}
+        link=context.request.post(url+'/v1/payment_links',headers=headers,data={'amount':100000,'description':'Pending Product'}).json()
+        payment=context.request.post(url+'/v1/checkout/'+link['id']+'/pay',headers={'Idempotency-Key':uuid4().hex},data={'payment_token':token}).json()
+        page.goto(url+link['url'])
+        expect(page.locator('#checkout-result')).to_have_text(heading)
+        expect(page.locator('#checkout-submit')).to_be_disabled()
+        expect(page.locator('#receipt')).to_have_count(0)
+        assert payment['id'] not in page.locator('body').inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert len(context.request.get(url+'/v1/payment_intents',headers=headers).json())==1
+        summary=context.request.get(url+'/v1/fees/summary',headers=headers).json()
+        assert summary['total_platform_fees']==0
+        artifacts=Path('.artifacts/natural-ui-followup');artifacts.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=str(artifacts/f'checkout-{token}-{width}.png'),full_page=True)
     finally:
         context.close()

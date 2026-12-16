@@ -18,4 +18,12 @@ def test_date_currency_and_expiry_boundaries():
         for value in ['2027-02-29T12:00','2030-02-30T12:00','2020-01-01T12:00','bad']:
             assert page.evaluate('(v)=>{try{VeltraUI.expiry("custom",v);return false;}catch{return true;}}',value)
         assert page.evaluate("VeltraUI.relative('1970-01-01T00:00:00Z',0)") == 'Expired'
+        assert page.evaluate("VeltraUI.absolute(null)") == 'Not recorded'
+        assert page.evaluate("VeltraUI.absolute('invalid')") == 'Not recorded'
+        assert page.evaluate("VeltraUI.relative('invalid',0)") == 'Not recorded'
+        assert page.evaluate("VeltraUI.relative('1970-01-01T00:00:30Z',0)") == 'Expires in less than a minute'
+        assert page.evaluate("VeltraUI.relative('1970-01-01T00:01:00Z',0)") == 'Expires in 1 minute'
+        assert page.evaluate("VeltraUI.relative('1970-01-01T01:00:00Z',0)") == 'Expires in 1 hour'
+        assert page.evaluate("VeltraUI.relative('1970-01-01T00:00:00Z',86400000)") == 'Expired 1 day ago'
+        assert page.evaluate("VeltraUI.timestamp('2030-11-16T04:09:00')===VeltraUI.timestamp('2030-11-16T04:09:00Z')")
         browser.close()

@@ -7,7 +7,7 @@
   let state = null, paymentId = null, authenticated = false, preparing = false, refreshing = false;
   let merchant = null, generation = 0;
   const canMutate = () => authenticated && ['owner','finance','platform_admin'].includes(merchant?.role);
-  const currency = amount => Number.isSafeInteger(amount) ? '\u20b1' + (amount/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}) : 'Not Available';
+  const currency = amount => VeltraUI.currency(amount);
   const displayStatus = value => String(value || 'Pending').replaceAll('_',' ').replace(/\b[a-z]/g,m=>m.toUpperCase());
   const eventLabels = {'product_created':'Product Created','checkout_link_generated':'Checkout Link Generated','payment_submitted':'Payment Submitted','payment_intent.succeeded':'Payment Confirmed','payment_intent.payment_failed':'Payment Declined','payment_intent.failed':'Payment Declined','payment_intent.processing':'Payment Processing','payment_intent.requires_action':'Additional Test Action Required','connect.allocated':'Platform Fee And Merchant Allocation Recorded','receipt.generated':'Receipt Available','refund.succeeded':'Refund Processed','settlement_simulated':'Settlement Simulated'};
   const feedback = (selector,message,error=false) => {const el=$(selector);el.textContent=message;el.dataset.error=String(error);};
@@ -90,7 +90,7 @@
     $('#journey').replaceChildren();
     for(const event of journey.events){const item=document.createElement('li');item.dataset.eventType=event.type;
       const value=event.created_at;const stamp=value && !/[Zz]|[+-]\d{2}:\d{2}$/.test(value)?value+'Z':value;
-      item.textContent=(eventLabels[event.type]||displayStatus(event.type.replaceAll('.',' ')))+(stamp?' | '+new Date(stamp).toLocaleString('en-PH',{timeZone:'Asia/Manila'}):'');$('#journey').append(item);}
+      item.textContent=(eventLabels[event.type]||displayStatus(event.type.replaceAll('.',' ')))+(stamp?' | '+VeltraUI.absolute(stamp):'');$('#journey').append(item);}
     $('#unsupported').textContent='Customer-open tracking is not recorded. Settlement appears only after a matched synthetic reconciliation.';
   }
   async function refresh() {
@@ -157,7 +157,7 @@
     try {
       const data=await api('/v1/admin/fees/'+encodeURIComponent(id));
       const dl=document.createElement('dl');
-      const values={'Merchant Reference':data.merchant_id,'Gross Eligible Payment Volume':currency(data.eligible_captured_volume),'Recorded Platform Fees':currency(data.total_platform_fees),'Reversed Platform Fees':currency(data.refunded_platform_fees),'Net Retained Platform Fees':currency(data.net_retained_platform_fees)};
+      const values={'Gross Eligible Payment Volume':currency(data.eligible_captured_volume),'Recorded Platform Fees':currency(data.total_platform_fees),'Reversed Platform Fees':currency(data.refunded_platform_fees),'Net Retained Platform Fees':currency(data.net_retained_platform_fees)};
       for(const [key,value] of Object.entries(values)){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;dl.append(dt,dd);}$('#platform-result').append(dl);
       const technical=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');summary.textContent='View Revenue Evidence';pre.textContent=JSON.stringify(data,null,2);technical.append(summary,pre);$('#platform-result').append(technical);
     }catch(error){feedback('#platform-result',error.message,true);}finally{$('#platform').disabled=!authenticated||merchant?.role!=='platform_admin';}

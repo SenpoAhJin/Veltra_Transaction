@@ -172,3 +172,12 @@ curl.exe -sS -f "$env:VELTRA_API_URL/v1/payment_intents/$($payment.id)/confirm" 
 ```
 
 Amounts are integer minor units (`12500` means PHP 125.00). `tok_success` is a simulator value, not card data. The API accepts documented simulator tokens only; never send card numbers, security codes or real customer data. Payment confirmation is a sandbox-only outcome and does not move money. See [OpenAPI](http://127.0.0.1:8000/docs), `SECURITY.md` and `KNOWN_LIMITATIONS.md` for the current boundaries.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Apply migration head 0019. With an authorized merchant session, create an existing PaymentIntent, then POST /v1/payment_intents/{id}/attempts using Idempotency-Key and {"method_id":"card","scenario":"authentication_required","capture_mode":"manual"}. Use the returned attempt ID with /actions and {"action":"approve"}, then merchant {"action":"capture"}. Reuse the attempt key and original body after interruption. Legacy confirm/resolve reject new-engine intents.
+
+Signed local events use HMAC-SHA256 over timestamp-dot-exact-body, a distinct VELTRA_SIMULATOR_EVENT_SECRET, X-Veltra-Timestamp and X-Veltra-Signature, plus normal session authorization. Unknown providers are rejected. Missing configuration returns 503. Pending receipt processing can be replayed using the authorized inbox retry endpoint. See PAYMENT_METHODS_ARCHITECTURE.md for the exact envelope and complete API table.
+
+Refund requests optionally select success/pending/failure; pending resolution is /refunds/{refund}/resolve. Card-only saved references require explicit authorized customer/scope consent. Pass saved_method_reference for opt-in synthetic recurring subscriptions. No real mandate or payment credential is created.

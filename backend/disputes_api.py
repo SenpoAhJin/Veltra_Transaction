@@ -72,6 +72,8 @@ def open_dispute(body: DisputeIn, user: User = Depends(current_user), db: Sessio
         raise HTTPException(404, "Payment not found")
     if payment.status != "succeeded":
         raise HTTPException(409, "Only succeeded sandbox payments can have a dispute")
+    from backend.payment_methods import capabilities
+    capabilities(db, payment, 'dispute_support')
     refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(
         Refund.merchant_id == user.merchant_id,
         Refund.payment_intent_id == payment.id,

@@ -230,7 +230,7 @@ def download_invoice(invoice_id: str, user: User = Depends(current_user), db: Se
 def create_subscription(body: SubscriptionIn,
                         idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                         user: User = Depends(current_user), db: Session = Depends(get_db)):
-    payload = body.dict()
+    payload = body.dict(exclude_none=True)
     request_hash = _hash(payload)
     cached = _cached(db, user.merchant_id, idempotency_key, request_hash, "subscription")
     if cached:
@@ -256,6 +256,11 @@ def create_subscription(body: SubscriptionIn,
     )
     db.add(subscription)
     db.flush()
+    if body.saved_method_reference:
+        from backend.payment_methods import recurring_consent, SubscriptionMethodBinding
+        consent = recurring_consent(db,user.merchant_id,customer.id,body.saved_method_reference)
+        db.add(SubscriptionMethodBinding(subscription_id=subscription.id,merchant_id=user.merchant_id,consent_id=consent.id))
+        db.flush()
     invoice = create_invoice(db, merchant_id=user.merchant_id, customer=customer,
                              lines=[(price, 1)], subscription_id=subscription.id,
                              period_start=start, period_end=end, due_at=start)

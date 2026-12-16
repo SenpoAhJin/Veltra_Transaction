@@ -62,3 +62,8 @@ Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker:
 ## Human-Readable Financial UI - December 16, 2026
 
 Implemented the shared financial presentation and grouped payment dialog described in [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md). Preserve exact technical evidence and the approved logo. Remaining work includes exhaustive populated-state/role combinations and full accessibility certification; neither is claimed by route smoke coverage. The standing `testing` request continues to mean an actual rendered mobile preview at 390 x 844 unless another screen/size is requested. Live payments remain disabled.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Before any real adapter, obtain explicit partner test-environment authorization and verify provider-specific signatures, event mappings, mode/currency eligibility, refunds and reconciliation. Assess the Philippine legal/BSP operating model, privacy program, PCI scope, security and operational approvals. Automatic inbox scheduling/deployment and actual settlement/payout reconciliation remain future integration work. Pending inbox rows are replayable through the authorized retry endpoint. Bank debit/digital wallet families remain unavailable; transfer/virtual-account in-app refunds are intentionally unsupported. Legacy method-less captures stay outside new method success-rate denominators. Keep live processing disabled.

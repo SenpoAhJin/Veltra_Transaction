@@ -30,3 +30,10 @@ Optional separate cost schedules use VELTRA_PROVIDER_COST_BPS (basis: gross capt
 ## Payment Links Management ? 2026-12-16
 
 Payment Links now has merchant management at `/payment-links`. Existing checkout snapshots and the server 200-bps integer-half-up calculation remain authoritative. A disabled/expired unused link cannot capture; disabling a reserved or completed link preserves its existing attempt, allocation and public receipt. Refunds continue through immutable compensation records and the existing payment detail/reporting APIs. Ask Veltra reads the same tenant fee report and distinguishes simulated fees and net merchant allocation from bank settlement or profit.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+New attempts reuse existing snapshot_policy/apply_fee. Default 200 bps: PHP 1000 captured yields PHP 20 fee and PHP 980 merchant allocation, once. Authentication, authorization, decline, processing and unmatched transfers never post fees. Historical policy snapshots remain honored.
+
+Refund limits reserve pending plus succeeded amounts. Only succeeded refunds enter cumulative seller/fee compensation; pending/failed records post no reversals. Existing post-payout compensation remains in use. Optional consent-bound recurring captures also use the shared fee service; legacy billing is unchanged. Costs, tax and net profit are not inferred.

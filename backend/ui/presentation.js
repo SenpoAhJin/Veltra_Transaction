@@ -65,7 +65,7 @@ window.VeltraUI = Object.freeze({
     const label=count+' '+unit+(count===1?'':'s');
     return delta>0?'Expires in '+label:'Expired '+label+' ago';
   },
-  status(value) { return ({succeeded:'Payment Successful',paid:'Paid',active:'Active',failed:'Payment Failed',processing:'Processing',requires_action:'Action Required',requires_payment_method:'Payment Method Required',authorized:'Payment Authorized',captured:'Payment Captured',refunded:'Refunded',disputed:'Disputed',canceled:'Canceled',expired:'Expired',disabled:'Disabled'})[value] || 'Status unavailable'; },
+  status(value) { return ({succeeded:'Payment Successful',paid:'Paid',active:'Active',failed:'Payment Failed',processing:'Processing',requires_action:'Action Required',requires_payment_method:'Payment Method Required',authorized:'Payment Authorized',captured:'Payment Captured',refunded:'Refunded',disputed:'Disputed',canceled:'Canceled',expired:'Expired',disabled:'Disabled',requires_capture:'Authorized, Awaiting Capture',unconfirmed:'Outcome Unconfirmed',not_required:'Not Required',not_applicable:'Not Applicable',not_captured:'Not Captured',approved:'Approved',pending:'Pending',declined:'Declined',released:'Released'})[value] || 'Status unavailable'; },
   reference(value) { return typeof value==='string' ? value : 'Not recorded'; },
   expiry(preset, value, now=Date.now()) {
     if(preset==='never') return null;

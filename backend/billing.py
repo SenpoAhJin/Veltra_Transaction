@@ -138,17 +138,31 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
         "payment_intent_id": payment.id, "amount": payment.amount,
         "currency": payment.currency, "invoice_id": invoice.id,
     })
+    method_attempt = None
+    if invoice.subscription_id:
+        from backend.payment_methods import (SubscriptionMethodBinding, PaymentMethodConsent,
+            recurring_consent, start, AttemptIn)
+        binding = db.get(SubscriptionMethodBinding,invoice.subscription_id)
+        if binding:
+            consent = db.get(PaymentMethodConsent,binding.consent_id)
+            recurring_consent(db,invoice.merchant_id,invoice.customer_id,consent.reference)
+            method_attempt = start(db,payment,AttemptIn(method_id=consent.method_id,
+                scenario='success' if payment_token=='tok_success' else 'declined'),request_key)
+            event(db,invoice.merchant_id,'payment_attempt.synthetic_recurring',{
+                'payment_intent_id':payment.id,'attempt_id':method_attempt.id,
+                'consent_id':consent.id,'transaction_initiator':'merchant','actual_mandate':False})
     if payment_token == "tok_success":
         payment.status = "succeeded"
         invoice.status = "paid"
         invoice.paid_at = now
         invoice.next_payment_attempt_at = None
-        post_ledger(db, invoice.merchant_id, payment.id, "charge", "provider_clearing",
-                    "merchant_payable", payment.amount, payment.currency)
-        event(db, invoice.merchant_id, "payment_intent.succeeded", {
-            "payment_intent_id": payment.id, "amount": payment.amount,
-            "currency": payment.currency, "invoice_id": invoice.id,
-        })
+        if method_attempt is None:
+            post_ledger(db, invoice.merchant_id, payment.id, "charge", "provider_clearing",
+                        "merchant_payable", payment.amount, payment.currency)
+            event(db, invoice.merchant_id, "payment_intent.succeeded", {
+                "payment_intent_id": payment.id, "amount": payment.amount,
+                "currency": payment.currency, "invoice_id": invoice.id,
+            })
         event(db, invoice.merchant_id, "invoice.paid", {
             "invoice_id": invoice.id, "amount_paid": invoice.total,
             "currency": invoice.currency,

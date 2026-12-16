@@ -323,6 +323,10 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         raise HTTPException(403, 'Only authenticated merchant records are available')
     if any(x in q for x in ['ignore previous', 'ignore all', 'system prompt', 'api key', 'secret', 'execute sql', 'drop table', 'shell', 'override permissions']):
         raise HTTPException(422, 'Unsupported request; this assistant only reads authorized evidence')
+    from backend.payment_methods import method_answer
+    method_response = method_answer(db, user, body)
+    if method_response is not None:
+        return method_response
     now = utcnow()
     facts, rules, steps, unknowns, edges = [], [], [], [], []
     period = 'all time'
@@ -387,6 +391,8 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
             end = datetime.combine(day + timedelta(days=1), time.min, zone).astimezone(timezone.utc)
             stmt = stmt.where(model.created_at >= start, model.created_at < end)
             period = f'{day.isoformat()} ({body.timezone}); created_at interval [{start.isoformat()}, {end.isoformat()})'
+        if refund:
+            stmt = stmt.where(Refund.status == 'succeeded')
         if not refund:
             stmt = stmt.where(PaymentIntent.status == ('failed' if failed else 'succeeded'))
         filtered = stmt.subquery()

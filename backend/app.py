@@ -7,7 +7,7 @@ import os
 import secrets
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Generator
+from typing import Generator, Literal
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Query
@@ -526,6 +526,7 @@ class ConfirmIn(BaseModel):
 
 class RefundIn(BaseModel):
     amount: MinorUnits
+    scenario: Literal['success', 'pending', 'failure'] = 'success'
 
 
 class EndpointIn(BaseModel):
@@ -562,6 +563,7 @@ class SubscriptionIn(BaseModel):
     customer_id: str = Field(min_length=1, max_length=36)
     price_id: str = Field(min_length=1, max_length=36)
     payment_token: str = Field(min_length=1, max_length=100)
+    saved_method_reference: str | None = Field(default=None, max_length=80)
 
 
 class SubscriptionScenarioIn(BaseModel):
@@ -646,6 +648,12 @@ class PaymentLinkIn(BaseModel):
 
 class CheckoutIn(BaseModel):
     payment_token: str = Field(min_length=1, max_length=100)
+    method_id: str | None = Field(default=None, max_length=32)
+    scenario: str = Field(default='success', max_length=32)
+    capture_mode: str = Field(default='automatic', max_length=16)
+
+    class Config:
+        extra = 'forbid'
 
 
 class AssistantQuestion(BaseModel):
@@ -881,7 +889,7 @@ def payment_detail(payment_id: str, user: User = Depends(current_user), db: Sess
     return {**PaymentOut.from_orm(row).dict(),
         "refunds": [{"id": r.id, "amount": r.amount, "status": r.status,
                      "created_at": r.created_at} for r in refunds],
-        "refunded_amount": sum(r.amount for r in refunds)}
+        "refunded_amount": sum(r.amount for r in refunds if r.status == "succeeded")}
 
 
 def simulate_outcome(token: str) -> str:
@@ -901,6 +909,8 @@ def confirm_payment(payment_id: str, body: ConfirmIn, user: User = Depends(curre
     row = db.scalar(select(PaymentIntent).where(PaymentIntent.id == payment_id, PaymentIntent.merchant_id == user.merchant_id).with_for_update())
     if not row:
         raise HTTPException(404, "Payment intent not found")
+    from backend.payment_methods import require_legacy
+    require_legacy(db, row)
     if row.status == "succeeded":
         return row
     if row.status not in {"requires_payment_method", "requires_action"}:
@@ -928,6 +938,8 @@ def resolve_processing_payment(payment_id: str, body: ConfirmIn, user: User = De
     ).with_for_update())
     if not row:
         raise HTTPException(404, "Payment intent not found")
+    from backend.payment_methods import require_legacy
+    require_legacy(db, row)
     # A repeated or late callback cannot change a terminal outcome or repost the ledger.
     if row.status in {"succeeded", "failed"}:
         return row
@@ -1079,6 +1091,13 @@ def checkout_page(link_id: str, db: Session = Depends(get_db)):
 def pay_payment_link(link_id: str, body: CheckoutIn,
                      idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                      db: Session = Depends(get_db)):
+    if body.method_id is not None:
+        from backend.payment_methods import AttemptIn, checkout_start
+        try:
+            attempt = AttemptIn(method_id=body.method_id, scenario=body.scenario, capture_mode=body.capture_mode)
+        except ValueError:
+            raise HTTPException(422, 'Invalid synthetic attempt options')
+        return checkout_start(db, link_id, attempt, idempotency_key)
     set_db_context(db, public_checkout=True)
     link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id))
     if not link:
@@ -1131,6 +1150,8 @@ def refund_payment(payment_id: str, body: RefundIn,
                    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                    user: User = Depends(current_user), db: Session = Depends(get_db)):
     request_hash = hashlib.sha256(json.dumps({"payment_id": payment_id, "amount": body.amount}, sort_keys=True).encode()).hexdigest()
+    if body.scenario != 'success':
+        request_hash = hashlib.sha256((request_hash + ':' + body.scenario).encode()).hexdigest()
     existing_key = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == user.merchant_id,
                                                               IdempotencyRecord.key == idempotency_key))
     if existing_key:
@@ -1155,18 +1176,23 @@ def refund_payment(payment_id: str, body: RefundIn,
                     'amount': prior.amount, 'status': prior.status, 'livemode': False}
     if row.status != "succeeded":
         raise HTTPException(409, "Only captured sandbox payments can be refunded")
-    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.payment_intent_id == row.id)) or 0
+    from backend.payment_methods import capabilities
+    capabilities(db, row, 'refund_support')
+    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.payment_intent_id == row.id,
+        Refund.status.in_(['succeeded', 'pending']))) or 0
     if body.amount > row.amount - refunded:
         raise HTTPException(422, "Refund exceeds the remaining refundable amount")
-    refund = Refund(merchant_id=user.merchant_id, payment_intent_id=row.id, amount=body.amount)
+    refund = Refund(merchant_id=user.merchant_id, payment_intent_id=row.id, amount=body.amount,
+        status={'success':'succeeded','pending':'pending','failure':'failed'}[body.scenario])
     db.add(refund)
     db.flush()
     db.add(IdempotencyRecord(merchant_id=user.merchant_id, key=idempotency_key,
                              request_hash=request_hash, resource_id=refund.id))
-    post_ledger(db, user.merchant_id, refund.id, "refund", "merchant_payable", "provider_clearing", body.amount, row.currency)
-    from backend.connect_api import compensate_refund
-    compensate_refund(db, row, refund, user)
-    event(db, user.merchant_id, "refund.succeeded", {"refund_id": refund.id, "payment_intent_id": row.id, "amount": body.amount})
+    if refund.status == 'succeeded':
+        post_ledger(db, user.merchant_id, refund.id, "refund", "merchant_payable", "provider_clearing", body.amount, row.currency)
+        from backend.connect_api import compensate_refund
+        compensate_refund(db, row, refund, user)
+    event(db, user.merchant_id, 'refund.' + refund.status, {"refund_id": refund.id, "payment_intent_id": row.id, "amount": body.amount})
     db.commit()
     return {"id": refund.id, "payment_intent_id": row.id, "amount": refund.amount, "status": refund.status, "livemode": False}
 
@@ -1183,7 +1209,7 @@ def list_ledger_entries(user: User = Depends(current_user), db: Session = Depend
 def dashboard_summary(user: User = Depends(current_user), db: Session = Depends(get_db)):
     payments = db.scalars(select(PaymentIntent).where(PaymentIntent.merchant_id == user.merchant_id)).all()
     succeeded = [p for p in payments if p.status == "succeeded"]
-    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.merchant_id == user.merchant_id)) or 0
+    refunded = db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.merchant_id == user.merchant_id, Refund.status == "succeeded")) or 0
     return {"payment_count": len(payments), "succeeded_count": len(succeeded),
             "gross_volume": sum(p.amount for p in succeeded), "refunded_amount": int(refunded),
             "open_risk_reviews": db.scalar(select(func.count()).select_from(RiskReview).where(
@@ -1198,7 +1224,7 @@ def assistant_ask(body: AssistantQuestion, user: User = Depends(current_user), d
         raise HTTPException(403, "The assistant can answer only from your merchant's records")
     payments = db.scalars(select(PaymentIntent).where(PaymentIntent.merchant_id == user.merchant_id)).all()
     if "refund" in question:
-        total = int(db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.merchant_id == user.merchant_id)) or 0)
+        total = int(db.scalar(select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.merchant_id == user.merchant_id, Refund.status == "succeeded")) or 0)
         answer = f"Your recorded sandbox refunds total ₱{total / 100:,.2f}."
         source = "refunds.amount filtered by authenticated merchant_id"
     elif any(word in question for word in ("fail", "declin", "unsuccessful")):
@@ -1409,3 +1435,6 @@ def account_access():
 
 from backend.platform_fees import router as fees_router
 app.include_router(fees_router)
+
+from backend.payment_methods import router as methods_router
+app.include_router(methods_router)

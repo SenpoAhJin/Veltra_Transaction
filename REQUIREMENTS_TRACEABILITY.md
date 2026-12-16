@@ -102,3 +102,22 @@ Full state/endpoint/security mapping is in [AUTHENTICATION_FLOW.md](AUTHENTICATI
 ## Payment Links Management ? 2026-12-16
 
 Payment Links acceptance maps to `tests/test_payment_links.py` (creation/replay/conflict, tenant ownership, amount/expiry/session validation, lifecycle/history, search/pagination and intelligence), `test_payment_links_postgres.py` (restricted-role creation and disable/capture races), `test_payment_links_browser.py` (seven widths, sign-in return, public checkout/copy, fees, disable, expired session, XSS, actual pagination and lost-response/reload replay), and `test_payment_links_postgres_browser.py` (restricted PostgreSQL merchant/customer browser journey). Existing platform-fee, refund, Connect, reconciliation and RLS acceptance remains in the full suite.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Separate extension inventory; original fixed inventory above is unchanged.
+
+| Requirement | Implementation | Verification |
+|---|---|---|
+| Method capabilities, eligibility, settings | payment_methods.py and payment-methods UI | test_payment_methods.py, test_payment_methods_browser.py |
+| Six functional flows and retry recovery | start/perform/receive, unified checkout | per-method API and seven-width Chromium matrix |
+| Authentication and manual capture | separate attempt state fields and actions | challenge/expiry tests, PostgreSQL concurrent capture |
+| Authenticated durable inbox | HMAC/timestamp/schema/ownership/mapping/deduplication | malicious, mismatch, duplicate, late, conflict, restart and PostgreSQL races |
+| Shared fee and balanced ledger | existing platform_fees/Connect services | PHP 1000/20/980 per-method assertions and refund compensation |
+| Method-specific refunds/disputes | capability checks, pending/failed refunds | test_payment_methods_extended.py plus existing dispute/refund suites |
+| Consent and recurring | scoped synthetic saved references, opt-in binding | renewal integration test and existing billing suite |
+| Reporting and intelligence | method report, recorded-cause answers | API report/knowledge assertions |
+| Migration and tenant isolation | 0018/0019 forced RLS and unique operation indexes | historical upgrade, restricted-role/pool, concurrency tests |
+
+Architecture diagrams, pseudocode and API contracts: PAYMENT_METHODS_ARCHITECTURE.md. Public source research: STRIPE_REFERENCE_AND_VELTRA_MAPPING.md.

@@ -164,7 +164,7 @@ def journey(payment_id:str, user:User=Depends(current_user), db:Session=Depends(
         LedgerTransaction.reference_id.in_(references)).order_by(LedgerEntry.created_at,LedgerEntry.id)).all()
     return {'payment_id':payment.id, 'amount':payment.amount, 'status':payment.status,
         'fee_bps':payment.fee_bps,
-        'refunded_amount':sum(r.amount for r in refunds),
+        'refunded_amount':sum(r.amount for r in refunds if r.status=='succeeded'),
         'reversed_platform_fee':sum(c.platform_fee for c in compensations),
         'net_retained_platform_fee':allocation.platform_fee-sum(c.platform_fee for c in compensations) if allocation else None,
         'ledger_entries':[output(e) for e in ledger],
@@ -183,7 +183,10 @@ def receipt(link_id:str, db:Session=Depends(get_db)):
     set_db_context(db, public_checkout=False, merchant_id=link.merchant_id)
     payment=db.get(PaymentIntent,link.payment_intent_id) if link.payment_intent_id else None
     if not payment: raise HTTPException(404,'No payment submitted')
-    return {'receipt_id':payment.id if payment.status=='succeeded' else None,
+    from backend.payment_methods import latest, REGISTRY
+    attempt=latest(db,payment)
+    return {**({'payment_method':REGISTRY[attempt.method_id]['display_name']} if attempt else {}),
+        'receipt_id':payment.id if payment.status=='succeeded' else None,
         'payment_intent_id':payment.id,
         'amount':payment.amount,'currency':payment.currency,'status':payment.status,
         'created_at':payment.created_at,'livemode':False}

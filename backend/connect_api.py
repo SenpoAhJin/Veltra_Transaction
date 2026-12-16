@@ -156,7 +156,7 @@ def allocate(body:AllocationIn,key:str=Header(alias='Idempotency-Key',min_length
         raise HTTPException(409,'Payment already allocated; replay its unchanged idempotency key')
     if payment.fee_policy:raise HTTPException(409,'Automatic pricing reserves this payment allocation')
     if payment.status!='succeeded':raise HTTPException(409,'Only captured payments can be allocated')
-    refunded=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.merchant_id==user.merchant_id,Refund.payment_intent_id==payment.id))
+    refunded=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.merchant_id==user.merchant_id,Refund.payment_intent_id==payment.id,Refund.status=="succeeded"))
     if refunded:raise HTTPException(409,'Allocate before the first refund')
     if body.platform_fee>payment.amount:raise HTTPException(422,'Platform fee exceeds payment amount')
     account=account_row(db,user.merchant_id,body.account_id,True)
@@ -176,7 +176,7 @@ def compensate_refund(db,payment,refund,actor):
     if not allocation:return
     if db.scalar(select(ConnectCompensation).where(ConnectCompensation.refund_id==refund.id)):return
     account_row(db,actor.merchant_id,allocation.account_id,True)
-    total=db.scalar(select(func.sum(Refund.amount)).where(Refund.merchant_id==actor.merchant_id,Refund.payment_intent_id==payment.id))
+    total=db.scalar(select(func.sum(Refund.amount)).where(Refund.merchant_id==actor.merchant_id,Refund.payment_intent_id==payment.id,Refund.status=="succeeded"))
     prior_seller=db.scalar(select(func.coalesce(func.sum(ConnectCompensation.seller_amount),0)).where(ConnectCompensation.allocation_id==allocation.id,ConnectCompensation.merchant_id==actor.merchant_id))
     seller_delta=allocation.seller_amount*int(total)//allocation.amount-int(prior_seller)
     fee_delta=refund.amount-seller_delta

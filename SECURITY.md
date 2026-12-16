@@ -90,3 +90,12 @@ Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker:
 ## Human-Readable Financial UI - December 16, 2026
 
 Presentation-only changes retain existing endpoint authorization, merchant isolation, RLS, MFA, ledger and idempotency contracts. Collapsed technical disclosures do not confer permissions. Browser tests verify foreign payment and fee-evidence requests are denied. Shared UI errors suppress code-like/SQL diagnostics and server failures; safe guidance remains visible. Approved artwork and live-processing controls are unchanged. See [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md) and current TEST_RESULTS.md evidence.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+No PAN, CVV, PIN, OTP, wallet secret or bank credential is collected. New synthetic schemas reject extra credential fields; references cannot receive funds. Owner settings cannot enable a live provider. The local test-bank return is fixed to same-origin checkout.
+
+The simulator inbox separately requires merchant authorization, exact-body HMAC using distinct `VELTRA_SIMULATOR_EVENT_SECRET`, a 300-second timestamp window, provider identity/schema validation, tenant mapping, exact amount/currency/reference, deduplication and valid state transitions. Missing secret disables signed inbound receipt. Receipt commits restore transaction-local RLS before processing. New tables force tenant RLS. Pending card authentication cannot be bypassed through an incoming success or legacy confirm/resolve.
+
+Public synthetic approval controls are sandbox-only and do not authenticate real providers. Synthetic recurring consent is not a genuine mandate. Keys do not establish processing permission or certification; commercial activation requires verified provider, regulatory, privacy, PCI, security and operational arrangements.

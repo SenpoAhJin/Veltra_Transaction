@@ -160,8 +160,17 @@ async function showDetail(id) {
       if (!window.confirm(`${explanation}\n${money(p.amount)} / ${p.description || 'Selected Payment'}\nSandbox Only; No Real Money Moves.`)) return;
       await post(`/v1/payment_intents/${id}/${endpoint}`, {payment_token: outcome}); await load(); await showDetail(id);
     }, '#detail-msg'); $('#detail-actions').append(button);};
-    if (p.status === 'processing') {action('Resolve As Succeeded', 'resolve', 'tok_success', VeltraBrand.text("Record this uncertain outcome as succeeded?")); action('Resolve As Failed', 'resolve', 'tok_declined', VeltraBrand.text("Record this uncertain outcome as failed?"));}
-    if (['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete Simulated Step-Up' : 'Simulate Success', 'confirm', 'tok_success', VeltraBrand.text("Confirm this sandbox payment?"));
+    let methodAttempt=null;
+    try {const attempts=await api('/v1/payment_intents/'+encodeURIComponent(id)+'/attempts');if(generation!==detailGeneration)return;methodAttempt=attempts.at(-1)||null;}catch{}
+    if(methodAttempt){
+      const labels={card:'Test Card',ewallet:'Test E-Wallet',qr:'Test QR Reference',bank_transfer:'Test Bank Transfer',virtual_account:'Test Virtual Account',bank_redirect:'Test Bank Redirect'};
+      section('Payment Method',{'Method':labels[methodAttempt.method_id],'Authentication':VeltraUI.status(methodAttempt.authentication_status),'Authorization':VeltraUI.status(methodAttempt.authorization_status),'Capture':VeltraUI.status(methodAttempt.capture_status),'Recorded Reason':methodAttempt.failure_reason||'No failure reason recorded'});
+      for(const [label,operation] of (methodAttempt.status==='requires_capture'?[['Capture Authorized Test Payment','capture'],['Cancel Authorization','cancel']]:['processing','unconfirmed'].includes(methodAttempt.status)?[['Recover Test Confirmation','recover'],['Record Failed Test Confirmation','fail']]:methodAttempt.status==='requires_action'?[['Approve Test Request','approve'],['Decline Test Request','fail']]:[])){
+        const control=node('button',label);control.onclick=()=>busy(control,async()=>{await post('/v1/payment_intents/'+encodeURIComponent(id)+'/attempts/'+encodeURIComponent(methodAttempt.id)+'/actions',{action:operation});await load();await showDetail(id);},'#detail-msg');$('#detail-actions').append(control);
+      }
+    }
+    if (!methodAttempt && p.status === 'processing') {action('Resolve As Succeeded', 'resolve', 'tok_success', VeltraBrand.text("Record this uncertain outcome as succeeded?")); action('Resolve As Failed', 'resolve', 'tok_declined', VeltraBrand.text("Record this uncertain outcome as failed?"));}
+    if (!methodAttempt && ['requires_action', 'requires_payment_method'].includes(p.status)) action(p.status === 'requires_action' ? 'Complete Simulated Step-Up' : 'Simulate Success', 'confirm', 'tok_success', VeltraBrand.text("Confirm this sandbox payment?"));
   } catch (error) {$('#detail-msg').textContent = error.message;}
 }
 const answerHistory = [];

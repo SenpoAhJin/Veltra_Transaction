@@ -98,3 +98,10 @@ Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker:
 ## Human-Readable Financial UI - December 16, 2026
 
 Extended the existing VeltraUI presentation layer for recorded fees, refunds, settlements, customers, chronological events, safer errors and exact integer-centavo formatting. Reorganized Payment Details; improved demo, receipt reference copying, assistant supporting evidence, invoice failures, reconciliation feedback, payment-link search and natural paragraph capitalization. Technical records remain accessible through existing authorized APIs/disclosures. Approved logo assets, financial state machines and live-payment settings are unchanged. See [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md) for scope, evidence and remaining limits, and TEST_RESULTS.md for executed totals.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Hosted checkout now offers six functional synthetic methods: card, e-wallet, non-payable QR reference, bank transfer, virtual account and bank redirect. Open `/payment-methods` for owner-controlled simulator settings. Merchant payment details support attempt actions and manual capture. Live providers remain disabled. Apply `python -m alembic upgrade head` before restarting the server. Existing mobile preview behavior is preserved.
+
+See [Payment Methods Architecture](PAYMENT_METHODS_ARCHITECTURE.md) for the separate new inventory, APIs, diagrams and pseudocode; [Reference Mapping](STRIPE_REFERENCE_AND_VELTRA_MAPPING.md) records public source research.

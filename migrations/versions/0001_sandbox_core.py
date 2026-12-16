@@ -10,6 +10,8 @@ depends_on = None
 def upgrade():
     # The model metadata grows over time; keep this revision's historical table set stable.
     later_tables = {
+        "merchant_method_configurations", "payment_attempts", "provider_event_inbox", "payment_method_consents",
+        "subscription_method_bindings",
         "payment_links", "webhook_delivery_jobs", "products", "prices", "subscriptions",
         "invoices", "invoice_line_items", "billing_idempotency", "sandbox_clocks",
         "disputes", "dispute_evidence", "settlement_batches", "settlement_rows",

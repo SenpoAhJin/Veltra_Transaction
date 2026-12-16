@@ -68,3 +68,8 @@ These CLI database commands are restricted to the project's local SQLite databas
 - PostgreSQL backup/restore and disaster-recovery drills are not implemented or verified by the `veltra db` CLI; its database commands must not be used for PostgreSQL.
 - There is no live processor, real settlement feed, real merchant verification, MFA, production alerting, service-level objective, or live-money recovery procedure.
 - No third-party payment, bank, identity, or webhook provider was exercised. Simulator state is not evidence of a real financial outcome.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+For uncertain multi-method outcomes, inspect the original attempt and inbox evidence; recover it instead of creating another charge. Receipt persistence precedes processing, so interrupted work may leave a pending row. POST /v1/simulator/events/{inbox}/retry with the owning merchant session resumes it. Identical redelivery also resumes pending work. Investigate mismatched references/amounts without editing ledger history. Pending card authentication must not be bypassed. Terminal late events remain ignored. Automatic production inbox scheduling and provider adapters are not deployed by this extension.

@@ -256,3 +256,29 @@ A completed diagnostic regression had **280 passed, 13 failed, 0 skipped** (`.ar
 Real seven-viewport payment screenshots, baseline captures, discovered route/source inventory, implemented changes and remaining coverage/accessibility limits are documented in [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md). Financial browser checks use persisted PHP 1,000 payment / PHP 20 fee / PHP 980 merchant allocation and partial/full refunds. The approved artwork passed existing integrity/browser coverage. Generated artifacts and the untracked logo source PDF are excluded from the commit. No user database reset, financial state-machine change or live payment activation occurred.
 
 Remote synchronization and CI are verified after the implementation commit; the final chat response reports their actual state.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Starting local and fetched remote commit: `1703d67e963eaabac65cb2b0712d6a87a3e3de90`. The initial suite command completed with **272 passed, 21 skipped**, two existing dependency warnings, 237.65s; PostgreSQL was not configured for that command. Existing core/fee/link focused suite: **39 passed**. No skipped test was suppressed; PostgreSQL was subsequently configured with restricted API and separate outbound-worker roles on the existing isolated local cluster, then migrations 0018 and 0019 and role grants were applied.
+
+First full milestone with PostgreSQL configured: **402 passed, 0 failed, 0 skipped**, two existing warnings, 299.61s. Expanded verification: **423 passed, 1 failed**, 317.37s. The failure was an exact legacy receipt-response assertion after an additive method label; the implementation now includes that field only for new-engine payments. The original regression assertion was retained. Corrected receipt/API/extended focused run: **74 passed**, 22.02s.
+
+Development also caught a real PostgreSQL transaction-boundary defect: a durable inbox receipt commit cleared tenant RLS context before processing. Restoring authorized tenant context and refreshing records after lock acquisition fixed it. New concurrency tests subsequently passed for all six methods. A test-data helper keyword collision was corrected without weakening assertions.
+
+Standalone real Chromium smoke also passed keyboard Tab/Enter selection/submission and wallet approval, QR expiry/retry, owner reporting and 320px overflow checks. Actual local runtime was backed up into ignored artifacts, migrated through 0019 and started at http://127.0.0.1:8000. Health reports simulated mode and live_processing=false. Unauthorized method APIs return 401. Actual 390px browser visits to /, /payment-methods and /payment-links returned 200 with no script errors or horizontal overflow. Node syntax and Git whitespace checks passed. No real provider calls or payment credentials were used.
+
+Final complete regression after the compatibility fix: **424 passed, 0 failed, 0 skipped**, two existing dependency deprecation warnings, **308.23s**. Command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/payment-methods-verified.xml`, with restricted PostgreSQL API/RLS and separate outbound-worker database URLs configured. Evidence is ignored under `.artifacts/payment-methods-verified.log` and `.xml`.
+
+| New extension module | Passed | Failed / skipped |
+|---|---:|---:|
+| Method API/state/security/financial tests | 49 | 0 / 0 |
+| Extended refunds, consent/renewal, intelligence and reconciliation | 24 | 0 / 0 |
+| Seven-width Chromium and owner settings | 43 | 0 / 0 |
+| Restricted PostgreSQL concurrency/RLS/recurring | 9 | 0 / 0 |
+| Six methods through restricted PostgreSQL Chromium | 6 | 0 / 0 |
+| Total new tests | 131 | 0 / 0 |
+
+The complete suite includes **36 PostgreSQL checks**. New browser coverage is **49 checks**: all six methods at 320x720, 360x800, 375x812, 390x844, 414x896, 430x932 and 1440x900, one owner-settings workflow, plus all six methods at 390x844 against restricted PostgreSQL. Screenshots are ignored under `.artifacts/payment-methods/`; 320px QR checkout/receipt and 390px bank checkout were visually inspected. Method settings now include human-readable recorded activity and notification/payout evidence counts.
+
+All six successful PHP 1,000 captures asserted exactly PHP 20 platform fee and PHP 980 merchant allocation, balanced shared ledger postings and a recovered human-readable receipt. Applicable partial/full/duplicate/pending/failed and post-payout refunds, unsupported refund rejection, non-card dispute denial, per-method settlement matching, authentication bypass denial, expiry, unknown/late/out-of-order/duplicate notifications and concurrent capture were verified. Existing Billing, Connect, disputes, risk, intelligence, security, outbox/webhooks, mobile, CLI and historical migration regressions remain part of the full result. Live processing remains disabled; these are synthetic tests, not certification.

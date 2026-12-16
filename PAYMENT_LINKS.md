@@ -74,3 +74,10 @@ The supplied PDF is preserved locally, unchanged; normalized public UI assets an
 Actual Chromium branding acceptance covers Sign In, Registration, Overview, Payments, Ask Veltra, Customers, Billing, Connect, Reconciliation, Risk, Insights, Developers, Identity, Automation, Administration, Privacy, Security, Payment Demo, Payment Links, customer checkout and receipt. Asset loads, favicon decoding, SVG safety/hashes, light/dark variants and no horizontal overflow were verified. Local screenshots are under `.artifacts/approved-brand/`; populated operations screenshots are under `.artifacts/natural-ui-followup/`.
 
 Final integrated UI verification: 264 passed, 21 local environment-dependent skips, zero failures. The wheel now includes nested branding assets; the built archive and live asset URLs match the provenance hashes. See TEST_RESULTS.md.
+
+
+## Synthetic Payment Methods - December 16, 2026
+
+Hosted checkout retrieves eligible methods from the server and provides method-specific instructions/progress/actions. New pay requests optionally include method_id/scenario/capture_mode while retaining the existing payment response; requests omitting method_id retain the legacy token flow. Attempts reuse the linked intent. Unresolved/captured attempts prevent new charges; terminal failures can retry on that intent. Disabled/expired links reject new attempts/actions while preserving recorded history.
+
+The public state endpoint omits tenant IDs, operation keys and event payloads. References are non-payable. Returning from the local test-bank page never establishes success. Receipts derive from authoritative capture and include the method label. Owner settings: /payment-methods. Contracts and limitations: PAYMENT_METHODS_ARCHITECTURE.md.

@@ -6,7 +6,7 @@
   new ResizeObserver(() => document.documentElement.style.setProperty('--veltra-header-height', header.getBoundingClientRect().height+'px')).observe(header);
   nav.querySelectorAll('[aria-current]').forEach(n=>n.removeAttribute('aria-current'));
   const ask=document.createElement('a');ask.href='/ask';ask.textContent='Ask Veltra';nav.append(ask);
-  const groups=[['Home',['/','/ask']],['Money',['/payments','/customers','/billing','/connect','/reconcile']],['Intelligence & Reviews',['/risk','/insights','/disputes','/identity','/automate']],['Workspace',['/developers','/privacy','/security']],['Administration',['/administration']]];
+  const groups=[['Home',['/','/ask']],['Money',['/payments','/payment-links','/customers','/billing','/connect','/reconcile']],['Intelligence & Reviews',['/risk','/insights','/disputes','/identity','/automate']],['Workspace',['/developers','/privacy','/security']],['Administration',['/administration']]];
   for(const [title,paths] of groups){
     const details=document.createElement('details'),summary=document.createElement('summary');details.className='nav-group';summary.textContent=title;details.append(summary);
     for(const path of paths){const link=nav.querySelector(`a[href="${path}"]`);if(link){details.append(link);if(path===location.pathname){link.setAttribute('aria-current','page');details.open=true;}}}

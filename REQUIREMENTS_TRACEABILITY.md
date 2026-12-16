@@ -97,3 +97,8 @@ Full state/endpoint/security mapping is in [AUTHENTICATION_FLOW.md](AUTHENTICATI
 | Per-payment ledger and cumulative refund evidence | `platform_fees.py`; `test_payment_demo_reporting.py` |
 | Restricted PostgreSQL browser payment, post-payout partial and remaining refund | `test_payment_demo_postgres_browser.py` plus existing concurrent Connect/refund suites |
 | Live processing and commercial approvals | Disabled; approved operating model, partners, security/regulatory review and operational readiness remain external dependencies |
+
+
+## Payment Links Management ? 2026-12-16
+
+Payment Links acceptance maps to `tests/test_payment_links.py` (creation/replay/conflict, tenant ownership, amount/expiry/session validation, lifecycle/history, search/pagination and intelligence), `test_payment_links_postgres.py` (restricted-role creation and disable/capture races), `test_payment_links_browser.py` (seven widths, sign-in return, public checkout/copy, fees, disable, expired session, XSS, actual pagination and lost-response/reload replay), and `test_payment_links_postgres_browser.py` (restricted PostgreSQL merchant/customer browser journey). Existing platform-fee, refund, Connect, reconciliation and RLS acceptance remains in the full suite.

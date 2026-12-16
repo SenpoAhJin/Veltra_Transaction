@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend.app import (Customer, PaymentIntent, Refund, Invoice, Subscription,
+from backend.app import (Customer, PaymentIntent, PaymentLink, link_record, Refund, Invoice, Subscription,
     Dispute, SettlementBatch, SettlementRow, RiskAssessment, RiskReview,
     WebhookDelivery, WebhookEndpoint, OutboxEvent, User, current_user, get_db, utcnow)
 from backend.identity_api import VerificationCase, effective_state, snapshot
@@ -25,7 +25,11 @@ def classify_intent(question, context=None):
         return {'name': 'explain_record', 'basis': 'explicit_record_context',
                 'record_type': context.type, 'method': 'rules'}
     text = question.casefold()
-    if 'refund' in text:
+    if 'link' in text:
+        name = 'payment_link_summary'
+    elif any(word in text for word in ['fee', 'charge', 'earn']):
+        name = 'fee_summary'
+    elif 'refund' in text:
         name = 'refund_summary'
     elif any(word in text for word in ['fail', 'declin', 'unsuccessful', 'bigo', 'hindi pumasok']):
         name = 'failed_payment_summary'
@@ -36,6 +40,7 @@ def classify_intent(question, context=None):
     return {'name': name, 'basis': 'allowlisted_question_terms', 'method': 'rules'}
 # Type, ORM model, safe title column, state column, existing destination.
 CATALOG = {
+    'payment_link': (PaymentLink, 'description', None, '/payment-links'),
     'customer': (Customer, 'name', None, '/customers'),
     'payment': (PaymentIntent, 'description', 'status', '/payments'),
     'refund': (Refund, 'payment_intent_id', 'status', '/payments'),
@@ -120,7 +125,7 @@ def search(q: str = Query(min_length=1, max_length=160), kind: str | None = None
 
 class Context(BaseModel):
     type: Literal['customer','payment','refund','invoice','subscription','dispute',
-                  'settlement','exception','risk','verification','account','allocation','automation','webhook']
+                  'settlement','exception','risk','verification','account','allocation','automation','webhook','payment_link']
     id: str = Field(min_length=1, max_length=128)
 
     class Config:
@@ -175,6 +180,9 @@ def relationships(db, merchant, kind, row):
 
 def explain(db, merchant, kind, row):
     facts = [record(kind, row)]
+    if kind == 'payment_link':
+        evidence = link_record(db, row)
+        facts[0].update(status=evidence['status'], expires_at=evidence['expires_at'], available=evidence['available'])
     rules, steps, unknowns = [], [], []
     state = facts[0]['status']
     if kind == 'payment':
@@ -261,6 +269,16 @@ def presentation(answer, summary, facts, question, context):
                 answer = 'This payment still needs a payment method.'
             elif status == 'requires_action':
                 answer = 'This payment needs an additional authentication step.'
+        elif kind == 'payment_link':
+            answer = f'This payment link is recorded as {readable}.'
+            explanation = {
+                'disabled':'The merchant disabled this link. New payment attempts are blocked.',
+                'expired':'The configured expiry has passed. New payment attempts are blocked.',
+                'paid':'A successful sandbox payment is recorded. This single-use link cannot create another payment.',
+                'processing':'This link is reserved by a payment whose final outcome is still pending.',
+                'failed':'This single-use link is reserved by its recorded failed payment attempt.',
+                'requires_action':'The recorded payment needs an additional test authentication step.'
+            }.get(status, 'Inspect the link details and related payment for its recorded availability.')
         elif kind == 'invoice' and len(facts) > 1 and facts[1]['status'] == 'failed':
             explanation = 'The linked payment failed. Review the recorded retry time in Billing.'
         elif kind == 'exception' and status == 'mismatch':
@@ -307,6 +325,33 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         facts, rules, steps, unknowns = explain(db, user.merchant_id, kind, row)
         edges = relationships(db, user.merchant_id, kind, row)
         answer = ''
+    elif intent['name'] == 'payment_link_summary':
+        from backend.app import list_payment_links
+        status = 'paid' if any(word in q for word in ['paid', 'completed']) else 'active' if 'active' in q else 'disabled' if any(word in q for word in ['disabled', 'revoked']) else 'expired' if 'expired' in q else None
+        if any(word in q for word in ['today', 'yesterday', 'week', 'month', '202']):
+            raise HTTPException(422, 'Link summaries currently cover all recorded dates')
+        links = list_payment_links(limit=51, offset=0, q='', status=status, user=user, db=db)
+        for link in links[:50]:
+            row = db.get(PaymentLink, link['id'])
+            fact = record('payment_link', row)
+            fact.update(status=link['status'], available=link['available'], expires_at=link['expires_at'])
+            facts.append(fact)
+        answer = f"I found {len(facts)} matching sandbox payment links" + (' (showing the latest 50).' if len(links)>50 else '.')
+        steps = ['Open Payment Links to inspect recorded status and related payments.']
+        if any(word in q for word in ['why', 'unavailable']):
+            answer += ' Select a link to see whether it is disabled, expired, or already reserved by a payment attempt.'
+    elif intent['name'] == 'fee_summary':
+        from backend.platform_fees import report as fee_report
+        report = fee_report(db, user.merchant_id)
+        if any(word in q for word in ['today', 'yesterday', 'week', 'month', '202']):
+            raise HTTPException(422, 'Fee summaries currently cover all recorded dates')
+        facts = [{'type':'allocation','id':a['id'],'reference':'allocation:'+a['id'],'status':'recorded','source_table':'connect_allocations','merchant_id':user.merchant_id,'url':'/payments?payment='+a['payment_intent_id']} for a in report['allocations'][:50]]
+        def php(value):
+            return f'PHP {value // 100:,}.{value % 100:02d}'
+        answer = f"Your recorded simulated platform fees are {php(report['total_platform_fees'])}; retained fees after recorded reversals are {php(report['net_retained_platform_fees'])}. These are sandbox records."
+        seller = sum(a['seller_amount'] for a in report['allocations']) - sum(c['seller_amount'] for c in report['compensations'])
+        answer += f' Your net recorded merchant allocation is {php(seller)}; this does not establish bank settlement or profit.'
+        steps = ['Open payment details for the gross payment, merchant allocation, refund and ledger evidence.']
     else:
         failed = intent['name'] == 'failed_payment_summary'
         refund = intent['name'] == 'refund_summary'

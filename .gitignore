@@ -48,3 +48,7 @@ My_API_Keys/**
 # Original supplied payment UI bundle; canonical source and installer are tracked.
 veltra_payment_demo_ui_patch/
 VELTRA_Payment_Demo_UI_Fix.zip
+
+# Original supplied bundle; reviewed canonical installer, UI and tests are tracked.
+veltra_payment_links_extension/
+VELTRA_Payment_Links_Workspace_Extension.zip

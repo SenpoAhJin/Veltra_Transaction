@@ -95,3 +95,8 @@ unimplemented. Detailed evidence: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.m
 ## Guided Payment Demo UI - 2026-12-15
 
 Integrated the supplied payment UI bundle into the existing standalone route; added dedicated responsive CSS, session gating, safe sign-in return, integer price parsing, transaction-specific fee/refund evidence, readable chronological events and merchant transaction/receipt links. Declined and processing attempts are visible without earned fees. Platform revenue controls require the existing platform-admin role. Provider costs/taxes remain unbooked and live processing remains disabled. Financial write services, fee snapshots, ledger postings, refund compensation, RLS and migrations are preserved.
+
+
+## Payment Links Management ? 2026-12-16
+
+Integrated the supplied merchant workspace and added link details, optional expiry, disable, database-backed creation idempotency, server search/status filtering/pagination, session return navigation and read-only Ask Veltra link/fee evidence. Existing payment outcomes, fees, ledger, refund and settlement services are reused. Customer-open analytics and external sharing providers remain unavailable. Actual verification is recorded in TEST_RESULTS.md.

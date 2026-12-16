@@ -41,3 +41,8 @@ payment capability is granted by registration, MFA, or orientation.
 ## Guided Payment Demo UI - 2026-12-15
 
 Use `veltra preview mobile` or the current `/payment-demo` route for the standing `testing` request. Reinstall from tracked `scripts/apply_payment_demo_ui.py --project . --dry-run`; do not blindly reapply the older supplied UI over the integrated refinements. Remaining commercial dependencies: approved production operating model and payment partners, reconciliation evidence, legal/regulatory/security review, recovery and operational readiness. Customer-open analytics are not recorded; settlement appears only from actual matched synthetic reconciliation rows. Provider cost/tax schedules do not book actual expenses or calculate net profit.
+
+
+## Payment Links Management ? 2026-12-16
+
+Use `/payment-links` after applying migration 0017. Remaining product work: cursor pagination for mutation-heavy large datasets, richer inline financial/settlement summaries (currently linked to existing payment details), manual assistive-technology review and consent/retention design before any customer-open analytics. Fee/link Ask Veltra summaries currently cover all time; evidence lists are bounded. Commercial release still requires authorized provider arrangements, operating-model/legal review, security assessment and release approval. Real rails remain disabled.

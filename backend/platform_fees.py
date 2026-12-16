@@ -179,7 +179,7 @@ def journey(payment_id:str, user:User=Depends(current_user), db:Session=Depends(
 def receipt(link_id:str, db:Session=Depends(get_db)):
     set_db_context(db, public_checkout=True)
     link=db.get(PaymentLink,link_id)
-    if not link or not link.active: raise HTTPException(404,'Checkout unavailable')
+    if not link or (not link.active and not link.payment_intent_id): raise HTTPException(404,'Checkout unavailable')
     set_db_context(db, public_checkout=False, merchant_id=link.merchant_id)
     payment=db.get(PaymentIntent,link.payment_intent_id) if link.payment_intent_id else None
     if not payment: raise HTTPException(404,'No payment submitted')

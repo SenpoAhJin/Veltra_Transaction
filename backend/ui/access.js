@@ -8,7 +8,7 @@
   let me=null, orientation=null, screen='welcome';
   const params=new URLSearchParams(location.search);
   function destination(value){
-    if(typeof value!=='string'||!/^\/(?:|payment-demo|payments|ask|customers|billing|disputes|reconcile|risk|insights|developers|identity|connect|automate|administration|privacy|security)(?:\?|$)/.test(value))return '/';
+    if(typeof value!=='string'||!/^\/(?:|payment-demo|payment-links|payments|ask|customers|billing|disputes|reconcile|risk|insights|developers|identity|connect|automate|administration|privacy|security)(?:\?|$)/.test(value))return '/';
     const url=new URL(value,location.origin);
     if(url.origin!==location.origin||url.hash)return '/';
     if([...url.searchParams].some(([k,v])=>!['record','type'].includes(k)||!v||!/^[\w:-]+$/.test(v)))return '/';

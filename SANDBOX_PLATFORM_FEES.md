@@ -25,3 +25,8 @@ Apply `python -m alembic upgrade head` before starting this version (0016_platfo
 Verification artifacts are under ignored `.artifacts/payment-fees*`. Automated tests include integer limits/rounding, delayed capture, idempotency, policy stability, refund ceilings, ledger balance, tenant isolation, authorized platform reporting, restricted PostgreSQL concurrency, post-payout compensation, and actual Chromium demo flows at 390px and 1440px. The existing mobile checkout suite also runs at six mobile widths. Browser tests elevate synthetic administrators only through isolated test-database provisioning; no public role-elevation endpoint exists.
 
 Optional separate cost schedules use VELTRA_PROVIDER_COST_BPS (basis: gross capture) and VELTRA_PLATFORM_FEE_TAX_BPS (basis: platform fee), each 0–10000 with its own version. Unset schedules remain unknown. These metadata schedules do not book actual charges, taxes or net earnings without financial evidence. New manual allocations are labeled manual-v1; historical null policy versions remain unchanged.
+
+
+## Payment Links Management ? 2026-12-16
+
+Payment Links now has merchant management at `/payment-links`. Existing checkout snapshots and the server 200-bps integer-half-up calculation remain authoritative. A disabled/expired unused link cannot capture; disabling a reserved or completed link preserves its existing attempt, allocation and public receipt. Refunds continue through immutable compensation records and the existing payment detail/reporting APIs. Ask Veltra reads the same tenant fee report and distinguishes simulated fees and net merchant allocation from bank settlement or profit.

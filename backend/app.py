@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Generator
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
@@ -91,7 +91,11 @@ class PaymentLink(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     payment_intent_id: Mapped[str | None] = mapped_column(ForeignKey("payment_intents.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    __table_args__ = (CheckConstraint("amount > 0", name="ck_payment_link_amount_positive"),)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    creation_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    creation_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_payment_link_amount_positive"),
+                      UniqueConstraint('merchant_id', 'creation_key', name='uq_link_creation_key'))
 
 
 class IdempotencyRecord(Base):
@@ -631,6 +635,13 @@ class PaymentLinkIn(BaseModel):
     price_id: str | None = Field(default=None, max_length=36)
     amount: MinorUnits
     description: str = Field(default="", max_length=240)
+    expires_at: datetime | None = None
+
+    @validator('expires_at')
+    def aware_expiry(cls, value):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError('Expiry must include a timezone')
+        return value.astimezone(timezone.utc) if value else None
 
 
 class CheckoutIn(BaseModel):
@@ -940,32 +951,115 @@ def resolve_processing_payment(payment_id: str, body: ConfirmIn, user: User = De
     return row
 
 
+def link_expired(row):
+    expiry = row.expires_at
+    if expiry and expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    return bool(expiry and expiry <= utcnow())
+
+
+def link_record(db, row):
+    payment = db.get(PaymentIntent, row.payment_intent_id) if row.payment_intent_id else None
+    # Recorded payment outcomes take precedence; disabling never rewrites history.
+    status = ('paid' if payment.status == 'succeeded' else payment.status) if payment else (
+        'disabled' if not row.active else 'expired' if link_expired(row) else 'active')
+    return {'id': row.id, 'url': f'/checkout/{row.id}', 'amount': row.amount,
+            'currency': row.currency, 'description': row.description, 'status': status,
+            'payment_intent_id': row.payment_intent_id, 'price_id': row.price_id,
+            'created_at': row.created_at, 'expires_at': row.expires_at,
+            'available': row.active and not link_expired(row) and not row.payment_intent_id,
+            'livemode': False}
+
+
 @app.post("/v1/payment_links", status_code=201)
-def create_payment_link(body: PaymentLinkIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def create_payment_link(body: PaymentLinkIn,
+                        idempotency_key: str | None = Header(default=None, alias='Idempotency-Key', min_length=1, max_length=255),
+                        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    merchant_id = user.merchant_id
+    digest = hashlib.sha256(body.json(sort_keys=True).encode()).hexdigest()
+    def replay():
+        prior = db.scalar(select(PaymentLink).where(PaymentLink.merchant_id == merchant_id,
+                                                    PaymentLink.creation_key == idempotency_key))
+        if prior:
+            if not hmac.compare_digest(prior.creation_hash or '', digest):
+                raise HTTPException(409, 'Creation key was already used with different details')
+            return link_record(db, prior)
+    if idempotency_key:
+        prior = replay()
+        if prior:
+            return prior
+    if body.expires_at and body.expires_at <= utcnow():
+        raise HTTPException(422, 'Expiry must be in the future')
     if body.price_id:
-        price = db.scalar(select(Price).where(Price.id==body.price_id, Price.merchant_id==user.merchant_id, Price.active.is_(True)))
+        price = db.scalar(select(Price).where(Price.id==body.price_id, Price.merchant_id==merchant_id, Price.active.is_(True)))
         if not price or price.unit_amount != body.amount:
             raise HTTPException(422, "Checkout price must match an active merchant price")
-    row = PaymentLink(merchant_id=user.merchant_id, price_id=body.price_id, amount=body.amount, currency="PHP", description=body.description)
+    row = PaymentLink(merchant_id=merchant_id, price_id=body.price_id, amount=body.amount,
+                      currency='PHP', description=body.description, expires_at=body.expires_at,
+                      creation_key=idempotency_key, creation_hash=digest if idempotency_key else None)
     db.add(row)
-    db.commit()
-    return {"id": row.id, "url": f"/checkout/{row.id}", "amount": row.amount, "currency": row.currency,
-            "description": row.description, "status": "active", "livemode": False}
+    try:
+        db.flush()
+        event(db, merchant_id, 'payment_link.created', {'payment_link_id': row.id})
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        set_db_context(db, merchant_id=merchant_id)
+        if idempotency_key:
+            prior = replay()
+            if prior:
+                return prior
+        raise
+    return link_record(db, row)
 
 
 @app.get("/v1/payment_links")
-def list_payment_links(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(PaymentLink).where(PaymentLink.merchant_id == user.merchant_id).order_by(PaymentLink.created_at.desc())).all()
-    return [{"id": x.id, "url": f"/checkout/{x.id}", "amount": x.amount, "currency": x.currency,
-             "description": x.description, "status": (("paid" if db.get(PaymentIntent, x.payment_intent_id).status == "succeeded" else db.get(PaymentIntent, x.payment_intent_id).status) if x.payment_intent_id else ("active" if x.active else "inactive")),
-             "payment_intent_id": x.payment_intent_id} for x in rows]
+def list_payment_links(limit: int = Query(default=200, ge=1, le=200),
+                       offset: int = Query(default=0, ge=0, le=1000000),
+                       q: str = Query(default='', max_length=160),
+                       status: str | None = Query(default=None, regex='^(active|paid|processing|failed|requires_action|requires_payment_method|disabled|expired|inactive)$'),
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    query = select(PaymentLink).outerjoin(PaymentIntent, PaymentLink.payment_intent_id == PaymentIntent.id).where(PaymentLink.merchant_id == user.merchant_id)
+    if q:
+        query = query.where(PaymentLink.description.contains(q, autoescape=True) | PaymentLink.id.contains(q, autoescape=True))
+    if status == 'active':
+        query = query.where(PaymentLink.payment_intent_id.is_(None), PaymentLink.active.is_(True),
+                            (PaymentLink.expires_at.is_(None) | (PaymentLink.expires_at > utcnow())))
+    elif status in ('disabled', 'inactive'):
+        query = query.where(PaymentLink.payment_intent_id.is_(None), PaymentLink.active.is_(False))
+    elif status == 'expired':
+        query = query.where(PaymentLink.payment_intent_id.is_(None), PaymentLink.active.is_(True), PaymentLink.expires_at <= utcnow())
+    elif status:
+        query = query.where(PaymentIntent.status == ('succeeded' if status == 'paid' else status))
+    rows = db.scalars(query.order_by(PaymentLink.created_at.desc(), PaymentLink.id.desc()).offset(offset).limit(limit)).all()
+    return [link_record(db, row) for row in rows]
+
+
+@app.get('/v1/payment_links/{link_id}')
+def payment_link_detail(link_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.merchant_id == user.merchant_id))
+    if not row:
+        raise HTTPException(404, 'Payment link not found')
+    return link_record(db, row)
+
+
+@app.post('/v1/payment_links/{link_id}/disable')
+def disable_payment_link(link_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.merchant_id == user.merchant_id).with_for_update().execution_options(populate_existing=True))
+    if not row:
+        raise HTTPException(404, 'Payment link not found')
+    if row.active:
+        row.active = False
+        event(db, user.merchant_id, 'payment_link.disabled', {'payment_link_id': row.id})
+        db.commit()
+    return link_record(db, row)
 
 
 @app.get("/checkout/{link_id}", response_class=HTMLResponse)
 def checkout_page(link_id: str, db: Session = Depends(get_db)):
     set_db_context(db, public_checkout=True)
     row = db.get(PaymentLink, link_id)
-    if not row or not row.active:
+    if not row or (not row.payment_intent_id and (not row.active or link_expired(row))):
         raise HTTPException(404, "Payment link is unavailable")
     set_db_context(db, public_checkout=False, merchant_id=row.merchant_id)
     from html import escape
@@ -986,19 +1080,20 @@ def pay_payment_link(link_id: str, body: CheckoutIn,
                      idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                      db: Session = Depends(get_db)):
     set_db_context(db, public_checkout=True)
-    link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id, PaymentLink.active.is_(True)))
+    link = db.scalar(select(PaymentLink).where(PaymentLink.id == link_id))
     if not link:
         raise HTTPException(404, "Payment link is unavailable")
     set_db_context(db, public_checkout=False, merchant_id=link.merchant_id)
     link = db.scalar(select(PaymentLink).where(
         PaymentLink.id == link_id,
         PaymentLink.merchant_id == link.merchant_id,
-        PaymentLink.active.is_(True),
     ).with_for_update().execution_options(populate_existing=True))
     if not link:
         raise HTTPException(404, "Payment link is unavailable")
     if link.payment_intent_id:
         return db.get(PaymentIntent, link.payment_intent_id)
+    if not link.active or link_expired(link):
+        raise HTTPException(404, "Payment link is unavailable")
     request_hash = hashlib.sha256(json.dumps({"link_id": link_id, "payment_token": body.payment_token}, sort_keys=True).encode()).hexdigest()
     existing = db.scalar(select(IdempotencyRecord).where(IdempotencyRecord.merchant_id == link.merchant_id,
                                                           IdempotencyRecord.key == idempotency_key))
@@ -1238,6 +1333,14 @@ app.mount("/assets", StaticFiles(directory=UI_DIR), name="assets")
 @app.get("/", response_class=HTMLResponse)
 def home():
     return HTMLResponse((UI_DIR / "workspace.html").read_text(encoding="utf-8"))
+
+
+# VELTRA_PAYMENT_LINKS_WORKSPACE_V1
+@app.get("/payment-links", response_class=HTMLResponse)
+def payment_links_console():
+    # Same static-shell pattern as other authenticated consoles; all data
+    # comes from existing merchant-scoped APIs protected by current_user.
+    return HTMLResponse((UI_DIR / "payment-links.html").read_text(encoding="utf-8"))
 
 
 @app.get("/payments", response_class=HTMLResponse)

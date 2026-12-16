@@ -87,3 +87,8 @@ Figma design contexts/screenshots inspected: Billing `2:233`, Identity `2:354`, 
 ## Guided Payment Demo UI - 2026-12-15
 
 Integrated the supplied Payment Demo UI Fix with the existing route structure. Added responsive three-stage UI, PHP validation and illustrative preview, safe sign-in return, expired-session handling, actual failed/processing/succeeded result states, transaction-specific refund/fee reporting and ledger evidence. Added readable event timelines, receipt and merchant transaction links, role-restricted revenue views, installer compatibility tests and SQLite/PostgreSQL Chromium acceptance. Preview commands default to Payment Demo. No financial-write or migration changes; no live processing enabled.
+
+
+## Payment Links Management ? 2026-12-16
+
+Added merchant Payment Links workspace, optional timezone-aware expiry, disable/detail APIs, durable merchant creation retries with concurrency protection, server pagination/search/status filters, sign-in return destination, copy/public checkout navigation, tab reload retry recovery, and read-only link/fee intelligence. Preserved historical payment outcomes and receipts after link disabling. Added migration 0017 and API/Chromium/restricted PostgreSQL acceptance. Live processing remains disabled.

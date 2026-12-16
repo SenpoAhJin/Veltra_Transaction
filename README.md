@@ -75,3 +75,8 @@ Hosted checkout now snapshots a configurable 2% merchant-paid platform fee and r
 ## Guided Payment Demo UI - 2026-12-15
 
 Open `/payment-demo` for the three-stage guided sandbox: Prepare Checkout, Complete Test Payment, Review Payment Results. Prices are entered in PHP and converted to integer centavos. Sign-in returns to the demo without bypassing MFA. The initial 2% preview is illustrative; saved capture/allocation records determine actual results. `veltra preview mobile`, `desktop`, and `responsive` now open this route. See INTEGRATION_REPORT.md for patch installation and verification evidence.
+
+
+## Payment Links Management ? 2026-12-16
+
+Payment Links is available at `/payment-links` under Money. Sign in, enter PHP pesos and a description, optionally set an expiry, create/copy a customer checkout URL, and inspect its payment. The server keeps integer centavos and the existing 2% capture policy. Apply `python -m alembic upgrade head` (0017) before starting. See PAYMENT_LINKS.md for lifecycle, API compatibility and limitations.

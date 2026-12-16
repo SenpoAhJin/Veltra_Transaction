@@ -20,4 +20,4 @@ def test_upgrade_from_previous_head_preserves_existing_merchant(tmp_path):
     with sqlite3.connect(database) as db:
         assert db.execute('SELECT name FROM merchants').fetchone()==('Existing Synthetic Merchant',)
         assert db.execute('SELECT count(*) FROM merchant_onboarding').fetchone()==(0,)
-        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0016_platform_fees',)
+        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0017_payment_link_management',)

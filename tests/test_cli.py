@@ -197,3 +197,80 @@ def test_webhook_worker_cli_supports_once_and_foreground_modes(tmp_path, monkeyp
     assert main(["worker", "run"]) == 0
     assert calls[0][0][-3:] == ["-m", "backend.webhook_worker", "--once"]
     assert calls[1][0][-2:] == ["-m", "backend.webhook_worker"]
+
+
+def test_open_starts_before_browser_and_propagates_failure(monkeypatch):
+    import veltra.cli as cli
+    calls = []
+    monkeypatch.setattr(cli, '_start', lambda project: calls.append('ready') or 0)
+    monkeypatch.setattr(cli.webbrowser, 'open', lambda url: calls.append(url) or True)
+    assert main(['open']) == 0
+    assert calls == ['ready', cli.APP_URL]
+    calls.clear()
+    monkeypatch.setattr(cli, '_start', lambda project: 1)
+    assert main(['open']) == 1
+    assert calls == []
+
+
+def test_open_reports_browser_failure(monkeypatch, capsys):
+    import veltra.cli as cli
+    monkeypatch.setattr(cli, '_start', lambda project: 0)
+    monkeypatch.setattr(cli.webbrowser, 'open', lambda url: False)
+    assert main(['open']) == 1
+    assert cli.APP_URL in capsys.readouterr().err
+
+
+def test_start_refuses_unidentified_listener(monkeypatch, tmp_path, capsys):
+    import veltra.cli as cli
+    monkeypatch.setattr(cli, '_api_health', lambda: (False, 'unexpected service'))
+    monkeypatch.setattr(cli, '_port_open', lambda: True)
+    monkeypatch.setattr(cli.subprocess, 'Popen', lambda *a, **k: pytest.fail('must not spawn'))
+    assert cli._start(tmp_path) == 1
+    assert 'left it untouched' in capsys.readouterr().err
+
+
+def test_start_recovers_stale_pid_and_detects_child_exit(monkeypatch, tmp_path, capsys):
+    import json
+    import veltra.cli as cli
+    (tmp_path / 'backend').mkdir()
+    (tmp_path / 'backend/app.py').write_text('# fixture')
+    config = tmp_path / 'config.json'
+    runtime = tmp_path / 'runtime'
+    runtime.mkdir()
+    pidfile = runtime / 'api.pid'
+    pidfile.write_text(json.dumps({'pid': 999999, 'project': str(tmp_path)}))
+    monkeypatch.setattr(cli, '_config_path', lambda: config)
+    monkeypatch.setattr(cli, '_api_health', lambda: (False, 'stopped'))
+    monkeypatch.setattr(cli, '_port_open', lambda: False)
+    monkeypatch.setattr(cli, '_managed_process', lambda *args: False)
+    monkeypatch.setattr(cli.subprocess, 'run', lambda *a, **k: subprocess.CompletedProcess(a, 0, '', ''))
+    class Exited:
+        pid = 12345
+        def poll(self):
+            return 1
+    monkeypatch.setattr(cli.subprocess, 'Popen', lambda *a, **k: Exited())
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    assert cli._start(tmp_path) == 1
+    assert not pidfile.exists()
+    assert 'exited during startup' in capsys.readouterr().err
+
+
+def test_start_timeout_is_bounded_and_preserves_managed_pid(monkeypatch, tmp_path, capsys):
+    import veltra.cli as cli
+    (tmp_path / 'backend').mkdir()
+    (tmp_path / 'backend/app.py').write_text('# fixture')
+    monkeypatch.setattr(cli, '_config_path', lambda: tmp_path / 'config.json')
+    monkeypatch.setattr(cli, '_api_health', lambda: (False, 'unavailable'))
+    monkeypatch.setattr(cli, '_port_open', lambda: False)
+    monkeypatch.setattr(cli.subprocess, 'run', lambda *a, **k: subprocess.CompletedProcess(a, 0, '', ''))
+    class Starting:
+        pid = 12345
+        def poll(self):
+            return None
+    monkeypatch.setattr(cli.subprocess, 'Popen', lambda *a, **k: Starting())
+    ticks = iter([0, 0, 16])
+    monkeypatch.setattr(cli.time, 'monotonic', lambda: next(ticks))
+    monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
+    assert cli._start(tmp_path) == 1
+    assert (tmp_path / 'runtime/api.pid').exists()
+    assert 'within 15 seconds' in capsys.readouterr().err

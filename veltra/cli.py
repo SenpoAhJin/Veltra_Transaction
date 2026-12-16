@@ -443,7 +443,8 @@ def _start(project: Path | None) -> int:
     finally:
         log.close()
     pidfile.write_text(json.dumps({"pid": process.pid, "project": str(project)}), encoding="utf-8")
-    for _ in range(40):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
         time.sleep(0.25)
         healthy, _ = _api_health()
         if healthy:
@@ -453,8 +454,20 @@ def _start(project: Path | None) -> int:
             pidfile.unlink(missing_ok=True)
             print(f"API exited during startup. See {logfile}.", file=sys.stderr)
             return 1
-    print(f"API did not become healthy. See {logfile}.", file=sys.stderr)
+    print(f"API did not become healthy within 15 seconds. Managed PID {process.pid} retained; inspect `veltra logs` and `veltra doctor`, then `veltra stop` before retrying. See {logfile}.", file=sys.stderr)
     return 1
+
+
+def _open_dashboard(project: Path | None) -> int:
+    result = _start(project)
+    if result:
+        print("Veltra Could Not Connect To The Local Application. Run `veltra doctor` for diagnostics.", file=sys.stderr)
+        return result
+    if not webbrowser.open(APP_URL):
+        print(f"Browser could not be opened automatically. Dashboard: {APP_URL}", file=sys.stderr)
+        return 1
+    print(f"Opened {APP_URL}")
+    return 0
 
 
 def _preview(project: Path | None, mode: str) -> int:
@@ -526,10 +539,10 @@ def _menu(project: Path | None) -> int:
     if not sys.stdin.isatty():
         print("Veltra sandbox development CLI. Use `veltra --help` for commands.")
         return 0
-    actions = {"1": lambda: _start(project), "2": lambda: webbrowser.open(APP_URL) or 0, "3": lambda: _status(project), "4": _stop, "5": lambda: (_stop(), _start(project))[1], "6": lambda: _logs(project), "9": lambda: _test(project), "10": lambda: _progress(project), "11": lambda: _git_status(project), "12": lambda: _doctor(project)}
+    actions = {"1": lambda: _open_dashboard(project), "2": lambda: _open_dashboard(project), "3": lambda: _status(project), "4": _stop, "5": lambda: (_stop(), _start(project))[1], "6": lambda: _logs(project), "9": lambda: _test(project), "10": lambda: _progress(project), "11": lambda: _git_status(project), "12": lambda: _doctor(project)}
     while True:
         print("\nVELTRA — Financial Infrastructure & Intelligence\nEnvironment: Development / Sandbox")
-        for key, label in [("1", "Start Veltra"), ("2", "Open Dashboard"), ("3", "View System Status"), ("4", "Stop Veltra"), ("5", "Restart Veltra"), ("6", "View Logs"), ("9", "Run Tests"), ("10", "Development Progress"), ("11", "GitHub Status"), ("12", "System Diagnostics"), ("0", "Exit")]:
+        for key, label in [("1", "Start Veltra And Open Dashboard"), ("2", "Open Dashboard"), ("3", "View System Status"), ("4", "Stop Veltra"), ("5", "Restart Veltra"), ("6", "View Logs"), ("9", "Run Tests"), ("10", "Development Progress"), ("11", "GitHub Status"), ("12", "System Diagnostics"), ("0", "Exit")]:
             print(f"{key}. {label}")
         try:
             choice = input("> ").strip()
@@ -878,13 +891,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _stop()
         return _start(project)
     if head in ("open", "dashboard"):
-        healthy, detail = _api_health()
-        if not healthy:
-            print(f"Dashboard is unavailable: {detail}", file=sys.stderr)
-            return 1
-        webbrowser.open(APP_URL)
-        print(f"Opened {APP_URL}")
-        return 0
+        return _open_dashboard(project)
     if head == "logs":
         if len(command) > 1 and command[1] == "follow":
             return _follow_logs(_config_path().parent / "runtime" / "api.log")

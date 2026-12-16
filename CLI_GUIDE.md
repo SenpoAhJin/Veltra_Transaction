@@ -41,3 +41,9 @@ For the account-access milestone, `testing` also shows the real Sign In and
 Create Account screens at 390 x 844, with 360 x 800 verification. Automated
 Chromium captures are under `.artifacts/access-browser/`; these are actual
 renderings, not terminal-test substitutes. Existing preview commands remain.
+
+## Startup Recovery - 2026-12-16
+
+`veltra open` now starts the registered local application when needed, waits for the existing sandbox health verification, and opens the dashboard only after readiness. The interactive command center includes **Start Veltra And Open Dashboard**. Both dashboard menu actions use the same checked startup path. Browser launch failure prints the usable URL and returns failure.
+
+Startup readiness uses a 15-second monotonic deadline (an in-flight probe may take up to two additional seconds). On timeout the managed PID is retained for inspection and safe stopping; use `veltra logs`, `veltra doctor`, then `veltra stop` before retrying. An unexpected service on port 8000 is left untouched. Startup is on demand; it does not install an operating-system login service or an automatic restart loop.

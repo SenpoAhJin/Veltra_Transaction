@@ -84,7 +84,7 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
         assert page.locator('#detail img').count() == 0
         page.on('dialog', lambda dialog: dialog.accept())
         page.get_by_role('button', name='Resolve As Succeeded', exact=True).click()
-        expect(page.locator('#detail')).to_contain_text('Succeeded')
+        expect(page.locator('#detail')).to_contain_text('Payment Successful')
         page.locator('#detail-dialog .close').click()
         expect(page.locator('#payments tr')).to_have_count(1)
         page.locator('#search').fill('not-a-payment')
@@ -130,7 +130,7 @@ def test_uncertain_creation_reuses_idempotency_key(browser_app):
         page.unroute('**/v1/payment_intents', lose_response)
         page.on('request', lambda request: requests.append(request.headers['idempotency-key']) if request.method == 'POST' and request.url.endswith('/v1/payment_intents') else None)
         page.locator('#create-submit').click()
-        expect(page.locator('#detail')).to_contain_text('Succeeded')
+        expect(page.locator('#detail')).to_contain_text('Payment Successful')
         assert len(requests) == 2 and requests[0] == requests[1]
         assert page.evaluate("fetch('/v1/payment_intents',{headers:{Authorization:'Bearer '+localStorage.getItem('veltra_token')}}).then(r=>r.json()).then(p=>p.length)") == 1
     finally:

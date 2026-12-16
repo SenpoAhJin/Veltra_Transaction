@@ -41,6 +41,7 @@ async function loadReceipt() {
     }
     const disclosure=document.createElement('p');disclosure.textContent='Sandbox only. No real money was charged. Details available on request.';evidence.append(disclosure);
     const print=document.createElement('button');print.type='button';print.textContent='Print Receipt';print.onclick=()=>window.print();evidence.append(print);
+    const copy=document.createElement('button');copy.type='button';copy.textContent='Copy Payment Reference';copy.onclick=async()=>{try{await navigator.clipboard.writeText(receipt.payment_intent_id);copy.textContent='Reference Copied';}catch{const reference=document.createElement('p');reference.textContent='Payment Reference: '+VeltraUI.reference(receipt.payment_intent_id);evidence.append(reference);copy.disabled=true;}};evidence.append(copy);
     const details=document.createElement('details');details.id='receipt-disclosure';details.open=location.hash==='#receipt';const toggle=document.createElement('summary');toggle.textContent='View Receipt';details.append(toggle,evidence);document.querySelector('#checkout-next').after(details);
   }
 }

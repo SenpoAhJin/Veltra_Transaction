@@ -1,6 +1,7 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const isPayments = location.pathname === '/payments';
+let detailGeneration = 0;
 let token = localStorage.getItem('veltra_token'), payments = [], customers = [], page = 1, merchantId;
 const money = (amount, currency='PHP') => VeltraUI.currency(amount,currency);
 const date = value => new Date(VeltraUI.timestamp(value));
@@ -11,7 +12,7 @@ async function api(path, options = {}) {
   const data = await response.json();
   if (!response.ok) {
     if ((response.status === 401 && String(data.detail).startsWith('Session is invalid')) || (response.status === 403 && data.detail === 'Membership is disabled')) {token = null; localStorage.removeItem('veltra_token'); VeltraSession.leave();}
-    const error = new Error(response.status>=500?VeltraUI.serviceError():typeof data.detail === 'string' ? data.detail : 'Check your entries and try again.');
+    const error = new Error(VeltraUI.error(data.detail,response.status));
     error.status = response.status; throw error;
   }
   return data;
@@ -36,7 +37,7 @@ function filtered() {
   const search = $('#search').value.toLowerCase(), status = $('#status').value, days = Number($('#period').value);
   return payments.filter(p => (!status || p.status === status) && (!days || date(p.created_at).getTime() >= Date.now() - days * 86400000) && [p.id, p.description, customerName(p.customer_id)].join(' ').toLowerCase().includes(search));
 }
-function customerName(id) { return customers.find(c => c.id === id)?.name || VeltraBrand.text("No customer attached"); }
+function customerName(id) { return VeltraUI.customer(customers.find(c => c.id === id)?.name,id); }
 function renderTable() {
   const rows = isPayments ? filtered() : payments.slice(0, 5), size = isPayments ? 10 : 5;
   const pages = Math.max(1, Math.ceil(rows.length / size)); page = Math.min(page, pages);
@@ -106,22 +107,53 @@ $('#create-form').addEventListener('submit', event => {
   }, '#create-msg');
 });
 async function showDetail(id) {
+  const generation=++detailGeneration;
   $('#detail').replaceChildren(); $('#detail-actions').replaceChildren(); $('#detail-msg').textContent = VeltraBrand.text("Loading payment…");
   if (!$('#detail-dialog').open) $('#detail-dialog').showModal();
   try {
-    const p = await api('/v1/payment_intents/' + id); $('#detail-msg').textContent = '';
-    const dl = node('dl'); for (const [label, value] of Object.entries({Amount: money(p.amount, p.currency), Status: VeltraBrand.status(p.status), Customer: customerName(p.customer_id), Description: p.description || 'None', Refunded: money(p.refunded_amount, p.currency)})) dl.append(node('dt', label), node('dd', value));
-    const technical=node('details');technical.append(node('summary','Technical Details'),node('p','Payment ID: '+p.id));$('#detail').append(technical);
-    $('#detail').append(dl, node('p', VeltraBrand.text("Sandbox simulation only. No real money was charged.")));
-    const fee = await api('/v1/fees/payments/' + id);
-    if (fee.allocation) {
-      const a = fee.allocation;technical.append(node('p','Fee Policy: '+(a.policy_version||'Legacy Manual')));
-      for (const [label,value] of Object.entries({['Veltra Platform Fee' + (fee.fee_bps === null ? '' : ' (' + fee.fee_bps/100 + '%)')]:money(a.platform_fee), 'Merchant Allocation':money(a.seller_amount), 'Allocation Status':'Recorded', 'Settlement Status':VeltraBrand.status(fee.settlement_status)})) dl.append(node('dt',label),node('dd',value));
-      const journey = node('details'); journey.append(node('summary','Transaction Journey'));
-      for (const e of fee.events) journey.append(node('p',VeltraBrand.status(e.type.replaceAll('.',' ')) + ' / ' + VeltraUI.absolute(e.created_at)));
-      $('#detail').append(journey);
+    const p = await api('/v1/payment_intents/' + encodeURIComponent(id)); if(generation!==detailGeneration)return; $('#detail-msg').textContent = '';
+    const section = (title, values) => {
+      const group=node('section',undefined,'payment-detail-section'), dl=node('dl');
+      group.append(node('h3',title),dl);
+      for(const [label,value] of Object.entries(values)) dl.append(node('dt',label),node('dd',value));
+      $('#detail').append(group);return group;
+    };
+    section('Payment Summary',{'Payment Status':VeltraUI.status(p.status),'Payment Amount':money(p.amount,p.currency),Customer:customerName(p.customer_id),Description:p.description||'Not Provided','Payment Date':VeltraUI.absolute(p.created_at)});
+    $('#detail').append(node('p','Sandbox simulation only. No real money was charged.'));
+    const technical=node('details',undefined,'payment-technical');technical.append(node('summary','Technical Details'),node('p','Payment Reference: '+VeltraUI.reference(p.id)));
+    const copy=node('button','Copy Payment Reference','secondary');copy.onclick=async()=>{try{await navigator.clipboard.writeText(p.id);$('#detail-msg').textContent='Payment reference copied.';}catch{$('#detail-msg').textContent='Clipboard unavailable. Open Technical Details to select the exact reference.';}};
+    $('#detail-actions').append(copy);
+    // A secondary service failure must not hide the recorded payment or its actions.
+    try {
+      const fee = await api('/v1/fees/payments/' + encodeURIComponent(id));
+      if(generation!==detailGeneration)return;
+      const values={};
+      if(fee.allocation){
+        const a=fee.allocation;
+        values[VeltraUI.feeLabel(fee.fee_bps)]=money(a.platform_fee,p.currency);
+        values['Merchant Allocation']=money(a.seller_amount,p.currency);
+        values['Allocation Status']='Merchant Allocation Recorded';
+        technical.append(node('p','Fee Policy: '+(a.policy_version||'Not recorded')));
+        if(Number.isSafeInteger(fee.reversed_platform_fee))values['Reversed Platform Fee']=money(fee.reversed_platform_fee,p.currency);
+        if(Number.isSafeInteger(fee.net_retained_platform_fee))values['Net Retained Platform Fee']=money(fee.net_retained_platform_fee,p.currency);
+      } else values['Merchant Allocation']='No Merchant Allocation Recorded';
+      values['Refund Summary']=VeltraUI.refund(p.refunded_amount,p.amount,p.currency);
+      values['Settlement Summary']=VeltraUI.settlement(fee.settlement_status);
+      section('Financial Breakdown',values);
+      if(fee.events?.length){
+        const history=node('details',undefined,'payment-history');history.append(node('summary','Payment History'));
+        const list=node('ol');
+        for(const e of VeltraUI.events(fee.events))list.append(node('li',VeltraUI.event(e.type)+' / '+VeltraUI.absolute(e.created_at)));
+        history.append(list);$('#detail').append(history);
+        const pre=node('pre',JSON.stringify(fee.events,null,2));technical.append(node('h3','Original Events'),pre);
+      }
+    } catch(error){if(generation!==detailGeneration)return;$('#detail').append(node('p','Financial breakdown could not be loaded. Refresh the details to try again.'));}
+    if(p.refunds?.length){
+      const history=node('details');history.append(node('summary','Refund History'));
+      for(const refund of p.refunds)history.append(node('p',money(refund.amount,p.currency)+' / '+(refund.status==='succeeded'?'Refund Completed':VeltraUI.status(refund.status))+' / '+VeltraUI.absolute(refund.created_at)));
+      $('#detail').append(history);
     }
-    for (const refund of p.refunds) $('#detail').append(node('p', `Refund: ${money(refund.amount)} / ${VeltraUI.status(refund.status)}`));
+    $('#detail').append(technical);
     const explain = node('a',VeltraBrand.text("Explain this payment")); explain.href='/ask?type=payment&record='+encodeURIComponent(id); $('#detail-actions').append(explain);
     const refresh = node('button', 'Refresh Details', 'secondary'); refresh.onclick = () => showDetail(id); $('#detail-actions').append(refresh);
     const action = (text, endpoint, outcome, explanation) => {const button = node('button', text); button.onclick = () => busy(button, async () => {

@@ -125,7 +125,7 @@ def test_operations_missing_expired_session_and_network_error(browser_app):
         page.unroute('**/v1/customers');page.get_by_role('button',name='Refresh Records').click()
         expect(page.locator('#error')).to_be_hidden()
         page.route('**/v1/customers',lambda route:route.fulfill(status=200,json={'unsafe':'<img src=x onerror=alert(1)>'}))
-        page.reload();expect(page.locator('#error')).to_contain_text('Unexpected Data Format')
+        page.reload();expect(page.locator('#error')).to_contain_text('unexpected data format')
         assert page.locator('#content img').count()==0
         page.unroute('**/v1/customers')
         page.evaluate("localStorage.setItem('veltra_token','expired')")
@@ -344,7 +344,7 @@ def test_mfa_enrollment_and_recovery_login_browser(browser_app):
         expect(page.locator('#access-title')).to_have_text('MFA Is Enabled')
         assert page.locator('#enrollment-secret').count()==0
         page.get_by_role('button',name='Continue',exact=True).click()
-        expect(page.locator('#content')).to_contain_text('MFA Is Enabled.')
+        expect(page.locator('#content')).to_contain_text('MFA is enabled.')
         assert context.request.post(url+'/v1/auth/logout',headers=headers,data={}).ok
         page.goto(url+'/security');expect(page).to_have_url(url+'/access?screen=signin&next=%2Fsecurity')
         page.locator('#email').fill(email);page.locator('#password').fill('synthetic-password-123')
@@ -352,5 +352,5 @@ def test_mfa_enrollment_and_recovery_login_browser(browser_app):
         page.get_by_role('button',name='Use A Recovery Code',exact=True).click()
         page.locator('#otp').fill(recovery)
         page.get_by_role('button',name='Verify Account',exact=True).click()
-        expect(page.locator('#content')).to_contain_text('MFA Is Enabled.')
+        expect(page.locator('#content')).to_contain_text('MFA is enabled.')
     finally:context.close()

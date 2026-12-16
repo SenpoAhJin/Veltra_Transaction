@@ -24,7 +24,7 @@
     let data;try{data=await response.json();}catch{throw Error('The service returned an unreadable response. Please retry.');}
     if(!response.ok){
       if(authenticated&&((response.status===401&&(path==='/v1/me'||String(data.detail).startsWith('Session is invalid')))||(response.status===403&&data.detail==='Membership is disabled'))){token=null;localStorage.removeItem('veltra_token');clearTransient();show('signin');}
-      const message=response.status===429?'Too many attempts. Please retry in '+(response.headers.get('Retry-After')||'60')+' seconds.':response.status>=500?'Account access is temporarily unavailable. Please retry or contact your sandbox operator.':typeof data.detail==='string'?data.detail:'Check your details and try again.';
+      const message=response.status===429?'Too many attempts. Please retry in '+(response.headers.get('Retry-After')||'60')+' seconds.':response.status>=500?'Account access is temporarily unavailable. Please retry or contact your sandbox operator.':VeltraUI.error(data.detail,response.status);
       const error=Error(message);error.status=response.status;error.mfa=response.headers.get('X-Veltra-MFA-Required')==='true';throw error;
     }
     return data;

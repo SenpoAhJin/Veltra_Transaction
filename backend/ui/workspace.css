@@ -34,3 +34,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}#answer a{overflow-wrap:anywhere
 @media(max-width:760px){#sidebar{top:var(--veltra-header-height,72px);max-height:calc(100dvh - var(--veltra-header-height,72px))}}
 
 .session-locked body{visibility:hidden}
+
+#detail-dialog{width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto}
+#detail-dialog>.section-heading{position:sticky;top:-1px;background:white;z-index:1;padding-block:8px;box-shadow:0 -24px 0 white}
+.payment-detail-section{border-bottom:1px solid #dce3ed;padding-block:8px}
+#detail .payment-detail-section dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 20px}
+.payment-detail-section dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.payment-history,.payment-technical{margin-block:16px}
+#detail details summary{cursor:pointer;min-height:32px;font-weight:600}
+#detail pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#detail-actions{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:430px){#detail .payment-detail-section dl{grid-template-columns:1fr;gap:4px}.payment-detail-section dd{margin-bottom:10px}#detail-actions>*{flex:1 1 100%}#detail-dialog{padding:16px}}

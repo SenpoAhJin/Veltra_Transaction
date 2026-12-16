@@ -79,3 +79,8 @@ Follow-up review (2026-12-16): repeated the hidden/nested asset search and inspe
 
 
 Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker: the subsequently supplied `Veltra Logo Design Board.pdf` identifies approved Canva design `DAHdqwy3ht0` and contains original transparent monograms plus native wordmark glyphs. Those objects now provide the shared light/dark application logos, receipt branding, app icon and favicon. No preview crop, tracing, replacement font or bitmap upscaling was used. See PAYMENT_LINKS.md and `backend/ui/brand/manifest.json` for provenance, UI coverage, extraction method and source-resolution limits. Live processing remains disabled.
+
+
+## Human-Readable Financial UI - December 16, 2026
+
+Payment Details now groups summary and financial facts, uses optional histories and collapsed technical evidence, and stacks at phone widths. This is a source/UI refinement, not a new Figma design import or a claim of pixel-perfect Figma acceptance. Existing approved Canva light/dark/receipt/favicon assets are preserved. Real Chromium screenshots and accessibility checks are described in [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md).

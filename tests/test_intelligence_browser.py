@@ -44,7 +44,7 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
         page.locator('#ask-form button').click()
         expect(page.locator('#answer')).to_contain_text('still needs a payment method')
         page.get_by_text('View Details',exact=True).click()
-        expect(page.locator('#answer')).to_contain_text('12345')
+        expect(page.locator('#answer')).to_contain_text('PHP 123.45')
         expect(page.locator('#answer a')).to_have_attribute('href','/payments?record='+rid)
         assert page.locator('#answer img').count()==0
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -52,7 +52,8 @@ def test_intelligence_real_search_context_and_mobile(browser_app,width,height):
         page.screenshot(path=str(target/f'ask-{width}.png'),full_page=True)
         page.locator('#answer a').click()
         expect(page.locator('#detail-dialog')).to_be_visible()
-        expect(page.locator('#detail')).to_contain_text(rid)
+        page.locator('.payment-technical summary').click()
+        expect(page.locator('.payment-technical')).to_contain_text(rid)
         assert not errors,errors
     finally:context.close()
 

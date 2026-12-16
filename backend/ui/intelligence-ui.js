@@ -43,11 +43,11 @@ window.IntelligenceUI = (() => {
   }
   const fields={reference:'Source Reference',source_table:'Source Table',observed_at:'Observed At',status:'Status',amount_minor:'Amount In Minor Units',expected_amount_minor:'Expected Amount In Minor Units',seller_amount_minor:'Seller Amount In Minor Units',platform_fee_minor:'Platform Fee In Minor Units',currency:'Currency',attempt_count:'Attempt Count',retry_at:'Recorded Retry Time',requirements:'Requirements',charge_capability:'Charge Capability',score:'Policy Points',reasons:'Recorded Reasons',policy_version:'Policy Version',review:'Human Review',attempts:'Attempts',attempt:'Attempt',response_code:'Response Code',source:'Source',relation:'Relationship',target:'Target',basis:'Basis'};
   function readable(value){if(Array.isArray(value))return value.map(readable).join(' · ');if(value && typeof value==='object')return Object.entries(value).filter(([k])=>['id','status','name','required'].includes(k)).map(([k,v])=>title(k)+': '+readable(v)).join(' · ');return value===null?'Not recorded':String(value);}
-  function evidenceRow(record){const dl=el('dl');for(const [key,label] of Object.entries(fields))if(record[key]!==undefined)dl.append(el('dt',label),el('dd',readable(record[key])));return dl;}
+  function evidenceRow(record){const dl=el('dl');for(const [key,label] of Object.entries(fields))if(record[key]!==undefined){const value=key.endsWith('_minor')?amount(record[key],record.currency):['observed_at','retry_at'].includes(key)?VeltraUI.absolute(record[key]):key==='status'?VeltraBrand.status(record[key]):readable(record[key]);dl.append(el('dt',key.endsWith('_minor')?label.replace(' In Minor Units',''):label),el('dd',value??'Not recorded'));};return dl;}
   function IntelligenceSourceMetadata(result) {
     const dl=el('dl');
     for(const [key,label] of Object.entries({source:'Source',scope:'Account Scope',period:'Period',computed_at:'Calculated At',timezone:'Timezone',policy_version:'Policy Version'}))
-      if(result[key]!==undefined)dl.append(el('dt',label),el('dd',readable(result[key])));
+      if(result[key]!==undefined)dl.append(el('dt',label),el('dd',key==='computed_at'?VeltraUI.absolute(result[key]):readable(result[key])));
     return dl;
   }
   function IntelligenceEvidence(result) {
@@ -77,7 +77,7 @@ window.IntelligenceUI = (() => {
       if(f.review)add('Human Review',readable(f.review));
       if(list(f.requirements).length)add('Outstanding Requirements',readable(f.requirements));
       if(f.charge_capability!==undefined)add('Charge Capability',readable(f.charge_capability));
-      for(const [key,label] of Object.entries({retry_at:'Recorded Retry Time',attempts:'Execution Attempts',score:'Policy Points'}))add(label,f[key]);
+      for(const [key,label] of Object.entries({retry_at:'Recorded Retry Time',attempts:'Execution Attempts',score:'Policy Points'}))add(label,key==='retry_at' && f[key]!==undefined?VeltraUI.absolute(f[key]):f[key]);
     }
     if(grid.childNodes.length){metrics.append(grid);n.append(metrics);}for(const part of [IntelligenceExplanation(result),IntelligenceRecommendation(result),IntelligenceEvidence(result)])if(part.childNodes.length)n.append(part);return n;
   }

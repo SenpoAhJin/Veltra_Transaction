@@ -131,7 +131,7 @@ def test_approved_static_copy_across_workspace(browser_app, width, height):
         # Unknown copy/data is returned unchanged; no DOM observer rewrites records.
         for source in ['Context_Sample', 'customer@example.test', 'pending_review', 'Recent invoices from jane']:
             assert page.evaluate('(value) => VeltraBrand.text(value)', source) == source
-        assert page.evaluate("VeltraBrand.text('Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.')") == 'Use Generated Test Credentials And The /docs OpenAPI Endpoint. Never Publish Signing Secrets.'
+        assert page.evaluate("VeltraBrand.text('Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.')") == 'Use generated test credentials and the /docs OpenAPI endpoint. Never publish signing secrets.'
         assert not errors, errors
     finally:
         context.close()

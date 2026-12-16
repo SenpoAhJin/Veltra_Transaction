@@ -1,5 +1,6 @@
 """Real merchant and public customer workflows; no mocked financial APIs."""
 from pathlib import Path
+from datetime import datetime, timezone
 from uuid import uuid4
 import pytest
 from playwright.sync_api import expect
@@ -40,7 +41,9 @@ def test_merchant_links_checkout(browser_app,width,height):
         page.screenshot(path=str(artifacts/f'expiration-{width}.png'),full_page=True)
         page.locator('#amount').fill('1000.00');page.locator('#create').click()
         expect(page.locator('.link-row')).to_have_count(1)
-        assert '2030-11-16T04:09:00' in merchant.request.get(url+'/v1/payment_links',headers=headers).json()[0]['expires_at']
+        expiry=datetime.fromisoformat(merchant.request.get(url+'/v1/payment_links',headers=headers).json()[0]['expires_at'])
+        if expiry.tzinfo is None: expiry=expiry.replace(tzinfo=timezone.utc)
+        assert expiry.astimezone(timezone.utc)==datetime(2030,11,16,4,9,tzinfo=timezone.utc)
         assert not __import__('re').search(r'[a-f0-9]{8}-[a-f0-9-]{27,}',page.locator('#list').inner_text())
         page.locator('#list').get_by_role('button',name='Copy Link',exact=True).click()
         expect(page.locator('#list-status')).to_have_text('Checkout Link Copied.')
@@ -115,7 +118,7 @@ def test_creation_lost_response_reload_and_safe_rendering(browser_app):
         page.locator('#search').fill('Paging 20');page.locator('#search').press('Tab')
         expect(page.locator('.link-row')).to_have_count(1)
         page.locator('#search').fill('No Match');page.locator('#search').press('Tab')
-        expect(page.locator('.empty')).to_contain_text('No Payment Links Yet')
+        expect(page.locator('.empty')).to_contain_text('No Payment Links Match Your Search')
         page.route('**/v1/payment_links?*',lambda route:route.abort())
         page.locator('#refresh').click();expect(page.locator('#list-status')).to_contain_text('Could Not Reach')
     finally:

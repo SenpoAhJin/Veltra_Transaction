@@ -85,3 +85,8 @@ Follow-up review (2026-12-16): repeated the hidden/nested asset search and inspe
 
 
 Original Canva PDF integration (2026-12-16) supersedes the earlier logo blocker: the subsequently supplied `Veltra Logo Design Board.pdf` identifies approved Canva design `DAHdqwy3ht0` and contains original transparent monograms plus native wordmark glyphs. Those objects now provide the shared light/dark application logos, receipt branding, app icon and favicon. No preview crop, tracing, replacement font or bitmap upscaling was used. See PAYMENT_LINKS.md and `backend/ui/brand/manifest.json` for provenance, UI coverage, extraction method and source-resolution limits. Live processing remains disabled.
+
+
+## Human-Readable Financial UI - December 16, 2026
+
+Presentation-only changes retain existing endpoint authorization, merchant isolation, RLS, MFA, ledger and idempotency contracts. Collapsed technical disclosures do not confer permissions. Browser tests verify foreign payment and fee-evidence requests are denied. Shared UI errors suppress code-like/SQL diagnostics and server failures; safe guidance remains visible. Approved artwork and live-processing controls are unchanged. See [HUMAN_READABLE_UI_AUDIT.md](HUMAN_READABLE_UI_AUDIT.md) and current TEST_RESULTS.md evidence.

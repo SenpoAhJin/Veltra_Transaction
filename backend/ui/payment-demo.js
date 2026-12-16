@@ -9,7 +9,7 @@
   const canMutate = () => authenticated && ['owner','finance','platform_admin'].includes(merchant?.role);
   const currency = amount => VeltraUI.currency(amount);
   const displayStatus = value => String(value || 'Pending').replaceAll('_',' ').replace(/\b[a-z]/g,m=>m.toUpperCase());
-  const eventLabels = {'product_created':'Product Created','checkout_link_generated':'Checkout Link Generated','payment_submitted':'Payment Submitted','payment_intent.succeeded':'Payment Confirmed','payment_intent.payment_failed':'Payment Declined','payment_intent.failed':'Payment Declined','payment_intent.processing':'Payment Processing','payment_intent.requires_action':'Additional Test Action Required','connect.allocated':'Platform Fee And Merchant Allocation Recorded','receipt.generated':'Receipt Available','refund.succeeded':'Refund Processed','settlement_simulated':'Settlement Simulated'};
+
   const feedback = (selector,message,error=false) => {const el=$(selector);el.textContent=message;el.dataset.error=String(error);};
   const parsedState = () => {
     try {const s=JSON.parse(sessionStorage.getItem(stateKey())||'null');return s && typeof s.id==='string' && s.url==='/checkout/'+s.id && /^[A-Za-z0-9-]+$/.test(s.id) ? s : null;} catch {return null;}
@@ -81,16 +81,16 @@
     const label=document.createElement('div');label.className='demo-outcome';const dot=document.createElement('span');dot.className='demo-status-dot '+(receipt.status==='succeeded'?'success':receipt.status==='failed'?'failed':'');
     label.append(dot,document.createTextNode('Payment '+displayStatus(receipt.status)));container.append(label);
     const grid=document.createElement('div');grid.className='demo-stat-grid';
-    const rate=journey.fee_bps===null?'':' ('+journey.fee_bps/100+'%)';
-    grid.append(stat('Customer Payment',currency(receipt.amount)),stat('Veltra Platform Fee'+rate,currency(a?.platform_fee)),stat('Merchant Allocation',currency(a?.seller_amount)),stat('Refund Amount',currency(journey.refunded_amount)),stat('Reversed Platform Fee',currency(journey.reversed_platform_fee)),stat('Net Retained Platform Fee',currency(journey.net_retained_platform_fee)),stat('Allocation Status',a?'Recorded':receipt.status==='succeeded'?'Pending':'Not Earned'),stat('Settlement Status',displayStatus(journey.settlement_status)));
-    container.append(grid);const reference=document.createElement('p');reference.className='demo-reference';reference.textContent='Payment Reference: '+paymentId;container.append(reference);
+    const feeLabel=VeltraUI.feeLabel(journey.fee_bps);
+    grid.append(stat('Customer Payment',currency(receipt.amount)),stat(feeLabel,currency(a?.platform_fee)),stat('Merchant Allocation',currency(a?.seller_amount)),stat('Refund Amount',currency(journey.refunded_amount)),stat('Reversed Platform Fee',currency(journey.reversed_platform_fee)),stat('Net Retained Platform Fee',currency(journey.net_retained_platform_fee)),stat('Allocation Status',a?'Merchant Allocation Recorded':receipt.status==='succeeded'?'No Merchant Allocation Recorded':'Not Earned'),stat('Settlement Status',VeltraUI.settlement(journey.settlement_status)));
+    container.append(grid);
     const explanation=document.createElement('p');explanation.textContent=receipt.status==='failed'?'The test payment was declined. No capture or platform fee was earned. Create a new demo to try again.':receipt.status==='processing'?'The outcome is pending. The merchant can resolve the existing test payment from Payments. Do not start a second attempt.':receipt.status==='requires_action'?'Complete the simulated step-up from Payments, then refresh this result.':journey.refunded_amount===receipt.amount?'This sandbox payment is fully refunded. Applicable allocations were reversed.':'Recorded amounts are sandbox accounting only; no real funds moved.';container.append(explanation);
   }
   function renderJourney(journey) {
     $('#journey').replaceChildren();
-    for(const event of journey.events){const item=document.createElement('li');item.dataset.eventType=event.type;
+    for(const event of VeltraUI.events(journey.events)){const item=document.createElement('li');item.dataset.eventType=event.type;
       const value=event.created_at;const stamp=value && !/[Zz]|[+-]\d{2}:\d{2}$/.test(value)?value+'Z':value;
-      item.textContent=(eventLabels[event.type]||displayStatus(event.type.replaceAll('.',' ')))+(stamp?' | '+VeltraUI.absolute(stamp):'');$('#journey').append(item);}
+      item.textContent=VeltraUI.event(event.type)+(stamp?' | '+VeltraUI.absolute(stamp):'');$('#journey').append(item);}
     $('#unsupported').textContent='Customer-open tracking is not recorded. Settlement appears only after a matched synthetic reconciliation.';
   }
   async function refresh() {

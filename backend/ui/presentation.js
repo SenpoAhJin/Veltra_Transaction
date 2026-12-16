@@ -5,7 +5,46 @@ window.VeltraUI = Object.freeze({
   timezone: 'Asia/Manila',
   timestamp(value) { return value ? +veltraDate(value) : NaN; },
   serviceError() { return 'Veltra is temporarily unavailable. Please try again shortly.'; },
-  currency(amount, currency='PHP') { return Number.isSafeInteger(amount) ? new Intl.NumberFormat('en-PH',{style:'currency',currency}).format(amount/100) : 'Not available'; },
+  error(detail, status) {
+    if (status >= 500) return this.serviceError();
+    const value=typeof detail==='string'?detail:'';
+    if (/session.*invalid|session.*expired/i.test(value)) return 'Your session has expired. Please sign in again.';
+    if (/idempotency/i.test(value)) return 'This request was already used with different details. Review your information before trying again.';
+    if (/payment_link_not_available|Checkout unavailable/i.test(value)) return 'This payment link is no longer available.';
+    if (status===403 || /RLS|permission denied/i.test(value)) return "You don't have permission to view or change this record.";
+    if (status===429) return 'Too many requests. Please wait before trying again.';
+    if (!value || /traceback|sqlalchemy|SELECT\s|INSERT\s|constraint|[a-z]+_[a-z]+/i.test(value)) return 'This request could not be completed. Review your details or contact support.';
+    return value;
+  },
+  customer(name, reference=null) { return typeof name==='string' && name.trim() ? name : reference ? 'Customer Details Unavailable' : 'Not Provided'; },
+  feeLabel(bps) { return 'Veltra Platform Fee'+(Number.isSafeInteger(bps) && bps>=0 ? ' ('+(bps/100)+'%)' : ''); },
+  settlement(value) { return ({not_recorded:'No Settlement Recorded Yet',simulated:'Simulated Settlement Recorded'})[value] || 'Settlement Details Unavailable'; },
+  refund(amount, total, currency='PHP') {
+    if (!Number.isSafeInteger(amount)) return 'Refund Details Unavailable';
+    if (amount===0) return 'No refunds have been recorded.';
+    return this.currency(amount,currency)+(amount===total?' fully refunded':' refunded');
+  },
+  event(value) {
+    return ({product_created:'Product Created',checkout_link_generated:'Checkout Link Created',payment_submitted:'Payment Created',
+      'payment.intent.created':'Payment Created','payment_intent.created':'Payment Created','payment.capture.succeeded':'Payment Confirmed',
+      'payment_intent.succeeded':'Payment Confirmed','payment_intent.payment_failed':'Payment Failed','payment_intent.failed':'Payment Failed','payment_intent.processing':'Payment Processing',
+      'payment_intent.requires_action':'Additional Authentication Required','platform_fee.recorded':'Platform Fee Recorded',
+      'allocation.created':'Merchant Allocation Recorded','connect.allocated':'Merchant Allocation Recorded',
+      'connect.refund_compensated':'Refund Allocation Adjusted','refund.succeeded':'Refund Completed',
+      'receipt.generated':'Receipt Created',settlement_simulated:'Simulated Settlement Recorded'})[value] || 'Payment Activity Recorded';
+  },
+  events(records) {
+    return [...(records||[])].sort((a,b)=>{
+      const x=this.timestamp(a.created_at),y=this.timestamp(b.created_at);
+      return (Number.isFinite(x)?x:Infinity)-(Number.isFinite(y)?y:Infinity);
+    });
+  },
+  currency(amount, currency='PHP') {
+    if(!Number.isSafeInteger(amount) || !/^[A-Z]{3}$/.test(currency)) return 'Not available';
+    const value=BigInt(amount),absolute=value<0n?-value:value,whole=absolute/100n;
+    const signed=value<0n?(whole===0n?-0:-whole):whole;
+    return new Intl.NumberFormat('en-PH',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).formatToParts(signed).map(part=>part.type==='fraction'?String(absolute%100n).padStart(2,'0'):part.value).join('');
+  },
   date(value) { if (!value) return 'Not recorded'; const d=veltraDate(value); return Number.isNaN(+d)?'Not recorded':new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',year:'numeric',month:'long',day:'numeric'}).format(d); },
   time(value) { if (!value) return 'Not recorded'; const d=veltraDate(value); return Number.isNaN(+d)?'Not recorded':new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'}).format(d); },
   recordLabel(value) {
@@ -26,7 +65,7 @@ window.VeltraUI = Object.freeze({
     const label=count+' '+unit+(count===1?'':'s');
     return delta>0?'Expires in '+label:'Expired '+label+' ago';
   },
-  status(value) { return ({succeeded:'Payment Successful',paid:'Paid',active:'Active',failed:'Payment Failed',processing:'Processing',requires_action:'Action Required',expired:'Expired',disabled:'Disabled'})[value] || 'Status unavailable'; },
+  status(value) { return ({succeeded:'Payment Successful',paid:'Paid',active:'Active',failed:'Payment Failed',processing:'Processing',requires_action:'Action Required',requires_payment_method:'Payment Method Required',authorized:'Payment Authorized',captured:'Payment Captured',refunded:'Refunded',disputed:'Disputed',canceled:'Canceled',expired:'Expired',disabled:'Disabled'})[value] || 'Status unavailable'; },
   reference(value) { return typeof value==='string' ? value : 'Not recorded'; },
   expiry(preset, value, now=Date.now()) {
     if(preset==='never') return null;

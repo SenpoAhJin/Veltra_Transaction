@@ -56,9 +56,11 @@ def record(db,user,merchant,entity,action,reason,before,after):
 
 
 def data_inventory():
-    credentials={'users','sessions','idempotency_records','billing_idempotency','webhook_endpoints'}
+    credentials={'users','sessions','idempotency_records','billing_idempotency','webhook_endpoints',
+        'api_credentials','mfa_credentials','payment_method_consents','subscription_method_bindings'}
     financial={'payment_intents','refunds','ledger_entries','ledger_transactions','invoices','invoice_line_items',
-        'subscriptions','disputes','dispute_evidence','settlement_batches','settlement_rows','connect_allocations','connect_compensations','connect_payouts'}
+        'subscriptions','disputes','dispute_evidence','settlement_batches','settlement_rows','connect_allocations','connect_compensations','connect_payouts',
+        'payment_attempts','provider_event_inbox','payment_links'}
     return [{'table':name,'category':'credentials' if name in credentials else 'financial' if name in financial else 'synthetic_contact' if name=='customers' else 'operational',
              'retention':'Retain until approved retention policy exists' if name!='customers' else 'Owner/privacy officer may anonymize synthetic contact fields; stable IDs remain',
              'automatic_deletion':False} for name in sorted(Base.metadata.tables)]
@@ -90,6 +92,8 @@ def export(body:ReasonIn,user:User=Depends(privacy_role),db:Session=Depends(get_
 def anonymize(customer_id:str,body:ReasonIn,user:User=Depends(privacy_role),db:Session=Depends(get_db)):
     row=db.scalar(select(Customer).where(Customer.id==customer_id,Customer.merchant_id==user.merchant_id).with_for_update())
     if not row:raise HTTPException(404,'Customer not found')
+    from backend.privacy_engineering import on_hold
+    if on_hold(db,user.merchant_id,row.id):raise HTTPException(409,'Contact is under an active hold')
     row.name='Anonymized synthetic customer';row.email='anonymized-'+row.id+'@example.invalid'
     record(db,user,user.merchant_id,row.id,'privacy.customer_anonymized',body.reason,{'contact_redacted':False},{'contact_redacted':True,'financial_ids_retained':True})
     db.commit();return {'id':row.id,'contact_redacted':True,'financial_history_retained':True}

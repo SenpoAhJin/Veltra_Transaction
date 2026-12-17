@@ -1458,3 +1458,5 @@ from backend.runtime import runtime_report as _loaded_runtime_report
 
 from backend.operations_api import router as operations_health_router
 app.include_router(operations_health_router)
+from backend.privacy_engineering import router as privacy_engineering_router
+app.include_router(privacy_engineering_router)

@@ -1,0 +1,766 @@
+{
+  "date": "2026-12-18",
+  "starting_commit": "94aaae0",
+  "route_count": 25,
+  "live_processing": false,
+  "scope": "Code-derived route inventory with bounded browser evidence, not full application certification.",
+  "routes": [
+    {
+      "path": "/",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Review recorded payment activity",
+      "javascript": "backend/ui/workspace.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/auth/logout",
+        "/v1/customers",
+        "/v1/dashboard/summary",
+        "/v1/fees/payments/",
+        "/v1/fees/summary",
+        "/v1/intelligence/ask",
+        "/v1/me",
+        "/v1/payment_intents",
+        "/v1/payment_intents/",
+        "/v1/search?q="
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": "Existing overview browser evidence",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/access",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Sign in, register and orient a synthetic workspace",
+      "javascript": "backend/ui/access.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/auth/login",
+        "/v1/auth/register",
+        "/v1/me",
+        "/v1/onboarding",
+        "/v1/security/mfa/enable",
+        "/v1/security/mfa/setup"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-access-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/administration",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "platform_admin",
+      "purpose": "Authorized cross-merchant operational oversight",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/admin/fees",
+        "/v1/admin/integrations",
+        "/v1/admin/merchants/",
+        "/v1/admin/merchants?purpose=sandbox_operations"
+      ],
+      "source_field_labels": [
+        "Investigation Entity Type",
+        "Affected Entity ID",
+        "Investigation Outcome",
+        "Investigation Reason"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-administration-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/ask",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Read authorized evidence or educational explanations",
+      "javascript": "backend/ui/workspace.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/auth/logout",
+        "/v1/customers",
+        "/v1/dashboard/summary",
+        "/v1/fees/payments/",
+        "/v1/fees/summary",
+        "/v1/intelligence/ask",
+        "/v1/me",
+        "/v1/payment_intents",
+        "/v1/payment_intents/",
+        "/v1/search?q="
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-ask-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/automate",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Approve bounded nonfinancial scenario automation",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/automate",
+        "/v1/automate/control",
+        "/v1/automate/enqueue",
+        "/v1/automate/executions/",
+        "/v1/automate/rules"
+      ],
+      "source_field_labels": [
+        "Rule Key",
+        "Trigger",
+        "Minimum Amount (PHP)",
+        "Scenario Horizon",
+        "Policy Status",
+        "Policy Reason"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-automate-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/billing",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Manage catalog, invoices and renewals",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/billing/clock",
+        "/v1/billing/clock/advance",
+        "/v1/customers",
+        "/v1/invoices",
+        "/v1/invoices/",
+        "/v1/prices",
+        "/v1/products",
+        "/v1/subscriptions",
+        "/v1/subscriptions/"
+      ],
+      "source_field_labels": [
+        "Product Name",
+        "Product Description",
+        "Price (PHP)",
+        "Billing Interval",
+        "Invoice Customer",
+        "Invoice Price",
+        "Quantity",
+        "Subscription Customer",
+        "Recurring Price",
+        "Payment Scenario",
+        "Advance Days"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-billing-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/checkout/{link_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ],
+      "primary_role": "customer with a test link",
+      "purpose": "Choose a test method and follow checkout progress",
+      "javascript": "backend/ui/checkout.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/checkout/"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-checkout-{link_id}-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/checkout/{link_id}/test-bank",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "get_db"
+      ],
+      "primary_role": "customer with a test link",
+      "purpose": "Complete a synthetic bank approval",
+      "javascript": "backend/ui/test-bank.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/checkout/"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-checkout-{link_id}-test-bank-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/connect",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Manage test sellers, allocations, adjustments and simulated payouts",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/connect/accounts",
+        "/v1/connect/accounts/",
+        "/v1/connect/allocations",
+        "/v1/connect/history",
+        "/v1/payment_intents"
+      ],
+      "source_field_labels": [
+        "Synthetic Seller Reference",
+        "Allocation Seller",
+        "Captured Payment",
+        "Platform Fee (PHP)",
+        "Payout Seller",
+        "Payout Amount (PHP)"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-connect-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/customers",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Manage synthetic billing contacts",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/customers"
+      ],
+      "source_field_labels": [
+        "Customer Name",
+        "Email"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-customers-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/developers",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "developer",
+      "purpose": "Inspect API events and webhook delivery evidence",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/events",
+        "/v1/webhook_endpoints",
+        "/v1/webhook_endpoints/"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-developers-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/disputes",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Create supported test card cases and append evidence",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/disputes",
+        "/v1/disputes/",
+        "/v1/payment_intents",
+        "/v1/payment_intents/"
+      ],
+      "source_field_labels": [
+        "Evidence Type",
+        "Evidence Description",
+        "Dispute Amount (PHP)",
+        "Dispute Reason"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-disputes-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/docs",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": [],
+      "primary_role": "developer",
+      "purpose": "Inspect developer API documentation",
+      "javascript": null,
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-docs-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/docs/oauth2-redirect",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": [],
+      "primary_role": "developer",
+      "purpose": "Framework documentation redirect utility",
+      "javascript": null,
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-docs-oauth2-redirect-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/identity",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Submit controlled synthetic examples and track capture restrictions",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/admin/identity/",
+        "/v1/admin/identity?purpose=sandbox_capture",
+        "/v1/identity",
+        "/v1/identity/history",
+        "/v1/identity/submit"
+      ],
+      "source_field_labels": [
+        "Test Business Information",
+        "Test Representative Information",
+        "Test Ownership Information",
+        "Merchant ID",
+        "Review Action",
+        "Review Reason",
+        "Requested Requirement"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-identity-{390,1440}.png",
+      "priority": 3,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/insights",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Explore evidence-bound financial scenarios",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/insights/forecast",
+        "/v1/insights/forecasts"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-insights-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/payment-demo",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Guide a hosted test-payment demonstration",
+      "javascript": "backend/ui/payment-demo.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/admin/fees/",
+        "/v1/checkout/",
+        "/v1/fees/payments/",
+        "/v1/me",
+        "/v1/payment_intents/",
+        "/v1/payment_links",
+        "/v1/prices",
+        "/v1/products"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-payment-demo-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/payment-links",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Create and manage hosted test checkout links",
+      "javascript": "backend/ui/payment-links.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/me",
+        "/v1/payment_links",
+        "/v1/payment_links/",
+        "/v1/payment_links?"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-payment-links-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/payment-methods",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Review and configure eligible synthetic methods",
+      "javascript": "backend/ui/payment-methods.js",
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [
+        "/v1/me",
+        "/v1/payment_methods",
+        "/v1/payment_methods/",
+        "/v1/payment_methods/report"
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-payment-methods-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/payments",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Find payments and inspect saved financial evidence",
+      "javascript": "backend/ui/workspace.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/auth/logout",
+        "/v1/customers",
+        "/v1/dashboard/summary",
+        "/v1/fees/payments/",
+        "/v1/fees/summary",
+        "/v1/intelligence/ask",
+        "/v1/me",
+        "/v1/payment_intents",
+        "/v1/payment_intents/",
+        "/v1/search?q="
+      ],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-payments-{390,1440}.png",
+      "priority": 2,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/privacy",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Review permitted exports, requests, retention and holds",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/customers",
+        "/v1/privacy",
+        "/v1/privacy/customers/",
+        "/v1/privacy/export"
+      ],
+      "source_field_labels": [
+        "Privacy Action Reason"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-privacy-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/reconcile",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Compare separately supplied synthetic evidence against recorded captures",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/settlements",
+        "/v1/settlements/",
+        "/v1/settlements/import"
+      ],
+      "source_field_labels": [
+        "Unique Source ID"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-reconcile-{390,1440}.png",
+      "priority": 1,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/redoc",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": [],
+      "primary_role": "developer",
+      "purpose": "Read developer API schemas",
+      "javascript": null,
+      "layout": "Dedicated checkout/access/developer view",
+      "source_api_literals": [],
+      "source_field_labels": [],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-redoc-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/risk",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Review deterministic rule flags and persisted relationships",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/graph/build",
+        "/v1/graph/relationships",
+        "/v1/risk/assessments",
+        "/v1/risk/reviews/",
+        "/v1/risk/reviews?status=all",
+        "/v1/risk/rules"
+      ],
+      "source_field_labels": [
+        "Required Decision Note"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-risk-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    },
+    {
+      "path": "/security",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [],
+      "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
+      "purpose": "Manage sign-in protection, sessions, keys and team access",
+      "javascript": "backend/ui/operations.js",
+      "layout": "Existing responsive shared merchant shell",
+      "source_api_literals": [
+        "/v1/security",
+        "/v1/security/access_reviews",
+        "/v1/security/keys",
+        "/v1/security/keys/",
+        "/v1/security/members",
+        "/v1/security/members/",
+        "/v1/security/mfa/disable",
+        "/v1/security/sessions/"
+      ],
+      "source_field_labels": [
+        "Current Password",
+        "Authenticator Or Recovery Code",
+        "Confirm Account Password",
+        "Fresh Authenticator Or Recovery Code",
+        "Key Name",
+        "Credential Scope",
+        "Key Lifetime (Days)",
+        "Member Email",
+        "Initial Member Password",
+        "Member Role",
+        "Membership Reason"
+      ],
+      "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
+      "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
+      "empty_error_states": "Handler-specific empty messages, loading/status regions and shared API error handling; comprehensive state matrix remains open.",
+      "technical_disclosure": "Native details where implemented; complete disclosure/role review remains open.",
+      "responsive_acceptance": "Operations seven-width Chromium; before/after subset at 390 and 1440; see TEST_RESULTS.md for actual runs.",
+      "screenshot_pattern": ".artifacts/business-workflows/{before,after}-security-{390,1440}.png",
+      "priority": 4,
+      "remaining_acceptance": "Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established."
+    }
+  ]
+}

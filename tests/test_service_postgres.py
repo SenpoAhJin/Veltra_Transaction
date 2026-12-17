@@ -57,6 +57,22 @@ def test_supervised_worker_real_restart_and_duplicate_fencing(postgres_api, monk
 
 def test_worker_rejects_outbound_identity_for_inbox(restricted_postgres):
     from backend.webhook_worker import WorkerSessionLocal
-    with pytest.raises(ValueError, match='Unsafe worker'):
-        validate_database(WorkerSessionLocal, 'inbox')
-    validate_database(WorkerSessionLocal, 'outbound')
+    from sqlalchemy import text
+    for _ in range(3):
+        with WorkerSessionLocal() as db:
+            assert db.scalar(text('SELECT current_user')) == 'veltra_worker'
+            db.rollback()
+            assert db.scalar(text('SELECT current_user')) == 'veltra_worker'
+        with pytest.raises(ValueError, match='Unsafe worker'):
+            validate_database(WorkerSessionLocal, 'inbox')
+        validate_database(WorkerSessionLocal, 'outbound')
+    # A plain login cannot masquerade as an inbox identity merely because its
+    # elevated membership has not yet been activated using SET ROLE.
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    engine = create_engine(os.environ['WORKER_DATABASE_URL'])
+    try:
+        with pytest.raises(ValueError, match='Unsafe worker'):
+            validate_database(sessionmaker(bind=engine), 'inbox')
+    finally:
+        engine.dispose()

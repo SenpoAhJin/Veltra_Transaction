@@ -32,9 +32,16 @@ if WORKER_DATABASE_URL:
     if WORKER_DATABASE_URL.startswith(("postgresql:", "postgresql+")):
         @sqlalchemy_event.listens_for(worker_engine, "connect")
         def _assume_worker_role(dbapi_connection, _record):
-            cursor = dbapi_connection.cursor()
-            cursor.execute("SET ROLE veltra_worker")
-            cursor.close()
+            # A transactional SET ROLE disappears on Session.close()/pool rollback.
+            # Establish this session-wide identity outside a transaction, before
+            # SQLAlchemy lends the connection to any delivery operation.
+            previous = dbapi_connection.autocommit
+            dbapi_connection.autocommit = True
+            try:
+                with dbapi_connection.cursor() as cursor:
+                    cursor.execute("SET ROLE veltra_worker")
+            finally:
+                dbapi_connection.autocommit = previous
     WorkerSessionLocal = sessionmaker(bind=worker_engine, expire_on_commit=False)
 else:
     WorkerSessionLocal = SessionLocal

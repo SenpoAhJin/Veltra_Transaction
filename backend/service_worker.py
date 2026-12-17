@@ -23,7 +23,11 @@ def validate_database(factory, kind):
             # Only the separately granted outbound identity may bypass RLS.
             if flags[0] or flags[2] or flags[3] or (kind != 'outbound' and flags[1]):
                 raise ValueError('Unsafe worker database identity')
-            owner = db.scalar(text("SELECT pg_has_role(current_user, tableowner, 'USAGE') FROM pg_tables WHERE schemaname='public' AND tablename='payment_intents'"))
+            if kind != 'outbound':
+                inherited_privilege = db.scalar(text("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole) AND pg_has_role(current_user, oid, 'MEMBER'))"))
+                if inherited_privilege:
+                    raise ValueError('Unsafe worker role membership')
+            owner = db.scalar(text("SELECT pg_has_role(current_user, tableowner, 'MEMBER') FROM pg_tables WHERE schemaname='public' AND tablename='payment_intents'"))
             if owner:
                 raise ValueError('Worker cannot own financial tables')
         if db.scalar(text('SELECT version_num FROM alembic_version')) != expected:

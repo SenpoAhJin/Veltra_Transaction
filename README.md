@@ -105,3 +105,8 @@ Extended the existing VeltraUI presentation layer for recorded fees, refunds, se
 Hosted checkout now offers six functional synthetic methods: card, e-wallet, non-payable QR reference, bank transfer, virtual account and bank redirect. Open `/payment-methods` for owner-controlled simulator settings. Merchant payment details support attempt actions and manual capture. Live providers remain disabled. Apply `python -m alembic upgrade head` before restarting the server. Existing mobile preview behavior is preserved.
 
 See [Payment Methods Architecture](PAYMENT_METHODS_ARCHITECTURE.md) for the separate new inventory, APIs, diagrams and pseudocode; [Reference Mapping](STRIPE_REFERENCE_AND_VELTRA_MAPPING.md) records public source research.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+Automatic inbox recovery is implemented in migration `0020_inbox_worker`. `veltra start` manages the local API plus a separate inbox worker; PostgreSQL requires explicit `VELTRA_INBOX_MERCHANT_IDS` and a restricted runtime login. Use `veltra worker inbox once|run|status <merchant-uuid>` and `retry <merchant-uuid> <inbox-uuid>`. Existing outbound worker commands retain their semantics. `/health/runtime` exposes import-time revision/source-digest evidence; owner-only operational APIs provide queue and read-only integrity observations. See [Inbox Worker Operations](INBOX_WORKER_OPERATIONS.md) for leases, retry/replay, deferred signed ingestion, diagnostics and deployment limits. Live processing remains unavailable.

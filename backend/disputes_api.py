@@ -188,6 +188,9 @@ def resolve_dispute(dispute_id: str, body: DisputeDecisionIn,
 @router.post("/settlements/import", status_code=201)
 def import_settlement(body: SettlementImportIn,
                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    # Serialize source-key imports and financial snapshots within this tenant.
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     source_id = body.source_id.strip()
     if not source_id:
         raise HTTPException(422, "Settlement source ID cannot be blank")

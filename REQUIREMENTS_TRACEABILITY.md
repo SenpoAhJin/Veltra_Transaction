@@ -121,3 +121,8 @@ Separate extension inventory; original fixed inventory above is unchanged.
 | Migration and tenant isolation | 0018/0019 forced RLS and unique operation indexes | historical upgrade, restricted-role/pool, concurrency tests |
 
 Architecture diagrams, pseudocode and API contracts: PAYMENT_METHODS_ARCHITECTURE.md. Public source research: STRIPE_REFERENCE_AND_VELTRA_MAPPING.md.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+This is a separate infrastructure extension, not a promotion of the original fixed capability inventory. Automatic inbox recovery, leases/retries/dead letters, financial auditing, local lifecycle, restricted concurrency/crash recovery, scoped diagnostics and delayed-confirmation browser checks are mapped in [Inbox Worker Operations](INBOX_WORKER_OPERATIONS.md) and [Test Results](TEST_RESULTS.md). Commercial/reliability production gates remain open.

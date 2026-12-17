@@ -21,3 +21,8 @@ Sources: Commercial blueprint pp. 3–10 and preserved Philippine, identity/priv
 ## Webhook worker status
 
 The sandbox has a separate at-least-once worker with HMAC signing, loopback-only destinations, retry scheduling, attempt history, dead-lettering and authenticated replay. This is prototype behavior, not a production delivery service: endpoint secrets are not encrypted at rest, TLS delivery is not supported, horizontal worker contention has not been tested on PostgreSQL, and receiver deduplication remains the integrator's responsibility.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+Local synthetic reliability evidence now includes automatic inbox processing, restricted PostgreSQL concurrency and abrupt process-exit recovery, a read-only financial auditor, scoped health/queue observations, seven-size delayed-outcome Chromium checks and a 54-table disposable backup/restore drill with encrypted MFA key-dependency checks. These do not close commercial release gates. The CLI is a local launcher, not a reboot-safe deployed service. PostgreSQL tenant assignment remains explicit operator configuration. No off-site durability, external alert transport, real settlement, authorized provider test integration or independent security certification is established. All commercial gates above remain open. Live mode remains unavailable.

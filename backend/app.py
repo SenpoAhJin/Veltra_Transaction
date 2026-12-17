@@ -728,6 +728,12 @@ def health():
     return {"status": "ok", "mode": "simulated", "live_processing": False}
 
 
+@app.get('/health/runtime')
+def runtime_health():
+    from backend.runtime import runtime_report
+    return runtime_report()
+
+
 @app.post("/v1/auth/register", status_code=201)
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     from backend.security_api import check_rate
@@ -1438,3 +1444,9 @@ app.include_router(fees_router)
 
 from backend.payment_methods import router as methods_router
 app.include_router(methods_router)
+
+from backend import inbox_models
+from backend.runtime import runtime_report as _loaded_runtime_report
+
+from backend.operations_api import router as operations_health_router
+app.include_router(operations_health_router)

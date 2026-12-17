@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from contextlib import closing
 import getpass
+from functools import wraps
 import json
 import os
 import shutil
@@ -364,6 +365,19 @@ def _status(project: Path | None) -> int:
         result = _git(project, "status", "--short", "--branch")
         print(f"Git: {result.stdout.strip() if result.returncode == 0 else 'UNAVAILABLE: ' + result.stderr.strip()}")
         print("Mode: sandbox; live processing disabled")
+        if healthy:
+            try:
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(APP_URL + '/health/runtime', timeout=2) as response:
+                    runtime = json.loads(response.read())
+                print('Loaded API Revision: ' + runtime['revision'] + '; Source Digest: ' + runtime['source_digest'])
+                current = subprocess.run([_python(project), '-c', 'from backend.runtime import SOURCE_DIGEST; print(SOURCE_DIGEST)'], cwd=project, capture_output=True, text=True)
+                if runtime['source_digest'] != current.stdout.strip(): print('API Source Is Stale; Use Veltra Restart.')
+            except (OSError, ValueError, KeyError): print('Loaded API Revision: Unavailable; Restart To Enable Revision Evidence.')
+        try:
+            metadata = json.loads((_config_path().parent / 'runtime' / 'inbox.pid').read_text())
+            running = _inbox_identity(metadata['pid'], project)
+        except (OSError, ValueError, KeyError, TypeError): running = False
+        print('Managed Inbox Worker: ' + ('Running; Check Tenant Heartbeat And Queue Progress.' if running else 'Stopped Or Unverified.'))
     return 0
 
 
@@ -389,6 +403,12 @@ def _doctor(project: Path | None) -> int:
             database = {'reachable':False,'current':False,'error_type':'DiagnosticProcessFailed'}
         report('Database connection', bool(database.get('reachable')), database.get('dialect','unknown')+' · '+database.get('error_type','connected'))
         report('Database/migrations', bool(database.get('current')), 'applied '+str(database.get('applied_revision'))+'; expected '+str(database.get('expected_revision')))
+        observations = database.get('inbox_observations', [])
+        if database.get('inbox_scope_configured'):
+            for observation in observations:
+                report('Inbox Worker', not observation['alerts'], json.dumps(observation, default=str))
+        else:
+            report('Inbox Worker Scope', False, 'Configure VELTRA_INBOX_MERCHANT_IDS; ' + database.get('inbox_error_type', 'no tenant scope configured'))
         if database.get('dialect')=='postgresql':
             report('PostgreSQL runtime role',bool(database.get('restricted_runtime_role')),'must not be superuser or bypass RLS')
             report('PostgreSQL RLS',bool(database.get('rls_enforced')),str(database.get('rls_protected_tables',0))+' required tables observed')
@@ -405,13 +425,45 @@ def _doctor(project: Path | None) -> int:
     return 1 if failures else 0
 
 
+def _lifecycle_locked(operation):
+    @wraps(operation)
+    def guarded(*args, **kwargs):
+        folder = _config_path().parent / 'runtime'
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / 'lifecycle.lock').open('a+b') as lock:
+            if lock.seek(0, 2) == 0: lock.write(b'0'); lock.flush()
+            acquired = False
+            for _ in range(80):
+                lock.seek(0)
+                try:
+                    if os.name == 'nt':
+                        import msvcrt
+                        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquired = True
+                    break
+                except OSError: time.sleep(.1)
+            if not acquired:
+                print('Another Veltra Lifecycle Command Is Active; Retry After It Completes.', file=sys.stderr)
+                return 1
+            try: return operation(*args, **kwargs)
+            finally:
+                lock.seek(0)
+                if os.name == 'nt': msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+                else: fcntl.flock(lock, fcntl.LOCK_UN)
+    return guarded
+
+
+@_lifecycle_locked
 def _start(project: Path | None) -> int:
     if not project:
         return 2
     healthy, _ = _api_health()
     if healthy:
         print(f"Veltra is already responding at {APP_URL}")
-        return 0
+        return _inbox_start(project)
     if _port_open():
         print("Port 8000 is occupied by a service that did not identify itself as Veltra; left it untouched.", file=sys.stderr)
         return 1
@@ -439,7 +491,7 @@ def _start(project: Path | None) -> int:
             pidfile.unlink(missing_ok=True)
     log = logfile.open("a", encoding="utf-8")
     try:
-        process = subprocess.Popen([python, "-m", "uvicorn", "backend.app:app", "--host", "127.0.0.1", "--port", "8000"], cwd=project, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=os.environ.copy(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        process = subprocess.Popen([python, "-m", "uvicorn", "backend.app:app", "--app-dir", str(project), "--host", "127.0.0.1", "--port", "8000"], cwd=project, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=os.environ.copy(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     finally:
         log.close()
     pidfile.write_text(json.dumps({"pid": process.pid, "project": str(project)}), encoding="utf-8")
@@ -449,7 +501,7 @@ def _start(project: Path | None) -> int:
         healthy, _ = _api_health()
         if healthy:
             print(f"Veltra API started: {APP_URL} (PID {process.pid})")
-            return 0
+            return _inbox_start(project)
         if process.poll() is not None:
             pidfile.unlink(missing_ok=True)
             print(f"API exited during startup. See {logfile}.", file=sys.stderr)
@@ -503,7 +555,69 @@ def _managed_process(pid: int, project: Path) -> bool:
         return False
 
 
+def _inbox_identity(pid, project):
+    if os.name == 'nt':
+        query = f"$p=Get-CimInstance Win32_Process -Filter 'ProcessId = {int(pid)}' -ErrorAction SilentlyContinue; if ($p) {{ $p.CommandLine }}"
+        command = subprocess.run(['powershell', '-NoProfile', '-Command', query], capture_output=True, text=True).stdout
+    else:
+        try: command = Path(f'/proc/{int(pid)}/cmdline').read_bytes().decode(errors='replace')
+        except OSError: return False
+    return 'backend.inbox_worker' in command and str(project).lower() in command.lower()
+
+
+def _inbox_start(project):
+    state = _config_path().parent / 'runtime'
+    state.mkdir(parents=True, exist_ok=True)
+    pidfile = state / 'inbox.pid'
+    try:
+        metadata = json.loads(pidfile.read_text())
+        if _inbox_identity(metadata['pid'], project):
+            print('Managed Inbox Worker: Running; Use Worker Inbox Status For Processing Health.')
+            return 0
+    except (OSError, ValueError, KeyError, TypeError): pass
+    if os.getenv('DATABASE_URL', '').startswith(('postgresql:', 'postgresql+')) and not os.getenv('VELTRA_INBOX_MERCHANT_IDS'):
+        print('Inbox Worker: Not Started; Configure VELTRA_INBOX_MERCHANT_IDS For Tenant-Scoped PostgreSQL Processing.')
+        return 0
+    with (state / 'inbox.log').open('a', encoding='utf-8') as log:
+        process = subprocess.Popen([_python(project), '-m', 'backend.inbox_worker', 'run', '--project-root', str(project)],
+            cwd=project, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    pidfile.write_text(json.dumps({'pid': process.pid, 'project': str(project)}))
+    time.sleep(0.3)
+    if process.poll() is not None:
+        pidfile.unlink(missing_ok=True)
+        print('Inbox Worker Failed To Start; Inspect runtime/inbox.log.', file=sys.stderr)
+        return 1
+    print(f'Managed Inbox Worker Started (PID {process.pid}); Processing Health Requires Heartbeat And Queue Checks.')
+    return 0
+
+
+def _inbox_stop():
+    pidfile = _config_path().parent / 'runtime' / 'inbox.pid'
+    try:
+        metadata = json.loads(pidfile.read_text())
+    except (OSError, ValueError):
+        pidfile.unlink(missing_ok=True)
+        return 0
+    try:
+        if _inbox_identity(metadata['pid'], Path(metadata['project'])):
+            if os.name == 'nt':
+                stopped = subprocess.run(['taskkill', '/PID', str(int(metadata['pid'])), '/T', '/F'], capture_output=True)
+                if stopped.returncode and _inbox_identity(metadata['pid'], Path(metadata['project'])): return 1
+            else:
+                os.kill(int(metadata['pid']), 15)
+            print('Stopped Managed Inbox Worker; Uncommitted Leases Recover After Expiry.')
+        pidfile.unlink(missing_ok=True)
+        return 0
+    except (OSError, KeyError, TypeError, ValueError):
+        print('Unable To Verify Or Stop Managed Inbox Worker; Metadata Retained.', file=sys.stderr)
+        return 1
+
+
+@_lifecycle_locked
 def _stop() -> int:
+    inbox_result = _inbox_stop()
+    if inbox_result: return inbox_result
     pidfile = _config_path().parent / "runtime" / "api.pid"
     if not pidfile.exists():
         print("No Veltra-managed API process is recorded.")
@@ -516,7 +630,13 @@ def _stop() -> int:
             pidfile.unlink(missing_ok=True)
             print("The recorded process is no longer the Veltra API; left it untouched.")
             return 0
-        os.kill(pid, 15)
+        if os.name == 'nt':
+            stopped = subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], capture_output=True)
+            if stopped.returncode and _managed_process(pid, project):
+                print('Managed API Stop Failed; PID Metadata Retained.', file=sys.stderr)
+                return 1
+        else:
+            os.kill(pid, 15)
         for _ in range(20):
             time.sleep(0.1)
             try:
@@ -529,7 +649,7 @@ def _stop() -> int:
         pidfile.unlink(missing_ok=True)
         print(f"Stopped Veltra-managed API process {pid}.")
         return 0
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         pidfile.unlink(missing_ok=True)
         print(f"Unable to stop recorded process: {exc}", file=sys.stderr)
         return 1
@@ -819,7 +939,7 @@ def _normalize(argv: Sequence[str]) -> list[str]:
     """Normalize command words only; option values and paths retain their case."""
     words = list(argv)
     known = {"help", "status", "doctor", "config", "show", "set-project", "validate", "start", "stop", "restart", "open", "dashboard", "logs", "follow", "db", "migrate", "seed", "backup", "restore", "reset", "sandbox", "scenarios", "payment", "test", "unit", "integration", "e2e", "security", "financial", "progress", "modules", "requirements", "health", "docs", "git", "log", "fetch", "push", "doctor", "api", "webhooks", "worker"}
-    known.update({"preview", "mobile", "desktop", "responsive"})
+    known.update({"preview", "mobile", "desktop", "responsive", "inbox", "once", "run", "retry", "automate"})
     for index, word in enumerate(words):
         if index > 0 and words[index - 1].lower() in {"--confirm", "--project"}:
             continue
@@ -888,7 +1008,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if head == "stop":
         return _stop()
     if head == "restart":
-        _stop()
+        stopped = _stop()
+        if stopped: return stopped
         return _start(project)
     if head in ("open", "dashboard"):
         return _open_dashboard(project)
@@ -969,6 +1090,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if head == 'security' and project and command[1:] == ['init']:
         return subprocess.run([_python(project), '-m', 'backend.security_key'], cwd=project).returncode
     if head == "worker" and project:
+        if len(command) >= 3 and command[1] == 'inbox' and command[2] in {'once', 'run', 'status', 'retry'}:
+            return subprocess.run([_python(project), '-m', 'backend.inbox_worker', *command[2:]], cwd=project).returncode
         if len(command) == 4 and command[1] == 'automate' and command[2] in {'run','once'}:
             try:
                 from uuid import UUID

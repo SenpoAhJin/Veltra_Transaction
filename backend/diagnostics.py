@@ -1,9 +1,12 @@
 """Read-only observations for CLI diagnostics; never print database credentials."""
 import json
+import os
 from pathlib import Path
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from backend.app import engine
 
 
@@ -24,7 +27,17 @@ def database_report():
                 result['rls_protected_tables']=len(protected)
                 result['rls_enforced']=len(protected)==6 and all(row[1] and row[2] for row in protected)
     except Exception as error:result['error_type']=type(error).__name__
+    if result['current']:
+        try:
+            from backend.app import Merchant
+            from backend.inbox_worker import diagnostics
+            merchants = [v.strip() for v in os.getenv('VELTRA_INBOX_MERCHANT_IDS', '').split(',') if v.strip()]
+            with Session(engine) as db:
+                if engine.dialect.name == 'sqlite': merchants = list(db.scalars(select(Merchant.id)))
+                result['inbox_observations'] = [diagnostics(db, merchant) for merchant in merchants]
+                result['inbox_scope_configured'] = bool(merchants) or engine.dialect.name == 'sqlite'
+        except Exception as error: result['inbox_error_type'] = type(error).__name__
     return result
 
 
-if __name__=='__main__':print(json.dumps(database_report()))
+if __name__=='__main__':print(json.dumps(database_report(), default=str))

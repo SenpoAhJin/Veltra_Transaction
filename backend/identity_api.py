@@ -76,7 +76,7 @@ def effective_state(row):
 def require_charge_capability(db, merchant_id):
     # Existing synthetic merchants retain the historical simulator until onboarding starts.
     # Once enrolled, every charge path (including hosted checkout and billing) is governed.
-    db.scalar(select(Merchant).where(Merchant.id == merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id == merchant_id).with_for_update(key_share=True))
     row = db.scalar(select(VerificationCase).where(
         VerificationCase.merchant_id == merchant_id).with_for_update())
     if row and effective_state(row) != 'VERIFIED':
@@ -113,7 +113,7 @@ def submit(body: Submission, user: User = Depends(current_user), db: Session = D
     if user.role != 'owner':
         raise HTTPException(403, 'Merchant owner required')
     # Serialize first submissions as well as resubmissions on a stable existing row.
-    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     row = db.get(VerificationCase, user.merchant_id)
     before = effective_state(row)
     if before not in {'NOT_STARTED', 'ADDITIONAL_INFORMATION_REQUIRED', 'REJECTED', 'EXPIRED'}:

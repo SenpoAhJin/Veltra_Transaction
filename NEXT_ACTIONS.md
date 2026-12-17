@@ -67,3 +67,8 @@ Implemented the shared financial presentation and grouped payment dialog describ
 ## Synthetic Payment Methods - December 16, 2026
 
 Before any real adapter, obtain explicit partner test-environment authorization and verify provider-specific signatures, event mappings, mode/currency eligibility, refunds and reconciliation. Assess the Philippine legal/BSP operating model, privacy program, PCI scope, security and operational approvals. Automatic inbox scheduling/deployment and actual settlement/payout reconciliation remain future integration work. Pending inbox rows are replayable through the authorized retry endpoint. Bank debit/digital wallet families remain unavailable; transfer/virtual-account in-app refunds are intentionally unsupported. Legacy method-less captures stay outside new method success-rate denominators. Keep live processing disabled.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+Automatic local inbox recovery is complete; preserve the existing worker/capture boundaries. Configure explicit PostgreSQL merchant scopes before starting a deployed inbox process. Next infrastructure work: approved OS-service/container supervision and reboot behavior; a dedicated hardened worker identity/tenant-assignment mechanism; scalable indexed operational aggregation and retained-heartbeat policy; independent alert delivery and service objectives; broader provider-specific refund/reconciliation contracts; approved off-site recovery/key custody; production-grade abuse controls and independent security/accessibility assessment. Keep live processing unavailable. Exact implemented controls and local runbooks are in [Inbox Worker Operations](INBOX_WORKER_OPERATIONS.md).

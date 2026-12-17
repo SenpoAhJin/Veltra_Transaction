@@ -57,7 +57,7 @@ def apply_fee(db, payment):
         ConnectAllocation.merchant_id == payment.merchant_id))
     if prior:
         return
-    db.scalar(select(Merchant).where(Merchant.id == payment.merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id == payment.merchant_id).with_for_update(key_share=True))
     account = db.scalar(select(ConnectedAccount).where(ConnectedAccount.merchant_id == payment.merchant_id,
         ConnectedAccount.reference == 'syn_seller_checkout'))
     if not account:

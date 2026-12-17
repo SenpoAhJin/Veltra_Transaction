@@ -113,3 +113,8 @@ Extended the existing VeltraUI presentation layer for recorded fees, refunds, se
 ## Synthetic Payment Methods - December 16, 2026
 
 Added six original synthetic payment engines, method registry and owner settings, unified checkout and local bank redirect, separate authentication/authorization/capture, retry-safe attempt history, durable signed simulator inbox, synthetic recurring consent/binding, pending/failed refunds, method-aware refunds/disputes, method reporting and read-only intelligence. Reused existing fee snapshots, balanced ledger, allocation compensation, receipts and outbound webhooks. Added migrations 0018/0019 and API, restricted PostgreSQL and Chromium coverage. Preserved logos, historical records and legacy token flows.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+Added automatic tenant-scoped inbox claims, leases, retry scheduling, dead letters, owner replay, history and heartbeat diagnostics; forward-only migration 0020; read-only financial integrity and admin operational APIs; actual runtime revision/source digest; safe local API/inbox lifecycle locking and Windows child-tree shutdown; PostgreSQL merchant lock hardening; concurrent settlement-source serialization; bounded delayed checkout refresh; provider-neutral simulator delegation; and expanded recovery/concurrency/browser/security verification. Live processing remains disabled.

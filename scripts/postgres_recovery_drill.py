@@ -13,6 +13,7 @@ import subprocess
 import sys
 from uuid import uuid4
 
+from cryptography.fernet import Fernet
 import psycopg
 from psycopg import sql
 from sqlalchemy.engine import make_url
@@ -31,7 +32,64 @@ with TestClient(app) as c:
     assert c.post('/v1/connect/accounts/'+seller['id']+'/onboarding',headers=headers,json={'state':'verified','reason':'Synthetic recovery verification'}).status_code==200
     assert c.post('/v1/connect/allocations',headers={**headers,'Idempotency-Key':'recovery-allocation'},json={'account_id':seller['id'],'payment_intent_id':p['id'],'platform_fee':1000}).status_code==201
     assert c.post('/v1/payment_intents/'+p['id']+'/refunds',headers={**headers,'Idempotency-Key':'recovery-refund'},json={'amount':2500}).status_code==201
+    from backend.app import SessionLocal, set_db_context, utcnow
+    from backend.payment_methods import PaymentAttempt, EventIn, receive, payment_lock, ProviderEventInbox
+    from backend.inbox_worker import process_once, claim
+    from datetime import timedelta
+    merchant=account['merchant_id']
+    for n in range(2):
+        queued=c.post('/v1/payment_intents',headers={**headers,'Idempotency-Key':'queue-'+str(n)},json={'amount':100000}).json()
+        attempt=c.post('/v1/payment_intents/'+queued['id']+'/attempts',headers={**headers,'Idempotency-Key':'attempt-'+str(n)},json={'method_id':'qr','scenario':'timeout'}).json()
+        with SessionLocal() as db:
+            payment=payment_lock(db,merchant,queued['id'])
+            row=db.get(PaymentAttempt,attempt['id'])
+            receive(db,payment,row,EventIn(event_key='drill-'+str(n),attempt_id=row.id,outcome='success',amount=100000,reference=row.synthetic_reference),defer=True)
+        if n==0:
+            assert process_once(merchant=merchant)['outcome']=='processed'
+            assert c.post('/v1/payment_intents/'+queued['id']+'/refunds',headers={**headers,'Idempotency-Key':'worker-refund'},json={'amount':25000}).status_code==201
+        else:
+            item=claim(SessionLocal,merchant)
+            with SessionLocal() as db:
+                set_db_context(db,merchant_id=merchant)
+                db.get(ProviderEventInbox,item[0]).lease_until=utcnow()-timedelta(seconds=1)
+                db.commit()
+    assert c.post('/v1/security/mfa/setup',headers=headers,json={'password':'synthetic-recovery-password'}).status_code==200
+
 '''
+
+
+RECOVER = r"""
+from sqlalchemy import create_engine, event, select, text
+from sqlalchemy.orm import sessionmaker
+from backend.app import DATABASE_URL, set_db_context
+from backend.inbox_worker import process_once
+from backend.payment_methods import ProviderEventInbox
+from backend.financial_integrity import audit
+engine=create_engine(DATABASE_URL)
+@event.listens_for(engine,'connect')
+def restrict(connection, record):
+    cursor=connection.cursor();cursor.execute('SET ROLE veltra_runtime');cursor.close()
+factory=sessionmaker(bind=engine,expire_on_commit=False)
+import os
+merchant=os.environ['VELTRA_DRILL_MERCHANT']
+with factory() as db:
+    assert db.execute(text('SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user')).one()==(False,False)
+    assert db.scalar(select(ProviderEventInbox)) is None
+assert process_once(factory,merchant=merchant)['outcome']=='processed'
+assert process_once(factory,merchant=merchant)['outcome']=='idle'
+with factory() as db:
+    result=audit(db,merchant)
+    assert not result['anomalies'],result
+    assert result['payment_count']==3
+    from backend.security_api import MfaCredential, encryption
+    from cryptography.fernet import Fernet, InvalidToken
+    encrypted=db.scalar(select(MfaCredential.encrypted_secret))
+    assert encrypted and len(encryption().decrypt(encrypted.encode()))==32
+    try: Fernet(Fernet.generate_key()).decrypt(encrypted.encode())
+    except InvalidToken: pass
+    else: raise AssertionError('Incorrect encryption key unexpectedly decrypted restored MFA')
+print('restricted worker recovery and financial audit passed')
+"""
 
 
 def executable(name):
@@ -77,7 +135,7 @@ def main():
         # CREATE fails if a target somehow already exists; no DROP or --clean path.
         for database in (source,target):admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(database)))
     database_url=url.set(drivername='postgresql+psycopg',database=source).render_as_string(hide_password=False)
-    seed_env={**base_env,'DATABASE_URL':database_url,'VELTRA_ENV':'sandbox'}
+    seed_env={**base_env,'DATABASE_URL':database_url,'VELTRA_ENV':'sandbox','VELTRA_MFA_ENCRYPTION_KEY':Fernet.generate_key().decode()}
     subprocess.run([sys.executable,'-m','alembic','upgrade','head'],cwd=ROOT,env=seed_env,check=True,capture_output=True)
     subprocess.run([sys.executable,'-c',SEED],cwd=ROOT,env=seed_env,check=True,capture_output=True)
     with psycopg.connect(**{**kwargs,'dbname':source}) as conn:before=snapshot(conn)
@@ -85,9 +143,19 @@ def main():
     subprocess.run([executable('pg_restore'),'--exit-on-error','--no-owner','--no-privileges','--dbname',target,str(dump)],env={**base_env,'PGDATABASE':target},check=True,capture_output=True)
     with psycopg.connect(**{**kwargs,'dbname':target}) as conn:after=snapshot(conn)
     if before!=after:raise RuntimeError('Backup/restore table digests differ')
+    with psycopg.connect(**{**kwargs,'dbname':target}) as conn:
+        merchant=conn.execute("SELECT merchant_id FROM users WHERE email='recovery@example.test'").fetchone()[0]
+        revision=conn.execute('SELECT version_num FROM alembic_version').fetchone()[0]
+        if revision!='0020_inbox_worker':raise RuntimeError('Unexpected restored migration head')
+    subprocess.run([executable('psql'),'-v','ON_ERROR_STOP=1','-f',str(ROOT/'scripts/postgres_roles.sql')],
+                   env={**base_env,'PGDATABASE':target},check=True,capture_output=True)
+    recovery_env={**seed_env,'DATABASE_URL':url.set(drivername='postgresql+psycopg',database=target).render_as_string(hide_password=False),
+                  'VELTRA_DRILL_MERCHANT':merchant}
+    subprocess.run([sys.executable,'-c',RECOVER],cwd=ROOT,env=recovery_env,check=True,capture_output=True)
+
     report={'status':'passed','source_database':source,'restored_database':target,'tables':after,
-            'checks':['exact table counts and digests','ledger balance','refund ceilings','balanced Connect splits','restored RLS'],
-            'limitations':['Local synthetic PostgreSQL only','No production RPO/RTO or off-site durability claim','Database grants must be provisioned separately']}
+            'checks':['exact table counts and digests','ledger balance','refund ceilings','balanced Connect splits','restored RLS','attempt and inbox history digests','restricted-role expired lease recovery','post-recovery financial audit','migration head 0020','restored MFA decrypts with drill key and rejects a different key'],
+            'limitations':['Local synthetic PostgreSQL only','No production RPO/RTO or off-site durability claim','Production grants and encrypted MFA key custody require separate provisioning']}
     (folder/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps({'status':'passed','report':str(folder/'report.json'),'tables_verified':len(after)}))
 

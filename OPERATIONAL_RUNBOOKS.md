@@ -73,3 +73,8 @@ These CLI database commands are restricted to the project's local SQLite databas
 ## Synthetic Payment Methods - December 16, 2026
 
 For uncertain multi-method outcomes, inspect the original attempt and inbox evidence; recover it instead of creating another charge. Receipt persistence precedes processing, so interrupted work may leave a pending row. POST /v1/simulator/events/{inbox}/retry with the owning merchant session resumes it. Identical redelivery also resumes pending work. Investigate mismatched references/amounts without editing ledger history. Pending card authentication must not be bypassed. Terminal late events remain ignored. Automatic production inbox scheduling and provider adapters are not deployed by this extension.
+
+
+## Core Infrastructure Hardening - December 17, 2026
+
+Use [Inbox Worker Operations](INBOX_WORKER_OPERATIONS.md) for automatic queue processing, process ownership, configured PostgreSQL tenant scopes, heartbeat/queue alerts, owner replay, immutable integrity investigation and disposable recovery. This supersedes older statements that automatic inbox processing or PostgreSQL drills are unavailable. Existing encrypted MFA, scoped API credentials, role controls and credential rotation remain implemented; earlier historical text saying MFA/rotation are absent is obsolete. A running API/worker alone does not establish successful processing. Keep live processing disabled.

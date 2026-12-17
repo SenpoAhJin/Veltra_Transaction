@@ -102,8 +102,17 @@ class ProviderEventInbox(Base):
     status: Mapped[str] = mapped_column(String(32), default='pending')
     reason: Mapped[str | None] = mapped_column(String(80), nullable=True)
     duplicates: Mapped[int] = mapped_column(default=0)
+    attempt_count: Mapped[int] = mapped_column(default=0, server_default='0')
+    replay_count: Mapped[int] = mapped_column(default=0, server_default='0')
+    next_attempt_at: Mapped[object | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lease_token: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    lease_until: Mapped[object | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    processed_at: Mapped[object | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), default=utcnow)
-    __table_args__ = (UniqueConstraint('merchant_id', 'provider', 'event_key', name='uq_inbound_event'),)
+    __table_args__ = (UniqueConstraint('merchant_id', 'provider', 'event_key', name='uq_inbound_event'),
+        CheckConstraint("status IN ('pending','leased','retry_scheduled','processed','unmatched','ignored','rejected','dead_lettered')", name='ck_inbox_state'),
+        CheckConstraint("status != 'leased' OR (lease_token IS NOT NULL AND lease_until IS NOT NULL)", name='ck_inbox_lease'),
+        Index('ix_inbox_due', 'merchant_id', 'status', 'next_attempt_at', 'lease_until'))
 
 
 class PaymentMethodConsent(Base):
@@ -295,7 +304,13 @@ def start(db, payment, body, key):
 
 def process_event(db, payment, attempt, inbox):
     if inbox.status != 'pending': return
+    if len(inbox.payload.encode()) > 4096: raise ValueError('Persisted event exceeds schema limit')
     body = EventIn.parse_raw(inbox.payload)
+    if (inbox.merchant_id != payment.merchant_id or attempt.merchant_id != payment.merchant_id
+            or attempt.payment_intent_id != payment.id or body.attempt_id != attempt.id
+            or inbox.provider != body.provider
+            or hashlib.sha256(body.json(sort_keys=True).encode()).hexdigest() != inbox.payload_hash):
+        raise ValueError('Invalid persisted event mapping')
     expire_if_due(db, payment, attempt)
     if body.amount != payment.amount or body.currency != payment.currency or body.reference != attempt.synthetic_reference:
         inbox.status, inbox.reason = 'unmatched', 'Amount, currency or reference did not match'
@@ -320,10 +335,10 @@ def process_event(db, payment, attempt, inbox):
           {'payment_intent_id': payment.id, 'attempt_id': attempt.id, 'inbox_id': inbox.id, 'reason': inbox.reason})
 
 
-def receive(db, payment, attempt, body):
+def receive(db, payment, attempt, body, *, defer=False):
     # Event identifiers belong to the provider/tenant, not just one payment.
     # Serialize claims across different payment locks as well as same-attempt retries.
-    db.scalar(select(Merchant).where(Merchant.id == payment.merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id == payment.merchant_id).with_for_update(key_share=True))
     digest = hashlib.sha256(body.json(sort_keys=True).encode()).hexdigest()
     prior = db.scalar(select(ProviderEventInbox).where(ProviderEventInbox.merchant_id == payment.merchant_id,
         ProviderEventInbox.provider == body.provider, ProviderEventInbox.event_key == body.event_key))
@@ -331,10 +346,12 @@ def receive(db, payment, attempt, body):
         if prior.payload_hash != digest: raise HTTPException(409, 'Event identifier has conflicting content')
         prior.duplicates += 1
         db.commit()
+        if defer: return prior
         # Retry pending inbox work after an interrupted processing transaction.
         payment = payment_lock(db, payment.merchant_id, payment.id)
         attempt = db.get(PaymentAttempt, attempt.id, populate_existing=True)
-        prior = db.get(ProviderEventInbox, prior.id, populate_existing=True)
+        prior = db.scalar(select(ProviderEventInbox).where(ProviderEventInbox.id == prior.id,
+            ProviderEventInbox.merchant_id == payment.merchant_id).with_for_update().execution_options(populate_existing=True))
         process_event(db, payment, attempt, prior)
         db.commit()
         return prior
@@ -343,8 +360,11 @@ def receive(db, payment, attempt, body):
     db.add(inbox)
     # Durable receipt is independent of application processing; pending rows can be replayed.
     db.commit()
+    if defer: return inbox
     payment = payment_lock(db, payment.merchant_id, payment.id)
     attempt = db.get(PaymentAttempt, attempt.id, populate_existing=True)
+    inbox = db.scalar(select(ProviderEventInbox).where(ProviderEventInbox.id == inbox.id,
+        ProviderEventInbox.merchant_id == payment.merchant_id).with_for_update().execution_options(populate_existing=True))
     process_event(db, payment, attempt, inbox)
     db.commit()
     return inbox
@@ -422,7 +442,7 @@ class ConfigurationIn(StrictInput):
 @router.put('/v1/payment_methods/{method_id}')
 def configure(method_id: str, body: ConfigurationIn, user: User = Depends(owner), db: Session = Depends(get_db)):
     # Shared merchant lock serializes first-write upserts and eligibility changes.
-    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     if method_id not in REGISTRY or not REGISTRY[method_id]['simulator_available']:
         raise HTTPException(422, 'Only implemented synthetic methods can be configured')
     row = db.get(MerchantMethodConfiguration, (user.merchant_id, method_id))
@@ -520,10 +540,9 @@ async def inbound(request: Request, user: User = Depends(current_user), db: Sess
     if len(raw) > 4096: raise HTTPException(413, 'Event is too large')
     timestamp = request.headers.get('X-Veltra-Timestamp','')
     signature = request.headers.get('X-Veltra-Signature','')
-    try: age = abs(utcnow().timestamp() - int(timestamp))
-    except ValueError: raise HTTPException(401, 'Invalid event timestamp')
-    expected = hmac.new(secret.encode(), timestamp.encode() + b'.' + raw, hashlib.sha256).hexdigest()
-    if age > 300 or not hmac.compare_digest(signature, expected): raise HTTPException(401, 'Invalid simulator signature or timestamp')
+    from backend.provider_adapter import adapter_for
+    if not adapter_for().verify_event(raw, timestamp, signature, secret, utcnow().timestamp()):
+        raise HTTPException(401, 'Invalid simulator signature or timestamp')
     try: body = EventIn.parse_raw(raw)
     except ValueError: raise HTTPException(422, 'Invalid synthetic event schema')
     row = db.scalar(select(PaymentAttempt).where(PaymentAttempt.id == body.attempt_id,
@@ -531,19 +550,25 @@ async def inbound(request: Request, user: User = Depends(current_user), db: Sess
     if not row: raise HTTPException(404, 'Attempt not found')
     payment = payment_lock(db, user.merchant_id, row.payment_intent_id)
     row = db.get(PaymentAttempt, row.id, populate_existing=True)
-    inbox = receive(db, payment, row, body)
+    inbox = receive(db, payment, row, body, defer=os.getenv('VELTRA_INBOX_DEFER_PROCESSING') == '1')
     return {'id':inbox.id,'status':inbox.status,'duplicates':inbox.duplicates,'reason':inbox.reason}
 
 
 @router.post('/v1/simulator/events/{inbox_id}/retry')
 def retry_event(inbox_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.inbox_worker import replay
+    owner(user)
     inbox = db.scalar(select(ProviderEventInbox).where(ProviderEventInbox.id == inbox_id,
         ProviderEventInbox.merchant_id == user.merchant_id))
     if not inbox: raise HTTPException(404, 'Event not found')
+    if inbox.status == 'dead_lettered': return replay(db, user.merchant_id, inbox_id, user.id)
     attempt = db.get(PaymentAttempt, inbox.attempt_id)
     payment = payment_lock(db, user.merchant_id, attempt.payment_intent_id)
     attempt = db.get(PaymentAttempt, attempt.id, populate_existing=True)
-    inbox = db.get(ProviderEventInbox, inbox.id, populate_existing=True)
+    inbox = db.scalar(select(ProviderEventInbox).where(ProviderEventInbox.id == inbox.id,
+        ProviderEventInbox.merchant_id == user.merchant_id).with_for_update().execution_options(populate_existing=True))
+    if inbox.status == 'pending':
+        event(db, user.merchant_id, 'provider_event.manual_retry', {'inbox_id':inbox.id,'actor_id':user.id})
     process_event(db, payment, attempt, inbox)
     db.commit()
     return {'status':inbox.status,'reason':inbox.reason}
@@ -618,7 +643,8 @@ def method_answer(db, user, body):
     """Read-only answers from authorized attempt evidence; never infer provider causes."""
     q = body.question.casefold()
     if any(w in q for w in ['forecast','predict','next month','next week']): return None
-    method_question = any(w in q for w in ['wallet','qr payment','bank transfer','card payment','payment method'])
+    method_question = any(w in q for w in ['wallet','qr payment','bank transfer','card payment','payment method',
+        'still processing', 'confirmation arrive', 'confirmation arrived', 'awaiting confirmation'])
     if not method_question: return None
     facts, unknowns = [], []
     if body.context:
@@ -634,6 +660,20 @@ def method_answer(db, user, body):
             'requires_capture':'authorized and waiting for merchant capture','expired':'expired',
             'canceled':'canceled'}.get(attempt.status,'being prepared')
         answer = f'The {label.lower()} is {state}.'
+        notifications = db.scalars(select(ProviderEventInbox).where(ProviderEventInbox.merchant_id == user.merchant_id,
+            ProviderEventInbox.attempt_id == attempt.id).order_by(ProviderEventInbox.created_at.desc())).all()
+        if notifications:
+            notification = notifications[0]
+            if notification.status in {'pending', 'leased', 'retry_scheduled'}:
+                answer += ' A test confirmation arrived and is awaiting processing.'
+            elif notification.status == 'dead_lettered':
+                answer += ' A test confirmation arrived but could not be processed. Ask the merchant to review it.'
+            elif notification.status == 'unmatched':
+                answer += ' An incoming test confirmation did not match the payment details.'
+            else:
+                answer += ' A test confirmation was received and reviewed against the recorded payment.'
+        else:
+            answer += ' No incoming test confirmation is recorded for this attempt.'
         if attempt.failure_reason: answer += ' ' + attempt.failure_reason + '.'
         elif attempt.status != 'succeeded': unknowns.append('No final external provider outcome is established.')
         if attempt.method_id in {'bank_transfer','virtual_account'} and attempt.status not in TERMINAL:

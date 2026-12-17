@@ -96,7 +96,7 @@ def audit(db,merchant,entity,actor,role,reason,before,after):
 def lock_control(db,merchant):
     # A stable lock serializes policy, approvals, kill switch and worker effects.
     # One merchant per worker transaction; no cross-tenant worker privilege needed.
-    db.scalar(select(Merchant).where(Merchant.id==merchant).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id==merchant).with_for_update(key_share=True))
     control=db.get(AutomationControl,merchant)
     if not control:
         control=AutomationControl(merchant_id=merchant,stopped=True);db.add(control);db.flush()

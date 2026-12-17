@@ -126,7 +126,7 @@ def output(row):
 @router.post('/accounts',status_code=201)
 def create_account(body:AccountIn,user:User=Depends(owner),db:Session=Depends(get_db)):
     from backend.app import Merchant
-    db.scalar(select(Merchant).where(Merchant.id==user.merchant_id).with_for_update())
+    db.scalar(select(Merchant).where(Merchant.id==user.merchant_id).with_for_update(key_share=True))
     prior=db.scalar(select(ConnectedAccount).where(ConnectedAccount.merchant_id==user.merchant_id,ConnectedAccount.reference==body.reference))
     if prior:return output(prior)
     row=ConnectedAccount(merchant_id=user.merchant_id,reference=body.reference);db.add(row);db.flush()

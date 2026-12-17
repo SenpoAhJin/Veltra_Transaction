@@ -51,6 +51,21 @@ loadReceipt().then(loadState).catch(()=>{next.textContent="Receipt details are u
 const method = document.querySelector('#checkout-method');
 const instructions = document.querySelector('#method-instructions');
 const actions = document.querySelector('#payment-actions');
+let confirmationTimer, confirmationPolls=0, observedStatus;
+function watchConfirmation(status) {
+  clearTimeout(confirmationTimer);observedStatus=status;
+  if(!['processing','unconfirmed','requires_action','requires_capture'].includes(status) || confirmationPolls>=90)return;
+  confirmationTimer=setTimeout(async()=>{
+    confirmationPolls++;
+    if(document.hidden){watchConfirmation(observedStatus);return;}
+    try {
+      const response=await fetch('/v1/checkout/'+encodeURIComponent(linkId)+'/state');
+      if(response.ok){const state=await response.json();if(state.status!==observedStatus){await loadReceipt();await loadState();return;}}
+    } catch { /* Keep the recorded pending outcome; the next bounded poll retries. */ }
+    watchConfirmation(observedStatus);
+  },2000);
+}
+window.addEventListener('pagehide',()=>clearTimeout(confirmationTimer));
 function scenarioName(token) {return ({tok_success:'success',tok_declined:'declined',tok_timeout:'timeout',tok_requires_action:'authentication_required'})[token] || token;}
 const originalOptions = [...scenario.options].map(o=>({value:o.value,text:o.textContent}));
 function updateScenarios() {
@@ -88,6 +103,7 @@ async function loadState() {
   const response=await fetch('/v1/checkout/'+encodeURIComponent(linkId)+'/state');
   if(!response.ok)return;
   const state=await response.json(), attempt=state.attempt;
+  watchConfirmation(state.status);
   actions.replaceChildren();instructions.textContent='';
   if(!attempt)return;
   finish(state);method.value=attempt.method_id;method.disabled=true;

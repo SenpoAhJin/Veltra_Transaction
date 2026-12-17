@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 from uuid import uuid4
 
 from cryptography.fernet import Fernet
@@ -119,6 +120,7 @@ def snapshot(connection):
 
 
 def main():
+    started_at=time.perf_counter()
     raw=os.environ.get('VELTRA_DRILL_ADMIN_URL','')
     if not raw:raise RuntimeError('Set VELTRA_DRILL_ADMIN_URL for a disposable local PostgreSQL cluster')
     url=make_url(raw)
@@ -138,9 +140,33 @@ def main():
     seed_env={**base_env,'DATABASE_URL':database_url,'VELTRA_ENV':'sandbox','VELTRA_MFA_ENCRYPTION_KEY':Fernet.generate_key().decode()}
     subprocess.run([sys.executable,'-m','alembic','upgrade','head'],cwd=ROOT,env=seed_env,check=True,capture_output=True)
     subprocess.run([sys.executable,'-c',SEED],cwd=ROOT,env=seed_env,check=True,capture_output=True)
-    with psycopg.connect(**{**kwargs,'dbname':source}) as conn:before=snapshot(conn)
+    with psycopg.connect(**{**kwargs,'dbname':source}) as conn:
+        before=snapshot(conn)
+        schema_revision=conn.execute('SELECT version_num FROM alembic_version').fetchone()[0]
     subprocess.run([executable('pg_dump'),'--format=custom','--file',str(dump),'--no-owner','--no-privileges'],env=base_env,check=True,capture_output=True)
-    subprocess.run([executable('pg_restore'),'--exit-on-error','--no-owner','--no-privileges','--dbname',target,str(dump)],env={**base_env,'PGDATABASE':target},check=True,capture_output=True)
+    from veltra.backup_artifacts import LocalArtifactStore, seal, restore
+    from veltra.key_custody import KeyReference, KeyRing
+    backup_key=KeyReference('synthetic-drill-backup',run_id)
+    mfa_key=KeyReference('synthetic-drill-mfa',run_id)
+    class DrillKeyStore:
+        def __init__(self,values):self.values=dict(values)
+        def read(self,reference):return self.values[reference]
+    keys=DrillKeyStore({backup_key:Fernet.generate_key(),mfa_key:seed_env['VELTRA_MFA_ENCRYPTION_KEY'].encode()})
+    recovered_keys=DrillKeyStore(keys.values)
+    storage=LocalArtifactStore(folder/'encrypted')
+    manifest=seal(dump.read_bytes(),schema_revision,KeyRing(keys,backup_key),storage,dependencies=(mfa_key,))
+    dump.unlink()  # Only this newly generated disposable drill dump is removed.
+    restore_started=time.perf_counter()
+    # Authorization is explicit and restricted to this exact newly created drill artifact.
+    recovered=restore(manifest['artifact_id'],schema_revision,recovered_keys,storage,
+                      lambda identifier:identifier==manifest['artifact_id'])
+    temporary_dump=folder/'verified-restore.dump'
+    try:
+        with temporary_dump.open('xb') as stream:stream.write(recovered)
+        temporary_dump.chmod(0o600)
+        subprocess.run([executable('pg_restore'),'--exit-on-error','--no-owner','--no-privileges','--dbname',target,str(temporary_dump)],env={**base_env,'PGDATABASE':target},check=True,capture_output=True)
+    finally:temporary_dump.unlink(missing_ok=True)
+    restore_seconds=time.perf_counter()-restore_started
     with psycopg.connect(**{**kwargs,'dbname':target}) as conn:after=snapshot(conn)
     if before!=after:raise RuntimeError('Backup/restore table digests differ')
     with psycopg.connect(**{**kwargs,'dbname':target}) as conn:
@@ -154,8 +180,10 @@ def main():
     subprocess.run([sys.executable,'-c',RECOVER],cwd=ROOT,env=recovery_env,check=True,capture_output=True)
 
     report={'status':'passed','source_database':source,'restored_database':target,'tables':after,
-            'checks':['exact table counts and digests','ledger balance','refund ceilings','balanced Connect splits','restored RLS','attempt and inbox history digests','restricted-role expired lease recovery','post-recovery financial audit','migration head 0020','restored MFA decrypts with drill key and rejects a different key'],
-            'limitations':['Local synthetic PostgreSQL only','No production RPO/RTO or off-site durability claim','Production grants and encrypted MFA key custody require separate provisioning']}
+            'encrypted_artifact_manifest':manifest,'observed_restore_seconds':restore_seconds,
+            'observed_total_drill_seconds':time.perf_counter()-started_at,
+            'checks':['authenticated encrypted backup manifest and checksums','explicit artifact restore authorization','versioned backup and MFA key dependencies','exact table counts and digests','ledger balance','refund ceilings','balanced Connect splits','restored RLS','attempt and inbox history digests','restricted-role expired lease recovery','post-recovery financial audit','migration head 0020','restored MFA decrypts with drill key and rejects a different key'],
+            'limitations':['Local synthetic PostgreSQL only','Drill keys are ephemeral in memory; retained ciphertext is not a durable recoverable backup','No production RPO/RTO or off-site durability claim','Production grants and encrypted MFA key custody require separate provisioning']}
     (folder/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps({'status':'passed','report':str(folder/'report.json'),'tables_verified':len(after)}))
 

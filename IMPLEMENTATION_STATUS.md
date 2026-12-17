@@ -1,3 +1,5 @@
+Current December 17, 2026 checkpoint: new runtime supervision/readiness, synthetic provider contracts, privacy requests/holds, versioned recovery preparation, encrypted local backup manifests and bounded capacity measurement extend the existing system. See [the delivery report](VELTRA_COMPLETE_ENGINEERING_DELIVERY_REPORT.md) for actual test/CI results and [the coverage tracker](VELTRA_FULL_SYSTEM_COVERAGE.md) for remaining engineering work. Fixed counts remain 35/38 and 45/48. This is not full platform completion or commercial approval; historical entries below preserve their dated evidence. Schema remains 0020. Live processing remains disabled.
+
 2026-12-14 intelligent workspace checkpoint: simplified Overview, shared grouped/collapsible navigation, fourteen-type backend search, dedicated Ask Veltra, contextual evidence, six advisory rules and tenant-scoped relationship projections are implemented. See [INTELLIGENT_WORKSPACE.md](INTELLIGENT_WORKSPACE.md). General planning, broad natural-language understanding and optional ML remain incomplete. Fixed counts remain 35/38 and 45/48.
 
 ## 2026-12-13 patch and sandbox workflow integration

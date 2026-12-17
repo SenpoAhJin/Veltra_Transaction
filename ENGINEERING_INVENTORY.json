@@ -1,0 +1,5278 @@
+{
+  "schema_revision": "0020_inbox_worker",
+  "live_processing": false,
+  "routes": [
+    {
+      "path": "/",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/access",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/administration",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/ask",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/assets",
+      "methods": [],
+      "handler": null,
+      "dependencies": []
+    },
+    {
+      "path": "/automate",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/billing",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/checkout/{link_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/checkout/{link_id}/test-bank",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/connect",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/customers",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/developers",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/disputes",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/docs",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": []
+    },
+    {
+      "path": "/docs/oauth2-redirect",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": []
+    },
+    {
+      "path": "/health",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/health/ready",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/health/runtime",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/identity",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": []
+    },
+    {
+      "path": "/insights",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/openapi.json",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": []
+    },
+    {
+      "path": "/payment-demo",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": []
+    },
+    {
+      "path": "/payment-links",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/payment-methods",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": []
+    },
+    {
+      "path": "/payments",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/privacy",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/reconcile",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/redoc",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "handler": "fastapi.applications",
+      "dependencies": []
+    },
+    {
+      "path": "/risk",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/security",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": []
+    },
+    {
+      "path": "/v1/admin/fees",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/fees/{merchant_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/identity",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "platform_reviewer",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/identity/{merchant_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "platform_reviewer",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/identity/{merchant_id}/review",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "platform_reviewer",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/integrations",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "admin_role"
+      ]
+    },
+    {
+      "path": "/v1/admin/merchants",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/merchants/{merchant_id}/inspect",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/merchants/{merchant_id}/investigations",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/admin/operations/{merchant_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.operations_api",
+      "dependencies": [
+        "admin_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/assistant/ask",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/login",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/register",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/automate",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.automation_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/automate/control",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.automation_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/automate/enqueue",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.automation_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/automate/executions/{execution_id}/decision",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.automation_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/automate/rules",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.automation_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/clock",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/clock/advance",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/checkout/{link_id}/actions",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/checkout/{link_id}/methods",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/checkout/{link_id}/pay",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/checkout/{link_id}/receipt",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/checkout/{link_id}/state",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/accounts",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/accounts",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/accounts/{account_id}/onboarding",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/accounts/{account_id}/payouts",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/allocations",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/connect/history",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.connect_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/customers",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/customers",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/dashboard/summary",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/disputes",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/disputes",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/disputes/{dispute_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/disputes/{dispute_id}/evidence",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/disputes/{dispute_id}/resolve",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/events",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/fees/payments/{payment_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/fees/summary",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.platform_fees",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/graph/build",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.graph_insights_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/graph/relationships",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.graph_insights_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/identity",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/identity/history",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/identity/submit",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.identity_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/insights/forecast",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.graph_insights_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/insights/forecasts",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.graph_insights_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/intelligence/ask",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.intelligence_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices/{invoice_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices/{invoice_id}/download",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices/{invoice_id}/pay",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/ledger/entries",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/me",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/onboarding",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.access_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/onboarding",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.access_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/operations/inbox",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.operations_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/operations/integrity",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.operations_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/outbox/{event_id}/deliver",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/outbox/{event_id}/replay",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/attempts",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/attempts",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/attempts/{attempt_id}/actions",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/confirm",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/refunds",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/refunds/{refund_id}/resolve",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_intents/{payment_id}/resolve",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_links",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_links",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_links/{link_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_links/{link_id}/disable",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_method_consents",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_methods",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_methods/report",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/payment_methods/{method_id}",
+      "methods": [
+        "PUT"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/prices",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/prices",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/customers/{customer_id}/anonymize",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/customers/{customer_id}/holds/{action}",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/export",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.governance_api",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/requests",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/requests/{request_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/requests/{request_id}/fulfill",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/requests/{request_id}/verify",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/retention/dry-run",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.privacy_engineering",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/products",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/products",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/assessments",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/assessments",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/reviews",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/reviews/{review_id}/decision",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/rules",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/risk/rules",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.risk_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/search",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.intelligence_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/access_reviews",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/keys",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/keys/{key_id}/revoke",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/keys/{key_id}/rotate",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/members",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/members",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/members/{member_id}/role",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/mfa/disable",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/mfa/enable",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/mfa/setup",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/security/sessions/{session_id}/revoke",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.security_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/settlements",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/settlements/import",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/settlements/{batch_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.disputes_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/simulator/events",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/simulator/events/{inbox_id}/retry",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.payment_methods",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/scenario",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/webhook_endpoints",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/webhook_endpoints",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/webhook_endpoints/{endpoint_id}/deliveries",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.app",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table": "api_credentials",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "token_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "prefix",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "scopes",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "revoked",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "automation_audit",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "entity_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "previous_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resulting_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "automation_controls",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "stopped",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "automation_executions",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "rule_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "automation_rules.id"
+          ]
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "outbox_events.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "approved_by",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_token",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_until",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "result_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "last_error",
+          "type": "VARCHAR(250)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "automation_rules",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "rule_key",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "trigger",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "minimum_amount",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "horizon_days",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "billing_idempotency",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "request_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resource_type",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "connect_allocations",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "connected_accounts.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "seller_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform_fee",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "policy_version",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "connect_audit",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "entity_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "previous_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resulting_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "connect_compensations",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "allocation_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "connect_allocations.id"
+          ]
+        },
+        {
+          "name": "refund_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "refunds.id"
+          ]
+        },
+        {
+          "name": "seller_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform_fee",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "connect_payouts",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "connected_accounts.id"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "connected_accounts",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "customers",
+      "classification": "synthetic_contact",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Synthetic customer contact",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "Synthetic name/email only with authorization and no active hold",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(254)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "dispute_evidence",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "dispute_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "disputes.id"
+          ]
+        },
+        {
+          "name": "evidence_type",
+          "type": "VARCHAR(48)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(1000)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "disputes",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "processor_reference",
+          "type": "VARCHAR(128)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "response_due_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "resolved_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "financial_insights",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "horizon_days",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "observed_payment_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "observed_net_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "forecast_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "lower_bound",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "upper_bound",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "uncertainty",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "evidence_json",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "governance_audit",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "entity_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(60)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "previous_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resulting_state",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "graph_relationships",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "source_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "relation",
+          "type": "VARCHAR(48)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "target_type",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "target_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "evidence_reference",
+          "type": "VARCHAR(128)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "evidence_summary",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "idempotency_records",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "request_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resource_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "inbox_processing_history",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "inbox_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "provider_event_inbox.id"
+          ]
+        },
+        {
+          "name": "lease_token",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "outcome",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_type",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "inbox_worker_heartbeats",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "worker_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "revision",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "seen_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "last_success_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "invoice_line_items",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "invoice_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "invoices.id"
+          ]
+        },
+        {
+          "name": "price_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "prices.id"
+          ]
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "unit_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "invoices",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "customers.id"
+          ]
+        },
+        {
+          "name": "subscription_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "subscriptions.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "invoice_number",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "subtotal",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "total",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempt_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "period_start",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "period_end",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "due_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_payment_attempt_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "paid_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "ledger_entries",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "transaction_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "ledger_transactions.id"
+          ]
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "account",
+          "type": "VARCHAR(48)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "side",
+          "type": "VARCHAR(6)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "ledger_transactions",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "reference_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "merchant_method_configurations",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "method_id",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "merchant_onboarding",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "step",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "completed",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "skipped",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "merchants",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "mfa_credentials",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "encrypted_secret",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "last_counter",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "recovery_hashes",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "outbox_events",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "event_type",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "delivered_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "payment_attempts",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "method_id",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "operation_key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "request_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "scenario",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "capture_mode",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "authentication_status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "authorization_status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "capture_status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "failure_reason",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "synthetic_reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "payment_intents",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "customers.id"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "livemode",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "fee_policy",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "fee_bps",
+          "type": "INTEGER",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "payment_links",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "price_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "prices.id"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(240)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "creation_key",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "creation_hash",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "payment_method_consents",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "customers.id"
+          ]
+        },
+        {
+          "name": "method_id",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "scope",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "prices",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "products.id"
+          ]
+        },
+        {
+          "name": "unit_amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "interval",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "products",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "provider_event_inbox",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "attempt_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_attempts.id"
+          ]
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_key",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payload_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "duplicates",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempt_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "replay_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_token",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_until",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "processed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "refunds",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "risk_assessments",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_intents.id"
+          ]
+        },
+        {
+          "name": "ruleset_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "score",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "decision",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reasons_json",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "risk_reviews",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "assessment_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "risk_assessments.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "decision_note",
+          "type": "VARCHAR(1000)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "reviewed_by",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reviewed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "risk_rules",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "rule_key",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "rule_type",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "threshold",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "window_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "points",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "sandbox_clocks",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "current_time",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "security_rate_limits",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "key",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "hits",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "sessions",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "token_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "settlement_batches",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "source_id",
+          "type": "VARCHAR(128)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payload_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "row_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "matched_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "missing_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "duplicate_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "mismatch_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "settlement_rows",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "batch_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "settlement_batches.id"
+          ]
+        },
+        {
+          "name": "row_number",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "external_id",
+          "type": "VARCHAR(128)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payment_intent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expected_amount",
+          "type": "BIGINT",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "subscription_method_bindings",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "subscription_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "subscriptions.id"
+          ]
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "consent_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "payment_method_consents.id"
+          ]
+        }
+      ]
+    },
+    {
+      "table": "subscriptions",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "customers.id"
+          ]
+        },
+        {
+          "name": "price_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "prices.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "payment_outcome",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "current_period_start",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "current_period_end",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_payment_attempt_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "cancel_at_period_end",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "canceled_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "users",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(254)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "password_hash",
+          "type": "VARCHAR(256)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "verification_cases",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "business_label",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "individual_reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "ownership_reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reviewer_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "requirements",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "verification_history",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "actor_role",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "previous_state",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resulting_state",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "webhook_deliveries",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "outbox_events.id"
+          ]
+        },
+        {
+          "name": "endpoint_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "webhook_endpoints.id"
+          ]
+        },
+        {
+          "name": "attempt",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "response_code",
+          "type": "INTEGER",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempted_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "webhook_delivery_jobs",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "outbox_events.id"
+          ]
+        },
+        {
+          "name": "endpoint_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "webhook_endpoints.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempt_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_until",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "last_error",
+          "type": "VARCHAR(240)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "webhook_endpoints",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "url",
+          "type": "VARCHAR(2048)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "secret",
+          "type": "VARCHAR(128)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    }
+  ],
+  "python_modules": [
+    "backend/__init__.py",
+    "backend/access_api.py",
+    "backend/app.py",
+    "backend/automation_api.py",
+    "backend/automation_worker.py",
+    "backend/billing.py",
+    "backend/billing_api.py",
+    "backend/connect_api.py",
+    "backend/diagnostics.py",
+    "backend/disputes_api.py",
+    "backend/financial_integrity.py",
+    "backend/governance_api.py",
+    "backend/graph_insights_api.py",
+    "backend/identity_api.py",
+    "backend/inbox_models.py",
+    "backend/inbox_worker.py",
+    "backend/integrations.py",
+    "backend/intelligence_api.py",
+    "backend/operations_api.py",
+    "backend/payment_methods.py",
+    "backend/platform_fees.py",
+    "backend/privacy_engineering.py",
+    "backend/provider_adapter.py",
+    "backend/risk_api.py",
+    "backend/runtime.py",
+    "backend/security_api.py",
+    "backend/security_key.py",
+    "backend/service_runtime.py",
+    "backend/service_supervisor.py",
+    "backend/service_worker.py",
+    "backend/webhook_worker.py",
+    "veltra/__init__.py",
+    "veltra/backup_artifacts.py",
+    "veltra/cli.py",
+    "veltra/key_custody.py",
+    "veltra/preview.py"
+  ],
+  "workers": [
+    "backend.inbox_worker",
+    "backend.webhook_worker",
+    "backend.automation_worker",
+    "backend.service_worker"
+  ],
+  "supervisors": [
+    "veltra.cli (legacy local launcher)",
+    "backend.service_supervisor",
+    "compose.staging.yml"
+  ],
+  "migrations": [
+    "0001_sandbox_core.py",
+    "0002_payment_links.py",
+    "0003_webhook_delivery_jobs.py",
+    "0004_postgresql_tenant_rls.py",
+    "0005_billing_core.py",
+    "0006_disputes_settlements.py",
+    "0007_deterministic_risk.py",
+    "0008_graph_insights.py",
+    "0009_synthetic_identity.py",
+    "0010_identity_review_queue.py",
+    "0011_sandbox_connect.py",
+    "0012_governed_automation.py",
+    "0013_governance.py",
+    "0014_security_controls.py",
+    "0015_merchant_onboarding.py",
+    "0016_platform_fees.py",
+    "0017_payment_link_management.py",
+    "0018_payment_methods.py",
+    "0019_synthetic_recurring_consent.py",
+    "0020_inbox_worker.py"
+  ],
+  "ci_jobs": {
+    ".github/workflows/ci.yml": [
+      "postgres-tests",
+      "windows-cli"
+    ]
+  },
+  "ci_workflows": [
+    ".github/workflows/ci.yml"
+  ]
+}

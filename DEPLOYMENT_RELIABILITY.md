@@ -38,7 +38,7 @@ Run `docker compose -f compose.staging.yml up --build -d` after setting those fi
 
 The smoke script requires `VELTRA_DEPLOYMENT_SMOKE_DISPOSABLE=1`, validates loopback/same-database URLs and distinct migration/runtime/outbound identities before any synthetic registration, and checks the restricted runtime role. It uses a unique Compose project, so cleanup cannot remove another smoke run's volume. CI supplies this explicit disposable authorization.
 
-Docker Desktop's engine was unavailable during initial local discovery. Container build/start, Linux signal handling and restart evidence must come from an actually successful deployment-smoke run; configuration inspection alone is not deployment verification. No machine reboot or independent SRE assessment has been performed.
+Docker Desktop's engine was unavailable locally. Actual image build, private API readiness and killed-worker container restart passed in [Actions run 50035478137](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50035478137) at implementation commit `ed5a215`; later guard changes have their exact CI result in the delivery report. No machine reboot or independent SRE assessment has been performed. The image omits Git metadata; container `revision` is `unknown` and workers/API compare the backend source digest. Immutable image-tag/digest provenance remains an operator release responsibility.
 
 ```mermaid
 flowchart LR

@@ -42,6 +42,8 @@ jobs:
           node-version: '24'
       - name: Install locked dependencies and project
         run: python -m pip install -r requirements.lock.txt -e .
+      - name: Validate source syntax whitespace and credential boundaries
+        run: python scripts/validate_sources.py
       - name: Apply migrations and restricted database roles
         shell: bash
         run: |

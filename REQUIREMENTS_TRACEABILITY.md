@@ -126,3 +126,7 @@ Architecture diagrams, pseudocode and API contracts: PAYMENT_METHODS_ARCHITECTUR
 ## Core Infrastructure Hardening - December 17, 2026
 
 This is a separate infrastructure extension, not a promotion of the original fixed capability inventory. Automatic inbox recovery, leases/retries/dead letters, financial auditing, local lifecycle, restricted concurrency/crash recovery, scoped diagnostics and delayed-confirmation browser checks are mapped in [Inbox Worker Operations](INBOX_WORKER_OPERATIONS.md) and [Test Results](TEST_RESULTS.md). Commercial/reliability production gates remain open.
+
+## December 17, 2026 coverage continuation
+
+The original 38 and expanded 48 requirement inventories in this document remain fixed: **35/38 and 45/48 TESTED**. VLT-033, VLT-035 and VLT-038 are not promoted. New runtime, adapter, privacy and encrypted recovery slices are separately tracked in [VELTRA_FULL_SYSTEM_COVERAGE.md](VELTRA_FULL_SYSTEM_COVERAGE.md) and its machine-readable matrix. Their tests do not substitute for full privacy/UI/commercial acceptance or external approvals. Live processing remains disabled.

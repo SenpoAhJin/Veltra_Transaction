@@ -1,4 +1,8 @@
-## Current integration limitations — 2026-12-13
+## Current scope — December 17, 2026
+
+The [full-system matrix](VELTRA_FULL_SYSTEM_COVERAGE.md) and [delivery report](VELTRA_COMPLETE_ENGINEERING_DELIVERY_REPORT.md) supersede dated limitations below where newer code/evidence exists. Foreground supervision and private staging configuration do not establish reboot recovery or public production deployment. Versioned custody/rotation preparation and encrypted local recovery are tested synthetic components; real MFA key activation, durable independent key backups, approved off-site storage and managed KMS remain open. Synthetic privacy request/hold/dry-run support does not complete legal privacy compliance. Broader race coverage, UI/Figma/accessibility, full English/Tagalog/Taglish localization, bounded pagination/exports and production capacity remain engineering work. No provider is configured or authorized. VLT-033, VLT-035 and VLT-038 remain partial; live processing remains disabled.
+
+## Historical integration limitations — 2026-12-13
 
 - Figma Starter tool limit prevents remaining high-fidelity translations. All supported navigation destinations have real API workflows; visual completeness is not claimed.
 - Automate permits only owner-approved scenario generation on captured-payment/refund events. No automated financial mutations exist. A scan processes up to 1000 unprocessed events per current policy; subsequent polls continue discovery. Rules and audit are immutable; execution state is mutable and leased.

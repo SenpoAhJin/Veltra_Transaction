@@ -1,5 +1,7 @@
 # Production readiness gates
 
+December 17, 2026 update: [COMMERCIAL_RELEASE_READINESS.md](COMMERCIAL_RELEASE_READINESS.md) supplies a proposed operating-model review package, responsibility questions, unassigned approval slots and an explicit NO-GO record. [VELTRA_FULL_SYSTEM_COVERAGE.md](VELTRA_FULL_SYSTEM_COVERAGE.md) separates implemented/tested engineering slices from remaining engineering and external gates. New supervision, adapter, privacy and encrypted local recovery components do not close these production approval gates. Consult the delivery report for executed evidence; older statements below about absent MFA/rate limits or local restore coverage are historical and superseded where current tests demonstrate them.
+
 All gates below remain open. The sandbox prototype must not be treated as authorization to process live payments.
 
 | Gate | Evidence required | Status |

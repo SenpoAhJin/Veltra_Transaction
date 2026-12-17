@@ -316,3 +316,17 @@ Final local complete regression: **479 passed, 0 failed, 0 skipped**, **654.88 s
 | New total | 55 |
 
 All six pre-existing methods, authentication/authorization/manual capture, refunds/compensation/consent, outbound webhooks, settlement, security/RLS and legacy receipt compatibility remain covered. Git staged whitespace checks, every JavaScript Node syntax check and changed-source credential-pattern review passed. Runtime/data/cluster/backup/browser evidence and the supplied untracked logo PDF are excluded from the commit. Commercial release gates remain open and live processing remains unavailable.
+
+## Full-system engineering continuation — December 17, 2026
+
+Final local command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/full-system-final.xml`, with explicitly configured restricted API/RLS and separate outbound identities against a new loopback PostgreSQL 18.6 database. **503 passed, 0 failed, 0 skipped**, 575.41 seconds, one existing upstream Starlette/AnyIO warning. This includes the original 479 checks and 24 new runtime, restricted-worker, provider-contract, privacy and encrypted-artifact cases.
+
+Collection-selected overlapping subsets: 70 PostgreSQL-marked, 93 real Chromium/mobile-marked, 89 financial-marked, 92 security-marked and 59 worker-keyword-selected tests. These counts are not additive and do not establish exhaustive coverage or independent certification. Original fixed requirement counts remain 35/38 and 45/48.
+
+An initial no-PostgreSQL original run had 411 passes and 68 skips. The first expanded full run had 497 passes and one failure (610.83 seconds): transactional outbound `SET ROLE` could be rolled back on pooled reuse. That defect was corrected with autocommit role initialization and stronger role-membership/reuse checks; focused verification passed 24 tests in 15.01 seconds. No failing financial/security test was disabled or reclassified as skipped.
+
+Successful Linux [Actions run 50035478137](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50035478137) at `ed5a215`: **503 passed**, 276.32 seconds, Windows CLI success, actual container build/readiness/inbox kill/restart/readiness smoke success. Later exact delivery verification is in [VELTRA_COMPLETE_ENGINEERING_DELIVERY_REPORT.md](VELTRA_COMPLETE_ENGINEERING_DELIVERY_REPORT.md).
+
+Both existing and encrypted disposable PostgreSQL recovery runs matched all 54 table digests and passed restored financial/RLS/MFA checks. The encrypted run verified authenticated manifest, schema, checksums, versioned backup/MFA dependencies and explicit artifact authorization; observed decrypt/restore 1.019 seconds and full drill 10.751 seconds. Keys were ephemeral synthetic inputs; no durable/off-site recovery or production RPO/RTO claim is made. A bounded six-method/refund/concurrent-capture/inbox/report/search capacity probe completed with zero integrity anomalies. Four additional deployment guards refused unsafe configuration before seeding. Details: [ENCRYPTED_RECOVERY_AND_CAPACITY.md](ENCRYPTED_RECOVERY_AND_CAPACITY.md).
+
+Local artifacts are ignored under `.artifacts/`: full-system-final XML/log, service-roles-fixed XML, capacity-probe JSON and disposable recovery reports. Credentials, database files, backups, clusters and browser profiles were not committed. Live processing remains disabled. This continuation does not complete the broader UI/accessibility/language, key custody/off-site, financial race, privacy policy or commercial acceptance scope.

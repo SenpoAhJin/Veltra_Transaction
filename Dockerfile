@@ -13,6 +13,6 @@ COPY backend backend
 COPY veltra veltra
 COPY migrations migrations
 COPY alembic.ini setup.py ./
-RUN pip install --no-deps . && useradd --uid 10001 --create-home veltra && mkdir /state && chown veltra:veltra /state
+RUN pip install --no-deps . && useradd --uid 10001 --create-home veltra && mkdir /state && chown veltra:veltra /state && chmod 700 /state
 USER veltra
 CMD ["python", "-m", "uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

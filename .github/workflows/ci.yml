@@ -54,6 +54,7 @@ jobs:
         run: python -m pytest -q
       - name: Private staging deployment and worker crash smoke
         env:
+          VELTRA_DEPLOYMENT_SMOKE_DISPOSABLE: '1'
           VELTRA_SMOKE_MIGRATION_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/veltra
         run: python scripts/deployment_smoke.py
 

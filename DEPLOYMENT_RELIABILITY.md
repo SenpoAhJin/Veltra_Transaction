@@ -36,6 +36,8 @@ Run `docker compose -f compose.staging.yml up --build -d` after setting those fi
 
 `tests/test_service_runtime.py` exercises missing/stale/wrong-version/invalid heartbeats, schema mismatch, public response redaction, real crashed-child restart and OS lock release. `tests/test_service_postgres.py` exercises restricted-role background capture, duplicate rejection, process restart without duplicate capture, integrity audit and refusal to use the outbound identity for inbox processing. `scripts/deployment_smoke.py` creates synthetic CI data, starts private containers, checks readiness, kills the inbox process, verifies a new worker instance and checks restored readiness. Its env files are removed afterward; it removes only the named disposable Compose volume, never the PostgreSQL database.
 
+The smoke script requires `VELTRA_DEPLOYMENT_SMOKE_DISPOSABLE=1`, validates loopback/same-database URLs and distinct migration/runtime/outbound identities before any synthetic registration, and checks the restricted runtime role. It uses a unique Compose project, so cleanup cannot remove another smoke run's volume. CI supplies this explicit disposable authorization.
+
 Docker Desktop's engine was unavailable during initial local discovery. Container build/start, Linux signal handling and restart evidence must come from an actually successful deployment-smoke run; configuration inspection alone is not deployment verification. No machine reboot or independent SRE assessment has been performed.
 
 ```mermaid

@@ -17,8 +17,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    if os.getenv('VELTRA_DEPLOYMENT_SMOKE_DISPOSABLE') != '1':
+        raise ValueError('Explicit disposable deployment-smoke authorization is required')
+    urls = [make_url(os.environ[name]) for name in
+            ('DATABASE_URL', 'WORKER_DATABASE_URL', 'VELTRA_SMOKE_MIGRATION_URL')]
+    if any(url.host not in {'127.0.0.1', 'localhost'} or not url.drivername.startswith('postgresql')
+           or url.database in {None, 'postgres'} for url in urls):
+        raise ValueError('Explicit local disposable PostgreSQL URLs are required')
+    if len({(url.host, url.port or 5432, url.database) for url in urls}) != 1:
+        raise ValueError('All smoke identities must target the same disposable database')
+    if len({url.username for url in urls}) != 3:
+        raise ValueError('Separate runtime, outbound and migration identities are required')
     from fastapi.testclient import TestClient
-    from backend.app import app
+    from backend.app import app, SessionLocal
+    from backend.service_worker import validate_database
+    validate_database(SessionLocal, 'inbox')
     from uuid import uuid4
     directory = ROOT / '.artifacts' / ('deployment-' + uuid4().hex)
     directory.mkdir(parents=True, mode=0o700)
@@ -46,7 +59,7 @@ def main():
         path.chmod(0o600)
         variables['VELTRA_' + kind + '_ENV_FILE'] = str(path)
     env = {**os.environ, **variables, 'VELTRA_STAGING_PORT': '18089'}
-    command = ['docker', 'compose', '-p', 'veltra-smoke', '-f', str(ROOT / 'compose.staging.yml')]
+    command = ['docker', 'compose', '-p', 'veltra-smoke-' + uuid4().hex[:12], '-f', str(ROOT / 'compose.staging.yml')]
     def run(*args):
         return subprocess.run([*command, *args], cwd=ROOT, env=env, check=True)
     def ready():

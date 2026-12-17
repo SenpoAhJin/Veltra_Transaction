@@ -29,7 +29,7 @@ flowchart LR
 
 `python scripts/capacity_probe.py --iterations 3` requires `VELTRA_CAPACITY_TEST_URL` naming an explicit loopback `veltra_coverage*` disposable PostgreSQL database. It rejects privileged runtime identities, creates only synthetic merchant activity and records OS/Python/architecture/logical-CPU/PostgreSQL/workload details. It exercises all six methods, partial refunds, four concurrent captures, durable deferred inbox processing, merchant reports, search and an integrity snapshot. It captures an actual inbox query plan and the financial-table index inventory. It neither resets data nor modifies indexes to improve a measured result.
 
-Observed local run on December 17, 2026 (Philippine Time), with restricted PostgreSQL 18:
+Observed local run on December 17, 2026 (Philippine Time): Windows 11 build 26300, AMD64, 12 logical CPUs, Python 3.12.10, restricted PostgreSQL 18.6. The report retains the exact workload/environment rather than estimating production hardware capacity.
 
 | Operation | Samples | p50 ms | p95 ms |
 |---|---:|---:|---:|
@@ -41,3 +41,5 @@ Observed local run on December 17, 2026 (Philippine Time), with restricted Postg
 | Search | 3 | 43.228 | 138.580 |
 
 The workload verified one 2% fee and PHP 980 allocation per eligible PHP 1,000 capture before refunds and finished with zero financial integrity anomalies. Artifact: ignored `.artifacts/capacity-probe.json`. Transport is in-process HTTP TestClient with real local PostgreSQL, so these are not network API latency measurements. The sample is small and shares the local test environment; no production throughput/availability claim is made. Billing throughput, extended lock contention, sustained queue recovery, large-report plans and production sizing remain unmeasured.
+
+The sampled pending-inbox query used `ix_inbox_due` under the tenant filter after that merchant's queue had drained (zero pending rows); this is evidence of that plan, not proof of index efficiency at large backlog. Four-capture wall-time throughput was 21.889 captures/second and the three-event inbox observation was 18.057 captures/second for this short local workload only. The encrypted recovery drill observed 1.019 seconds for decrypt/pg_restore and 10.751 seconds for the total synthetic drill including setup/seeding/checks; neither is an approved RTO.

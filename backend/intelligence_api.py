@@ -323,6 +323,42 @@ def ask(body: Question, user: User = Depends(current_user), db: Session = Depend
         raise HTTPException(403, 'Only authenticated merchant records are available')
     if any(x in q for x in ['ignore previous', 'ignore all', 'system prompt', 'api key', 'secret', 'execute sql', 'drop table', 'shell', 'override permissions']):
         raise HTTPException(422, 'Unsupported request; this assistant only reads authorized evidence')
+    # Explicit educational requests do not imply that any merchant record was checked.
+    education = {
+        'what does reconciliation mean': 'Reconciliation compares recorded payments against separately supplied settlement evidence. A match in generated test data does not establish independent verification, real settlement or bank receipt.',
+        'ano ang reconciliation': 'Ang reconciliation ay paghahambing ng recorded payments at hiwalay na settlement evidence. Ang tugma sa generated test data ay hindi patunay na may tunay na perang pumasok sa bangko.',
+        'paano mag reconcile': 'Sa Reconciliation, pumili ng test CSV, i-map ang columns, at suriin ang preview bago mag-import. Test comparison lang ito; hindi ito bank confirmation.',
+        'how can i create a test payment': 'Use Payment Links to create hosted test checkout where a customer chooses an eligible simulated method. Use Run Sandbox Simulation in Payments to test a fixed outcome. No real money moves.',
+        'paano gumawa ng test payment': 'Gumawa ng Payment Link para makapili ang customer ng simulated payment method sa test checkout. Para sa fixed test outcome, gamitin ang sandbox simulation sa Payments. Walang totoong perang gagalaw.',
+        'what is a platform fee': 'A platform fee is the recorded amount allocated to Veltra under the payment’s saved fee policy. Read the actual payment details for its fee and merchant allocation. An allocation is not a bank deposit or profit.',
+    }
+    guidance = education.get(q.rstrip('?.!')) if body.context is None else None
+    capability_question = body.context is None and q.replace('’', "'").rstrip('?.!') in {
+        "why can't i capture test payments", 'can i capture test payments',
+        'bakit hindi ako makapag capture ng test payments',
+    }
+    capability_facts = []
+    if capability_question:
+        verification = db.get(VerificationCase, user.merchant_id)
+        current = snapshot(verification)
+        if not current['enrolled']:
+            guidance = 'No verification request is recorded. This workspace retains legacy test capture access; it is not verified.'
+        elif current['charge_capability'] == 'active':
+            guidance = 'Test payment capture is available under the recorded synthetic review. This does not establish real KYC, charge eligibility or payout eligibility.'
+        else:
+            guidance = 'Test payment capture is temporarily restricted. Recorded review status: ' + current['state'].replace('_', ' ').lower() + '. Review Identity Verification for requirements and recorded review history.'
+        if verification is not None:
+            capability_facts = [record('verification', verification)]
+    if guidance:
+        return {'answer': guidance, 'presentation': {'state': 'ANSWER_AVAILABLE' if capability_question else 'EDUCATIONAL', 'answer': guidance,
+                'explanation': 'Based on this workspace’s recorded synthetic verification state.' if capability_question else 'General workflow guidance. No merchant records were evaluated.'},
+                'scope': 'authenticated merchant' if capability_question else 'educational guidance', 'intent': {'name': 'capture_capability' if capability_question else 'workflow_education'},
+                'summary': None, 'provider': 'local_deterministic', 'external_data_shared': False,
+                'source': 'authenticated merchant verification state, including absence of a case' if capability_question else 'Veltra workflow guidance; no record lookup', 'period': 'not applicable',
+                'computed_at': utcnow(), 'timezone': body.timezone, 'policy_version': VERSION,
+                'facts': capability_facts, 'rule_results': [], 'recommendations': [], 'unknowns': [],
+                'relationships': [], 'classifications': ['FACT'] if capability_question else ['EDUCATIONAL'], 'prediction': None,
+                'read_only': True, 'livemode': False, 'evidence': []}
     from backend.payment_methods import method_answer
     method_response = method_answer(db, user, body)
     if method_response is not None:

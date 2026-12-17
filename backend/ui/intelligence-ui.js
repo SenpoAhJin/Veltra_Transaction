@@ -18,7 +18,7 @@ window.IntelligenceUI = (() => {
     return url.pathname+url.search;
   }
   function IntelligenceMetric(label,value) {const n=el('div',undefined,'intelligence-metric');n.append(el('span',label),el('strong',value));return n;}
-  const states = new Set(['ANSWER_AVAILABLE','NO_MATCHING_RECORDS','INSUFFICIENT_EVIDENCE','UNSUPPORTED_QUESTION','TEMPORARILY_UNAVAILABLE']);
+  const states = new Set(['ANSWER_AVAILABLE','NO_MATCHING_RECORDS','INSUFFICIENT_EVIDENCE','UNSUPPORTED_QUESTION','TEMPORARILY_UNAVAILABLE','EDUCATIONAL']);
   function responsePolicy(result) {
     const supplied=result.presentation;
     return supplied && states.has(supplied.state) && typeof supplied.answer==='string'

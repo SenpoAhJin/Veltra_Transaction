@@ -53,11 +53,7 @@
     }
   }
   function parsePesos(value) {
-    const text=String(value).trim();
-    if(!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(text))return null;
-    const [whole,decimals='']=text.split('.');
-    const cents=Number(whole)*100+Number(decimals.padEnd(2,'0'));
-    return Number.isSafeInteger(cents)&&cents>0&&cents<=10000000000?cents:null;
+    try{return VeltraUI.phpInput(value);}catch{return null;}
   }
   function updatePreview() {
     const amount=parsePesos($('#demo-amount').value),valid=amount!==null;

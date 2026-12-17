@@ -39,6 +39,40 @@ window.VeltraUI = Object.freeze({
       return (Number.isFinite(x)?x:Infinity)-(Number.isFinite(y)?y:Infinity);
     });
   },
+  phpInput(value, allowZero=false) {
+    const text=String(value).trim();
+    if(!/^\d{1,12}(?:\.\d{1,2})?$/.test(text)) throw Error('Enter a PHP amount with up to two decimal places, such as 900.00.');
+    const [whole, fraction='']=text.split('.');
+    const units=BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
+    if(units>10000000000n || units<(allowZero?0n:1n)) throw Error('Enter an amount '+(allowZero?'from 0.00':'from 0.01')+' to 100,000,000.00 PHP.');
+    return Number(units);
+  },
+  phpDecimal(units) {
+    if(!Number.isSafeInteger(units)||units<0) throw Error('The recorded amount is unavailable.');
+    return String(BigInt(units)/100n)+'.'+String(BigInt(units)%100n).padStart(2,'0');
+  },
+  settlementCSV(text) {
+    if(new TextEncoder().encode(text).length>1048576) throw Error('Choose a test CSV file smaller than 1 MB.');
+    const rows=[];let row=[],cell='',quoted=false,closed=false;
+    text=text.replace(/^\uFEFF/,'');
+    const pushCell=()=>{row.push(cell);cell='';closed=false;if(row.length>20)throw Error('Use at most 20 columns.');};
+    const pushRow=()=>{pushCell();if(row.some(v=>v.trim()))rows.push(row);row=[];if(rows.length>1001)throw Error('Use at most 1,000 records.');};
+    for(let i=0;i<text.length;i++) {
+      const c=text[i];
+      if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=c;continue;}
+      if(c===',')pushCell();
+      else if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();}
+      else if(c==='"'&&!cell&&!closed)quoted=true;
+      else {if(closed||c==='"')throw Error('The CSV contains an invalid quoted field.');cell+=c;}
+    }
+    if(quoted)throw Error('The CSV contains an unfinished quoted field.');
+    if(cell||row.length||closed)pushRow();
+    if(rows.length<2)throw Error('Include a header and at least one test record.');
+    const headers=rows.shift().map(v=>v.trim());
+    if(headers.some(v=>!v)||new Set(headers).size!==headers.length)throw Error('Use unique, nonempty column names.');
+    if(rows.some(r=>r.length!==headers.length))throw Error('Every record must have the same number of columns as the header.');
+    return {headers,rows};
+  },
   currency(amount, currency='PHP') {
     if(!Number.isSafeInteger(amount) || !/^[A-Z]{3}$/.test(currency)) return 'Not available';
     const value=BigInt(amount),absolute=value<0n?-value:value,whole=absolute/100n;

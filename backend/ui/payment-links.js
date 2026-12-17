@@ -28,7 +28,7 @@
     if(!active && path!=='/v1/me')throw Error('Sign In To Continue.');
     return data;
   }
-  function pesos(value){const raw=String(value).trim();if(!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(raw))return null;const [whole,fraction='']=raw.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));return Number.isSafeInteger(n)&&n>0&&n<=10000000000?n:null;}
+  function pesos(value){try{return VeltraUI.phpInput(value);}catch{return null;}}
   function preview(){const cents=pesos($('amount').value);const fee=cents===null?null:Math.floor((cents*200+5000)/10000);$('preview-gross').textContent=money(cents);$('preview-fee').textContent=money(fee);$('preview-merchant').textContent=money(cents===null?null:cents-fee);$('amount').setAttribute('aria-invalid',String(cents===null));}
   async function init(){if(!getToken()){logoutNotice();return;}try{const me=await api('/v1/me');merchant=me;active=true;try{pending=JSON.parse(sessionStorage.getItem('veltra_link_pending:'+me.merchant_id)||'null');}catch{pending=null;}$('signin').hidden=true;$('merchant-name').textContent=String(me.merchant_name||'Merchant')+' · Sandbox';$('create').disabled=!['owner','finance','platform_admin'].includes(me.role);$('refresh').disabled=false;await refresh();const selected=new URLSearchParams(location.search).get('record');if(selected)await showDetail(selected);}catch(e){if(getToken())say('list-status',e.message,true);}}
   function linkButton(name,url){const a=document.createElement('a');a.href=url;a.textContent=name;a.rel='noopener noreferrer';a.target='_blank';return a;}

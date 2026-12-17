@@ -76,8 +76,8 @@ def test_responsive_navigation_payment_and_error_states(browser_app, width, heig
         page.locator('#sidebar').get_by_role('link', name='Payments', exact=True).click()
         expect(page.locator('#page-title')).to_have_text('Payments')
         expect(page.locator('#loading')).to_be_hidden()
-        page.get_by_role('button', name='New Payment', exact=True).click()
-        page.locator('#amount').fill('12500'); page.locator('#description').fill('<img src=x onerror=alert(1)>')
+        page.get_by_role('button', name='Run Sandbox Simulation', exact=True).click()
+        page.locator('#amount').fill('125.00'); page.locator('#description').fill('<img src=x onerror=alert(1)>')
         page.locator('#scenario').select_option('tok_timeout')
         page.get_by_role('button', name='Create And Simulate Payment', exact=True).click()
         expect(page.locator('#detail')).to_contain_text('Processing')
@@ -112,7 +112,7 @@ def test_uncertain_creation_reuses_idempotency_key(browser_app):
     try:
         sign_in(page, url)
         page.locator('#new-payment').click()
-        page.locator('#amount').fill('10000'); page.locator('#description').fill('Replay check')
+        page.locator('#amount').fill('100.00'); page.locator('#description').fill('Replay check')
         requests = []
 
         def lose_response(route):

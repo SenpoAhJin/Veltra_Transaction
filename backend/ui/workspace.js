@@ -31,7 +31,9 @@ document.addEventListener('keydown', event => {if (event.key === 'Escape') {docu
 document.querySelectorAll('.close').forEach(button => button.onclick = () => button.closest('dialog').close());
 document.querySelector(`[data-route="${isPayments ? 'payments' : 'overview'}"]`).setAttribute('aria-current', 'page');
 $('#overview').hidden = isPayments; $('#filters').hidden = !isPayments; $('#all-payments').hidden = isPayments;
-if (isPayments) {$('#page-title').textContent = 'Payments'; $('#breadcrumb').textContent = 'Workspace / Payments'; $('#subtitle').textContent = VeltraBrand.text("Find a transaction, understand its state and take a safe next step."); $('#new-payment').textContent = 'New Payment'; $('#table-title').textContent = 'All Transactions';}
+if (isPayments) {$('#page-title').textContent = 'Payments'; $('#breadcrumb').textContent = 'Workspace / Payments'; $('#subtitle').textContent = VeltraBrand.text("Find a transaction, understand its state and take a safe next step."); $('#table-title').textContent = 'All Transactions';}
+$('#new-payment').textContent='Run Sandbox Simulation';
+const collectionLink=node('a','Create Customer Payment');collectionLink.href='/payment-links';$('#new-payment').before(collectionLink);
 document.title = 'Veltra · ' + (isPayments ? 'Payments' : 'Overview');
 function filtered() {
   const search = $('#search').value.toLowerCase(), status = $('#status').value, days = Number($('#period').value);
@@ -85,14 +87,14 @@ async function load() {
 $('#retry').onclick = load;
 $('#new-payment').onclick = () => {
   const pending = JSON.parse(sessionStorage.getItem('veltra_pending_payment_' + merchantId) || 'null');
-  if (pending) {$('#amount').value = pending.body.amount; $('#description').value = pending.body.description; $('#create-msg').textContent = VeltraBrand.text("Retry this interrupted creation to recover the same payment.");}
+  if (pending) {$('#amount').value = VeltraUI.phpDecimal(pending.body.amount); $('#description').value = pending.body.description; $('#create-msg').textContent = VeltraBrand.text("Retry this interrupted creation to recover the same payment.");}
   $('#create-dialog').showModal();
 };
 // Retain the key and exact request after an uncertain network response. Retrying
 // the form reuses the intent rather than creating another financial operation.
 $('#create-form').addEventListener('submit', event => {
   event.preventDefault(); busy($('#create-submit'), async () => {
-    const amount = Number($('#amount').value); if (!Number.isSafeInteger(amount) || amount <= 0) throw Error(VeltraBrand.text("Enter a positive integer amount in centavos."));
+    const amount = VeltraUI.phpInput($('#amount').value);
     const body = {amount, currency: 'PHP', description: $('#description').value}, storageKey = 'veltra_pending_payment_' + merchantId;
     let pending = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
     if (pending && JSON.stringify(pending.body) !== JSON.stringify(body)) throw Error(VeltraBrand.text("An earlier creation has an uncertain outcome. Retry its original amount and description before starting another payment."));

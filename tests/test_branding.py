@@ -112,8 +112,8 @@ def test_approved_static_copy_across_workspace(browser_app, width, height):
             '/connect': ['Payment Allocations','Platform Allocation','Seller Allocation',
                          'New Connected Account','Create Connected Account',
                          'Record Balanced Allocation','No Connected Accounts Yet.'],
-            '/reconcile': ['Import Synthetic Settlement Batch','Rows JSON Array',
-                           'Import Sandbox Batch','No Settlement Batches Imported.'],
+            '/reconcile': ['Compare Payments With Test Evidence','Prepare Test Evidence',
+                           'Developer JSON Import'],
         }
         for route, labels in required.items():
             page.goto(url + route)

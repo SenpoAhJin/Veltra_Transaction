@@ -543,7 +543,7 @@ async def inbound(request: Request, user: User = Depends(current_user), db: Sess
     from backend.provider_adapter import adapter_for
     if not adapter_for().verify_event(raw, timestamp, signature, secret, utcnow().timestamp()):
         raise HTTPException(401, 'Invalid simulator signature or timestamp')
-    try: body = EventIn.parse_raw(raw)
+    try: body = adapter_for().map_event(raw)
     except ValueError: raise HTTPException(422, 'Invalid synthetic event schema')
     row = db.scalar(select(PaymentAttempt).where(PaymentAttempt.id == body.attempt_id,
         PaymentAttempt.merchant_id == user.merchant_id))

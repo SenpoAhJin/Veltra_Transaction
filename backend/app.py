@@ -734,6 +734,14 @@ def runtime_health():
     return runtime_report()
 
 
+@app.get('/health/ready')
+def ready_health(db: Session = Depends(get_db)):
+    from fastapi.responses import JSONResponse
+    from backend.service_runtime import readiness
+    result = readiness(db)
+    return JSONResponse(result, status_code=200 if result['status'] == 'ready' else 503)
+
+
 @app.post("/v1/auth/register", status_code=201)
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     from backend.security_api import check_rate

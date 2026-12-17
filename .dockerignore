@@ -1,0 +1,12 @@
+**
+!backend/
+!backend/**
+!veltra/
+!veltra/**
+!migrations/
+!migrations/**
+!requirements.lock.txt
+!alembic.ini
+!setup.py
+**/__pycache__/**
+**/*.pyc

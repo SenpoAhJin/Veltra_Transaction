@@ -1,0 +1,74 @@
+# Private synthetic staging against a separately provisioned PostgreSQL database.
+# Each env file is operator-owned, ignored, and holds only that process's credentials.
+x-service: &service
+  build: .
+  image: veltra-sandbox:${VELTRA_IMAGE_TAG:-local}
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  stop_grace_period: 30s
+  environment: &environment
+    VELTRA_ENV: staging
+    VELTRA_LIVE_PROCESSING: 'false'
+    VELTRA_SERVICE_STATE_DIR: /state
+  volumes: [service-state:/state]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+
+services:
+  migrate:
+    build: .
+    image: veltra-sandbox:${VELTRA_IMAGE_TAG:-local}
+    env_file: ["${VELTRA_MIGRATION_ENV_FILE:?Provide a private migration env file}"]
+    environment: {VELTRA_ENV: staging, VELTRA_LIVE_PROCESSING: 'false'}
+    command: [python, -m, alembic, upgrade, head]
+    restart: 'no'
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  api:
+    <<: *service
+    env_file: ["${VELTRA_RUNTIME_ENV_FILE:?Provide a private restricted runtime env file}"]
+    ports: ["127.0.0.1:${VELTRA_STAGING_PORT:-8000}:8000"]
+    volumes: [service-state:/state:ro]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  inbox:
+    <<: *service
+    env_file: ["${VELTRA_RUNTIME_ENV_FILE:?Provide a private restricted runtime env file}"]
+    command: [python, -m, backend.service_worker, inbox]
+    healthcheck:
+      test: [CMD, python, -m, backend.service_worker, inbox, --check]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  outbound:
+    <<: *service
+    env_file: ["${VELTRA_OUTBOUND_ENV_FILE:?Provide a private outbound-only env file}"]
+    command: [python, -m, backend.service_worker, outbound]
+    healthcheck:
+      test: [CMD, python, -m, backend.service_worker, outbound, --check]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  automation:
+    <<: *service
+    env_file: ["${VELTRA_RUNTIME_ENV_FILE:?Provide a private restricted runtime env file}"]
+    command: [python, -m, backend.service_worker, automation]
+    healthcheck:
+      test: [CMD, python, -m, backend.service_worker, automation, --check]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+volumes:
+  service-state:

@@ -1,0 +1,91 @@
+"""Supervised sandbox workers with scoped polls and graceful bounded shutdown."""
+import argparse
+import json
+import os
+import signal
+import threading
+from uuid import uuid4
+
+from backend.service_runtime import KINDS, instance_lock, merchant_scope, state_directory, write_heartbeat
+
+
+def validate_database(factory, kind):
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import text
+    from backend.runtime import ROOT
+    config = Config(str(ROOT / 'alembic.ini'))
+    config.set_main_option('script_location', str(ROOT / 'migrations'))
+    expected = ScriptDirectory.from_config(config).get_current_head()
+    with factory() as db:
+        if db.get_bind().dialect.name == 'postgresql':
+            flags = db.execute(text('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname=current_user')).one()
+            # Only the separately granted outbound identity may bypass RLS.
+            if flags[0] or flags[2] or flags[3] or (kind != 'outbound' and flags[1]):
+                raise ValueError('Unsafe worker database identity')
+            owner = db.scalar(text("SELECT pg_has_role(current_user, tableowner, 'USAGE') FROM pg_tables WHERE schemaname='public' AND tablename='payment_intents'"))
+            if owner:
+                raise ValueError('Worker cannot own financial tables')
+        if db.scalar(text('SELECT version_num FROM alembic_version')) != expected:
+            raise ValueError('Database migration is not current')
+
+
+def poll(kind, merchants, instance):
+    from backend.app import SessionLocal
+    if kind == 'outbound':
+        from backend.webhook_worker import WorkerSessionLocal, process_once
+        validate_database(WorkerSessionLocal, kind)
+        return process_once(WorkerSessionLocal)
+    validate_database(SessionLocal, kind)
+    if kind == 'inbox':
+        from backend.inbox_worker import process_once
+        for merchant in merchants:
+            process_once(SessionLocal, merchant=merchant, worker_id=instance)
+    else:
+        from backend.automation_worker import process_once
+        for merchant in merchants:
+            process_once(SessionLocal, merchant)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('kind', choices=KINDS)
+    parser.add_argument('--poll-seconds', type=float, default=1)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    if not .1 <= args.poll_seconds <= 10:
+        parser.error('Poll interval must be between 0.1 and 10 seconds')
+    from backend.service_runtime import worker_states
+    if args.check:
+        return 0 if worker_states()[args.kind] else 1
+    stopped = threading.Event()
+    for signum in (signal.SIGINT, signal.SIGTERM, *([signal.SIGBREAK] if os.name == 'nt' else [])):
+        signal.signal(signum, lambda *_: stopped.set())
+    instance = str(uuid4())
+    try:
+        merchants = () if args.kind == 'outbound' else merchant_scope()
+        if args.kind == 'outbound' and not os.getenv('WORKER_DATABASE_URL'):
+            raise ValueError('Separate WORKER_DATABASE_URL required')
+        with instance_lock(state_directory() / (args.kind + '.lock')):
+            write_heartbeat(args.kind, 'starting', instance)
+            try:
+                while not stopped.is_set():
+                    poll(args.kind, merchants, instance)
+                    write_heartbeat(args.kind, 'ready', instance)
+                    stopped.wait(args.poll_seconds)
+            except Exception as error:
+                write_heartbeat(args.kind, 'failed', instance)
+                print(json.dumps({'service': args.kind, 'outcome': 'failed', 'error_type': type(error).__name__}), flush=True)
+                return 1
+            finally:
+                if stopped.is_set():
+                    write_heartbeat(args.kind, 'stopped', instance)
+    except Exception as error:
+        # A rejected duplicate must never overwrite the running instance's heartbeat.
+        print(json.dumps({'service': args.kind, 'outcome': 'startup_rejected', 'error_type': type(error).__name__}), flush=True)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

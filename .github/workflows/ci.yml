@@ -32,6 +32,8 @@ jobs:
       WORKER_DATABASE_URL: postgresql+psycopg://veltra_worker_login:ci-worker-password@127.0.0.1:5432/veltra
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'

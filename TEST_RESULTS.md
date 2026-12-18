@@ -1,3 +1,7 @@
+## Password-Authenticated Acceptance Follow-Up
+
+The dedicated-worker fixture now provisions an ephemeral generated password for each disposable login and carries it into that login's connection URL. Six dedicated-worker cases passed again in 7.63 seconds with `scram-sha-256` required for the inbox role group on the disposable loopback server. This corrects portability from local trust authentication to CI password authentication without weakening RLS or committing credential values. It overlaps the 546-test regression and is not an additional unique-test total.
+
 ## Merchant Acceptance Regression - December 18, 2026
 
 Full local regression: **546 passed, 0 failed, 0 skipped**, 795.10 seconds. Command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/merchant-verified.xml`. Disposable PostgreSQL 18 used separately restricted API/outbound logins; `VELTRA_INBOX_TEST_ADMIN_URL` pointed only to that disposable database's owner for inbox provisioning checks. Schema head remains `0020_inbox_worker`. One upstream Starlette/AnyIO deprecation warning remains. Marked subsets overlap: **85 PostgreSQL, 104 financial, 98 security, 112 e2e**; do not add them together.

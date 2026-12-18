@@ -79,12 +79,13 @@ def test_dedicated_inbox_login_is_assigned_and_cannot_read_secrets(postgres_api,
     _,merchant,pid,receipt,_=queue(c,auth,monkeypatch,method)
     other=_register(c);other_id=checked(c.get('/v1/me',headers=other))['merchant_id']
     login='inbox_'+uuid4().hex
-    # Generated identifier contains only a fixed prefix and UUID hex.
+    password=uuid4().hex+uuid4().hex
+    # Identifier and ephemeral password contain only fixed-prefix/UUID hex.
     with admin.begin() as db:
-        db.execute(text('CREATE ROLE '+login+' LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION'))
+        db.execute(text('CREATE ROLE '+login+" LOGIN PASSWORD '"+password+"' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION"))
         db.execute(text('GRANT veltra_inbox TO '+login))
         db.execute(text('INSERT INTO inbox_worker_assignments(login_name,merchant_id) VALUES (:login,:merchant)'),{'login':login,'merchant':merchant})
-    url=admin.url.set(username=login,password=None)
+    url=admin.url.set(username=login,password=password)
     engine=create_engine(url,pool_size=2,max_overflow=0)
     factory=sessionmaker(bind=engine,expire_on_commit=False)
     try:

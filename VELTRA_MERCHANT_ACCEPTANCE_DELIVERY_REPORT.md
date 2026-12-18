@@ -1,3 +1,7 @@
+## Password-Authenticated Acceptance Follow-Up
+
+The dedicated-worker fixture now provisions an ephemeral generated password for each disposable login and carries it into that login's connection URL. Six dedicated-worker cases passed again in 7.63 seconds with `scram-sha-256` required for the inbox role group on the disposable loopback server. This corrects portability from local trust authentication to CI password authentication without weakening RLS or committing credential values. It overlaps the 546-test regression and is not an additional unique-test total.
+
 # Veltra Merchant Acceptance Delivery Report
 
 December 18, 2026, Asia/Manila. Baseline `b39ac44`; fetched `origin/main` matched the local branch. The five original untracked user items are preserved. Live processing remains disabled. This report describes verified engineering slices, with remaining acceptance stated explicitly.

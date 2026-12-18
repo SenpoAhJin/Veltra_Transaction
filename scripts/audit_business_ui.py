@@ -12,11 +12,11 @@ OPERATIONS={'customers','disputes','reconcile','risk','insights','developers','b
 PURPOSE={
     '/':'Review recorded payment activity', '/payments':'Find payments and inspect saved financial evidence',
     '/access':'Sign in, register and orient a synthetic workspace', '/ask':'Read authorized evidence or educational explanations',
-    '/customers':'Manage synthetic billing contacts', '/disputes':'Create supported test card cases and append evidence',
+    '/customers':'Manage synthetic billing contacts', '/disputes':'Review and atomically create supported test card cases with initial evidence; append later evidence',
     '/reconcile':'Compare separately supplied synthetic evidence against recorded captures',
     '/risk':'Review deterministic rule flags and persisted relationships', '/insights':'Explore evidence-bound financial scenarios',
     '/developers':'Inspect API events and webhook delivery evidence', '/billing':'Manage catalog, invoices and renewals',
-    '/identity':'Submit controlled synthetic examples and track capture restrictions',
+    '/identity':'Recover a guided synthetic verification draft and track recorded review requirements and capture restrictions',
     '/connect':'Manage test sellers, allocations, adjustments and simulated payouts',
     '/automate':'Approve bounded nonfinancial scenario automation', '/administration':'Authorized cross-merchant operational oversight',
     '/privacy':'Review permitted exports, requests, retention and holds', '/security':'Manage sign-in protection, sessions, keys and team access',
@@ -56,7 +56,7 @@ def audit():
             'priority':1 if section=='reconcile' else 2 if path=='/payments' else 3 if section=='identity' else 4,
             'remaining_acceptance':'Every role/state permutation, manual assistive technology, full contrast and zoom assessment, and independent visual acceptance are not established.',
         })
-    return {'date':'2026-12-18','starting_commit':'94aaae0','route_count':len(result),'live_processing':False,
+    return {'date':'2026-12-18','starting_commit':'b39ac44','route_count':len(result),'live_processing':False,
             'scope':'Code-derived route inventory with bounded browser evidence, not full application certification.', 'routes':result}
 
 

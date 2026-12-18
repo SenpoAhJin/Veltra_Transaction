@@ -578,16 +578,18 @@ class ClockAdvanceIn(BaseModel):
     days: int = Field(gt=0, le=3650)
 
 
+class DisputeEvidenceIn(BaseModel):
+    evidence_type: str = Field(min_length=1, max_length=48)
+    description: str = Field(min_length=3, max_length=1000)
+
+
 class DisputeIn(BaseModel):
     payment_intent_id: str = Field(min_length=1, max_length=36)
     processor_reference: str = Field(min_length=1, max_length=128)
     amount: MinorUnits
     reason: str = Field(min_length=3, max_length=500)
-
-
-class DisputeEvidenceIn(BaseModel):
-    evidence_type: str = Field(min_length=1, max_length=48)
-    description: str = Field(min_length=3, max_length=1000)
+    # Optional for legacy clients; guided clients submit evidence atomically.
+    evidence: list[DisputeEvidenceIn] = Field(default_factory=list, max_items=20)
 
 
 class DisputeDecisionIn(BaseModel):

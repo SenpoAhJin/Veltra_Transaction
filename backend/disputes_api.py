@@ -38,6 +38,7 @@ def dispute_output(db: Session, row: Dispute) -> dict:
 
 
 def settlement_output(db: Session, batch: SettlementBatch, *, include_rows: bool = True) -> dict:
+    set_db_context(db, merchant_id=batch.merchant_id)
     result = {
         "id": batch.id, "source_id": batch.source_id, "row_count": batch.row_count,
         "matched_count": batch.matched_count, "missing_count": batch.missing_count,
@@ -60,10 +61,33 @@ def settlement_output(db: Session, batch: SettlementBatch, *, include_rows: bool
 
 @router.post("/disputes", status_code=201)
 def open_dispute(body: DisputeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    # Match the merchant financial lock order and serialize reference retries.
+    db.scalar(select(Merchant).where(
+        Merchant.id == user.merchant_id,
+    ).with_for_update(key_share=True))
     processor_reference = body.processor_reference.strip()
     reason = body.reason.strip()
     if not processor_reference or not reason:
         raise HTTPException(422, "Processor reference and reason cannot be blank")
+    for item in body.evidence:
+        if not item.evidence_type.strip() or len(item.description.strip()) < 3:
+            raise HTTPException(422, "Evidence type and description cannot be blank")
+    prior = db.scalar(select(Dispute).where(
+        Dispute.merchant_id == user.merchant_id,
+        Dispute.processor_reference == processor_reference,
+    ))
+    if prior:
+        if (prior.payment_intent_id, prior.amount, prior.reason) != (
+            body.payment_intent_id, body.amount, reason,
+        ):
+            raise HTTPException(409, "Processor reference already belongs to a different dispute")
+        existing = dispute_output(db, prior)
+        if body.evidence and [(e['evidence_type'], e['description']) for e in existing['evidence'][:len(body.evidence)]] != [
+            (e.evidence_type.strip(), e.description.strip()) for e in body.evidence
+        ]:
+            raise HTTPException(409, "Processor reference already has different initial evidence")
+        return existing
     payment = db.scalar(select(PaymentIntent).where(
         PaymentIntent.id == body.payment_intent_id,
         PaymentIntent.merchant_id == user.merchant_id,
@@ -81,16 +105,6 @@ def open_dispute(body: DisputeIn, user: User = Depends(current_user), db: Sessio
     )) or 0
     if body.amount > payment.amount - refunded:
         raise HTTPException(422, "Dispute amount exceeds the payment's remaining captured amount")
-    prior = db.scalar(select(Dispute).where(
-        Dispute.merchant_id == user.merchant_id,
-        Dispute.processor_reference == processor_reference,
-    ))
-    if prior:
-        if (prior.payment_intent_id, prior.amount, prior.reason) != (
-            body.payment_intent_id, body.amount, reason,
-        ):
-            raise HTTPException(409, "Processor reference already belongs to a different dispute")
-        return dispute_output(db, prior)
     dispute = Dispute(
         merchant_id=user.merchant_id, payment_intent_id=payment.id,
         processor_reference=processor_reference, amount=body.amount,
@@ -103,6 +117,18 @@ def open_dispute(body: DisputeIn, user: User = Depends(current_user), db: Sessio
         "dispute_id": dispute.id, "payment_intent_id": payment.id,
         "amount": dispute.amount, "currency": dispute.currency,
     })
+    for item in body.evidence:
+        evidence = DisputeEvidence(
+            merchant_id=user.merchant_id, dispute_id=dispute.id,
+            evidence_type=item.evidence_type.strip(), description=item.description.strip(),
+            created_by=user.id,
+        )
+        db.add(evidence)
+        db.flush()
+        event(db, user.merchant_id, "dispute.evidence_added", {
+            "dispute_id": dispute.id, "evidence_id": evidence.id,
+            "evidence_type": evidence.evidence_type,
+        })
     db.commit()
     return dispute_output(db, dispute)
 

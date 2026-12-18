@@ -1,3 +1,12 @@
+## 2026-12-18 Merchant Acceptance Engineering
+
+- Added recoverable synthetic identity steps and evidence-before-creation dispute guidance, with atomic optional initial evidence and serialized reference replay.
+- Added guided policy configuration, generated seller references, risk cause/time explanations and fixed English/Tagalog/Taglish priority workflow guidance.
+- Added native dialog focus wrapping, disclosure target improvements and measured small-text contrast fixes; manual accessibility and full language acceptance remain open.
+- Serialized billing state/idempotency decisions; added audited unpaid one-time invoice cancellation; serialized Connect restrictions with automatic allocation; restored post-commit settlement response tenant context.
+- Added optional inbox-only PostgreSQL grants, operator merchant assignments, restrictive RLS and dedicated worker configuration, plus financial/role/browser acceptance tests.
+- Kept six synthetic payment methods, saved fee policy, append-only financial history and disabled live rails. Detailed evidence and remaining limits: VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md.
+
 ## Business Workflow Update — December 18, 2026
 
 Current scope and evidence are in [the business workflow delivery report](VELTRA_BUSINESS_WORKFLOW_DELIVERY_REPORT.md), [the UI audit](VELTRA_FULL_UI_AUDIT.md), [the financial language standard](VELTRA_FINANCIAL_LANGUAGE_STANDARD.md), [the merchant workflow guide](VELTRA_MERCHANT_WORKFLOW_GUIDE.md) and [the official Stripe/BSP reference](STRIPE_BUSINESS_WORKFLOW_REFERENCE.md). Registered UI routes are also inventoried in VELTRA_FULL_UI_AUDIT.json using `python scripts/audit_business_ui.py` without database-row access.

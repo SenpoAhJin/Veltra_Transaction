@@ -20,3 +20,8 @@
 .demo-platform-result pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
 .demo-platform-result dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:700px){.demo-pill{max-width:100%}.demo-page .demo-header{position:static}.demo-platform-result dl{grid-template-columns:minmax(0,1fr)}}
+
+/* Measured text contrast on existing light surfaces. */
+:root{--demo-blue:#2857bc;--demo-muted:#596a83}
+
+.demo-empty>span,.demo-footer{color:#596a83}

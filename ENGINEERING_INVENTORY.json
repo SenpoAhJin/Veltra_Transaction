@@ -837,6 +837,17 @@
       ]
     },
     {
+      "path": "/v1/invoices/{invoice_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/invoices/{invoice_id}/download",
       "methods": [
         "GET"

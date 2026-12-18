@@ -1,6 +1,6 @@
 {
   "date": "2026-12-18",
-  "starting_commit": "94aaae0",
+  "starting_commit": "b39ac44",
   "route_count": 25,
   "live_processing": false,
   "scope": "Code-derived route inventory with bounded browser evidence, not full application certification.",
@@ -152,11 +152,14 @@
       ],
       "source_field_labels": [
         "Rule Key",
+        "Policy To Configure",
         "Trigger",
         "Minimum Amount (PHP)",
         "Scenario Horizon",
         "Policy Status",
-        "Policy Reason"
+        "Policy Reason",
+        "Action",
+        "Approval Requirement"
       ],
       "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
       "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
@@ -359,7 +362,7 @@
       "handler": "backend.app",
       "dependencies": [],
       "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
-      "purpose": "Create supported test card cases and append evidence",
+      "purpose": "Review and atomically create supported test card cases with initial evidence; append later evidence",
       "javascript": "backend/ui/operations.js",
       "layout": "Existing responsive shared merchant shell",
       "source_api_literals": [
@@ -372,7 +375,8 @@
         "Evidence Type",
         "Evidence Description",
         "Dispute Amount (PHP)",
-        "Dispute Reason"
+        "Dispute Reason",
+        "Synthetic Evidence"
       ],
       "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
       "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",
@@ -437,7 +441,7 @@
       "handler": "backend.identity_api",
       "dependencies": [],
       "primary_role": "authenticated merchant; endpoint-specific mutation restrictions",
-      "purpose": "Submit controlled synthetic examples and track capture restrictions",
+      "purpose": "Recover a guided synthetic verification draft and track recorded review requirements and capture restrictions",
       "javascript": "backend/ui/operations.js",
       "layout": "Existing responsive shared merchant shell",
       "source_api_literals": [

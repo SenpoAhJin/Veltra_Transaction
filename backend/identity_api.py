@@ -77,8 +77,8 @@ def require_charge_capability(db, merchant_id):
     # Existing synthetic merchants retain the historical simulator until onboarding starts.
     # Once enrolled, every charge path (including hosted checkout and billing) is governed.
     db.scalar(select(Merchant).where(Merchant.id == merchant_id).with_for_update(key_share=True))
-    row = db.scalar(select(VerificationCase).where(
-        VerificationCase.merchant_id == merchant_id).with_for_update())
+    row = db.execute(select(VerificationCase.state, VerificationCase.expires_at).where(
+        VerificationCase.merchant_id == merchant_id)).first()
     if row and effective_state(row) != 'VERIFIED':
         raise HTTPException(403, 'Synthetic identity verification required before capture')
 
@@ -187,6 +187,7 @@ def review(merchant_id: str, body: Decision, actor: User = Depends(platform_revi
         raise HTTPException(403, 'Self review is forbidden')
     # Purpose-limited cross-tenant access follows platform role authorization.
     set_db_context(db, merchant_id=merchant_id)
+    db.scalar(select(Merchant).where(Merchant.id == merchant_id).with_for_update(key_share=True))
     row = db.scalar(select(VerificationCase).where(
         VerificationCase.merchant_id == merchant_id).with_for_update())
     if not row:

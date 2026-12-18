@@ -45,3 +45,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}#answer a{overflow-wrap:anywhere
 #detail pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #detail-actions{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:430px){#detail .payment-detail-section dl{grid-template-columns:1fr;gap:4px}.payment-detail-section dd{margin-bottom:10px}#detail-actions>*{flex:1 1 100%}#detail-dialog{padding:16px}}
+
+/* Enlarge standalone disclosure and assistance targets without exposing details. */
+main>details>summary{min-height:44px;display:list-item;padding:12px 0;cursor:pointer}
+main>a{display:inline-flex;align-items:center;min-height:44px}

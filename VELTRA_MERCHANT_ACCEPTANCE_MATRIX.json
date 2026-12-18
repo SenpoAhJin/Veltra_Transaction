@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-18",
+  "baseline": "b39ac44",
+  "scope": "Explicit exercised slices; no route HTTP 200 is counted as a completed workflow. Existing suites provide additional evidence separately.",
+  "new_browser_checks": [
+    {
+      "test": "tests/test_merchant_acceptance_browser.py::test_wizard_recovery_atomic_evidence_and_accessible_steps",
+      "roles": [
+        "owner"
+      ],
+      "viewports": [
+        [
+          320,
+          720
+        ],
+        [
+          360,
+          800
+        ],
+        [
+          375,
+          812
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          414,
+          896
+        ],
+        [
+          430,
+          932
+        ],
+        [
+          1440,
+          900
+        ]
+      ],
+      "states": [
+        "eligible captured card",
+        "draft reload",
+        "back navigation",
+        "evidence before creation",
+        "review",
+        "lost committed response",
+        "replayed creation",
+        "case evidence history",
+        "identity pending with suspended capture"
+      ],
+      "actions": "Actual API writes, response-loss injection after server commit, reload/retry, dialog keyboard confinement/restoration, nine-route three-language guidance selection."
+    },
+    {
+      "test": "tests/test_merchant_acceptance_browser.py::test_identity_and_dispute_role_controls_match_recorded_states",
+      "roles": [
+        "owner",
+        "finance",
+        "viewer",
+        "developer",
+        "privacy_officer",
+        "platform_reviewer",
+        "platform_admin",
+        "disabled"
+      ],
+      "viewports": [
+        [
+          390,
+          844
+        ]
+      ],
+      "states": [
+        "populated dispute with initial evidence",
+        "identity not started",
+        "financial controls permitted or withheld",
+        "identity owner-only denial",
+        "read-only evidence mutation denial",
+        "disabled session redirected to sign-in"
+      ],
+      "limits": "Platform identities provisioned out of band in isolated SQLite; this does not enumerate every platform API permission."
+    },
+    {
+      "test": "tests/test_merchant_acceptance_browser.py::test_identity_recorded_review_state_visuals",
+      "roles": [
+        "owner",
+        "platform_reviewer"
+      ],
+      "viewports": [
+        [
+          390,
+          844
+        ],
+        [
+          1440,
+          900
+        ]
+      ],
+      "states": [
+        "NOT_STARTED",
+        "PENDING",
+        "UNDER_REVIEW",
+        "ADDITIONAL_INFORMATION_REQUIRED",
+        "REJECTED",
+        "VERIFIED",
+        "RESTRICTED",
+        "EXPIRED"
+      ],
+      "actions": "Merchant submits synthetic references; separate authorized reviewer invokes real assignment and decision APIs; owner browser inspects each recorded state and requirements."
+    },
+    {
+      "test": "tests/test_merchant_acceptance_browser.py::test_route_accessibility_observations_and_reflow",
+      "roles": [
+        "owner",
+        "customer link holder"
+      ],
+      "routes": 22,
+      "states": [
+        "initial authorized merchant views",
+        "owner-denied administration",
+        "sign-in",
+        "customer checkout",
+        "synthetic bank approval"
+      ],
+      "checks": [
+        "Chromium accessible trees",
+        "solid-background text contrast observations",
+        "small-target observations",
+        "720px and 360px reflow equivalent to 1440px layout at 200/400 percent"
+      ],
+      "limits": "Not actual browser zoom or screen-reader certification. Contrast algorithm excludes gradient/image backgrounds. Inline targets require contextual assessment."
+    }
+  ],
+  "new_postgres_checks": {
+    "test_file": "tests/test_merchant_acceptance_postgres.py",
+    "dedicated_worker_methods": [
+      "card",
+      "ewallet",
+      "qr",
+      "bank_transfer",
+      "virtual_account",
+      "bank_redirect"
+    ],
+    "races": [
+      "same-key invoice payment",
+      "invoice payment versus one-time cancellation",
+      "renewal versus cancellation",
+      "renewal versus paid-invoice replay",
+      "due subscription retry versus manual invoice retry",
+      "refund versus payout",
+      "refund versus reconciliation",
+      "same-reference dispute with initial evidence",
+      "duplicate settlement source import",
+      "allocation versus account restriction",
+      "parallel inbox captures retaining earlier fee snapshots"
+    ],
+    "worker_denials": [
+      "secret and synthetic identity-reference reads",
+      "ledger updates/deletes",
+      "runtime/outbound role escalation",
+      "assignment writes",
+      "unassigned tenant access despite changed GUC",
+      "pooled context reuse"
+    ],
+    "limits": "Existing worker process-death and multiple-attempt suites remain separate. This is not an exhaustive mixed-operation stress proof."
+  },
+  "remaining": [
+    "All other route-role-state permutations",
+    "Actual 200/400 percent browser zoom and manual screen-reader acceptance",
+    "Gradient/image and every populated-state contrast",
+    "Independent native-language and full contextual localization review",
+    "Independent security, operational and commercial approvals"
+  ],
+  "live_processing": false
+}

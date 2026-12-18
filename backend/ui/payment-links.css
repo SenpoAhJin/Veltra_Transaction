@@ -3,3 +3,9 @@
 dialog{max-width:min(620px,94vw);border:1px solid #dce4ef;border-radius:14px;padding:24px}dialog::backdrop{background:#0d193080}#detail-body{overflow-wrap:anywhere}.link-actions button:disabled{opacity:.5;cursor:not-allowed}
 
 @media(max-width:650px){.top{flex-wrap:wrap}.top nav{display:flex;order:3;width:100%;gap:18px;flex-wrap:wrap}.top nav a{min-height:32px;display:inline-flex;align-items:center}}
+
+/* Preserve surfaces and branding while strengthening small text contrast. */
+.eyebrow,.merchant,.icon,.steps span{color:#2857bc}
+small,.empty,footer,.link-row p{color:#596a83}
+
+.steps p,.muted{color:#596a83}

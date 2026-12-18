@@ -45,7 +45,7 @@ services:
       start_period: 30s
   inbox:
     <<: *service
-    env_file: ["${VELTRA_RUNTIME_ENV_FILE:?Provide a private restricted runtime env file}"]
+    env_file: ["${VELTRA_INBOX_ENV_FILE:-${VELTRA_RUNTIME_ENV_FILE}}"]
     command: [python, -m, backend.service_worker, inbox]
     healthcheck:
       test: [CMD, python, -m, backend.service_worker, inbox, --check]

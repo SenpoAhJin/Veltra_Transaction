@@ -98,6 +98,7 @@ def test_guided_reconciliation_preview_import_and_identity(browser_app):
         page.goto(url+'/identity')
         expect(page.locator('#content')).to_contain_text('legacy simulation access')
         assert page.locator('#content input[type=text]').count()==0
+        for _ in range(5):page.get_by_role('button',name='Next',exact=True).click()
         page.get_by_role('button',name='Submit For Review',exact=True).click()
         expect(page.locator('#content')).to_contain_text('Test payment capture is temporarily restricted.')
         state=context.request.get(url+'/v1/identity',headers=headers).json()
@@ -154,7 +155,24 @@ def test_before_after_screenshots_from_real_application(browser_app,width,height
         headers={'Authorization':'Bearer '+page.evaluate("localStorage.getItem('veltra_token')")}
         payment=context.request.post(url+'/v1/payment_intents',headers={**headers,'Idempotency-Key':str(uuid4())},data={'amount':100000,'description':'Screenshot Test Payment'}).json()
         assert context.request.post(url+'/v1/payment_intents/'+payment['id']+'/confirm',headers=headers,data={'payment_token':'tok_success'}).ok
-        baseline={name:subprocess.check_output(['git','show','94aaae0:backend/ui/'+name]) for name in ['operations.js','navigation.js','presentation.js','branding.js','workspace.js','workspace.html']}
+        def recorded(path,body,key=None):
+            response=context.request.post(url+path,headers={**headers,**({'Idempotency-Key':key} if key else {})},data=body)
+            assert response.ok,response.text()
+            return response.json()
+        customer=recorded('/v1/customers',{'name':'Synthetic acceptance buyer','email':'acceptance@example.test'})
+        link=recorded('/v1/payment_links',{'amount':100000,'description':'Populated fee and allocation evidence'})
+        recorded('/v1/checkout/'+link['id']+'/pay',{'payment_token':'tok_success'},str(uuid4()))
+        recorded('/v1/disputes',{'payment_intent_id':payment['id'],'processor_reference':'syn_'+uuid4().hex,'amount':10000,'reason':'Synthetic screenshot case','evidence':[{'evidence_type':'receipt','description':'Synthetic initial evidence'}]})
+        recorded('/v1/settlements/import',{'source_id':'syn_'+uuid4().hex,'rows':[{'external_id':'row','payment_intent_id':payment['id'],'amount':100000}]})
+        recorded('/v1/risk/rules',{'rule_key':'synthetic_review','name':'Synthetic amount review','rule_type':'amount_threshold','threshold':50000,'window_minutes':0,'points':50,'enabled':True})
+        recorded('/v1/risk/assessments',{'payment_intent_id':payment['id']})
+        recorded('/v1/automate/rules',{'rule_key':'synthetic_scenario','trigger':'payment_intent.succeeded','minimum_amount':0,'horizon_days':7,'enabled':True,'reason':'Synthetic screenshot policy'})
+        recorded('/v1/automate/enqueue',{})
+        product=recorded('/v1/products',{'name':'Synthetic screenshot product'})
+        price=recorded('/v1/prices',{'product_id':product['id'],'unit_amount':100000,'interval':'one_time'})
+        recorded('/v1/invoices',{'customer_id':customer['id'],'lines':[{'price_id':price['id'],'quantity':1}]},str(uuid4()))
+        recorded('/v1/identity/submit',{'business_label':'syn_business_screenshot','individual_reference':'syn_person_screenshot','ownership_reference':'syn_owner_screenshot'})
+        baseline={name:subprocess.check_output(['git','show','b39ac44:backend/ui/'+name]) for name in ['operations.js','navigation.js','presentation.js','branding.js','workspace.js','workspace.html']}
         def original(route):
             name=route.request.url.rsplit('/',1)[-1]
             route.fulfill(status=200,body=baseline[name],content_type='application/javascript')

@@ -1,3 +1,14 @@
+## Current Merchant Acceptance Next Actions - December 18, 2026
+
+1. Review the delivered [merchant acceptance report](VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md) and [actual exercised matrix](VELTRA_MERCHANT_ACCEPTANCE_MATRIX.json). Do not repeat the completed identity/dispute steps or merchant-reference improvements.
+2. Provision the dedicated inbox grant script and explicit login-to-merchant assignments in an approved deployment. Supply a private inbox-only environment file; independently assess privilege drift and financial INSERT authority. Existing runtime fallback is compatibility behavior, not narrow-role activation.
+3. Complete manual screen-reader and actual 200/400 percent browser zoom/reflow acceptance, populated-state contrast and contextual touch-target review. Exhaustive route/role/state visual acceptance and independent Figma/design review remain open; VLT-035 stays PARTIAL.
+4. Independently review the English/Tagalog/Taglish guidance and extend dynamic decision/error message coverage. No user record, immutable evidence or identifier should be translated.
+5. Broaden deterministic financial interleavings and sustained mixed-operation load beyond the new billing/refund/payout/reconciliation/allocation/fee-snapshot races. Preserve existing worker restart, tenant isolation and six-method invariants.
+6. Obtain actual provider, legal, commercial, security, key-custody and off-site operational approvals. VLT-038 remains PARTIAL. Keep live payments disabled.
+
+Historical planning and evidence follow; newer implementation status above supersedes older statements that these delivered workflow slices are unimplemented.
+
 ## Business Workflow Update — December 18, 2026
 
 Current scope and evidence are in [the business workflow delivery report](VELTRA_BUSINESS_WORKFLOW_DELIVERY_REPORT.md), [the UI audit](VELTRA_FULL_UI_AUDIT.md), [the financial language standard](VELTRA_FINANCIAL_LANGUAGE_STANDARD.md), [the merchant workflow guide](VELTRA_MERCHANT_WORKFLOW_GUIDE.md) and [the official Stripe/BSP reference](STRIPE_BUSINESS_WORKFLOW_REFERENCE.md). Registered UI routes are also inventoried in VELTRA_FULL_UI_AUDIT.json using `python scripts/audit_business_ui.py` without database-row access.

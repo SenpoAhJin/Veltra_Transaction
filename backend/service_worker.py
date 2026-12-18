@@ -27,6 +27,10 @@ def validate_database(factory, kind):
                 inherited_privilege = db.scalar(text("SELECT EXISTS (SELECT 1 FROM pg_roles WHERE (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole) AND pg_has_role(current_user, oid, 'MEMBER'))"))
                 if inherited_privilege:
                     raise ValueError('Unsafe worker role membership')
+            if kind == 'inbox' and os.getenv('INBOX_DATABASE_URL'):
+                dedicated = db.scalar(text("SELECT pg_has_role(current_user,'veltra_inbox','MEMBER') AND NOT pg_has_role(current_user,'veltra_runtime','MEMBER') AND NOT pg_has_role(current_user,'veltra_worker','MEMBER')"))
+                if not dedicated:
+                    raise ValueError('Dedicated inbox login must have only the inbox privilege group')
             owner = db.scalar(text("SELECT pg_has_role(current_user, tableowner, 'MEMBER') FROM pg_tables WHERE schemaname='public' AND tablename='payment_intents'"))
             if owner:
                 raise ValueError('Worker cannot own financial tables')
@@ -40,12 +44,14 @@ def poll(kind, merchants, instance):
         from backend.webhook_worker import WorkerSessionLocal, process_once
         validate_database(WorkerSessionLocal, kind)
         return process_once(WorkerSessionLocal)
-    validate_database(SessionLocal, kind)
     if kind == 'inbox':
-        from backend.inbox_worker import process_once
+        from backend.inbox_worker import process_once, worker_factory
+        factory = worker_factory()
+        validate_database(factory, kind)
         for merchant in merchants:
-            process_once(SessionLocal, merchant=merchant, worker_id=instance)
+            process_once(factory, merchant=merchant, worker_id=instance)
     else:
+        validate_database(SessionLocal, kind)
         from backend.automation_worker import process_once
         for merchant in merchants:
             process_once(SessionLocal, merchant)

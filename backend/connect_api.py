@@ -141,6 +141,9 @@ def accounts(user:User=Depends(current_user),db:Session=Depends(get_db)):
 
 @router.post('/accounts/{account_id}/onboarding')
 def onboarding(account_id:str,body:OnboardingIn,user:User=Depends(owner),db:Session=Depends(get_db)):
+    from backend.app import Merchant
+    # Serialize restrictions with automatic allocation and identity/fee decisions.
+    db.scalar(select(Merchant).where(Merchant.id==user.merchant_id).with_for_update(key_share=True))
     row=account_row(db,user.merchant_id,account_id,True);before=row.state;row.state=body.state
     if before!=row.state:audit(db,user,row.id,body.reason,{'state':before},{'state':row.state})
     db.commit();return output(row)

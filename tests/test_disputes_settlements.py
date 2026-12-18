@@ -93,3 +93,26 @@ def test_settlement_import_classifies_rows_and_replays_source_safely(client, aut
     changed = {**body, "rows": [{**body["rows"][0], "amount": 1999}]}
     assert client.post("/v1/settlements/import", headers=auth, json=changed).status_code == 409
     assert client.get(f"/v1/settlements/{batch['id']}", headers=auth).json()["row_count"] == 4
+
+
+def test_initial_dispute_evidence_is_atomic_and_retry_survives_refund(client, auth):
+    payment = succeeded_payment(client, auth)
+    body = {"payment_intent_id": payment["id"], "processor_reference": "syn_atomic",
+            "amount": 2500, "reason": "Synthetic dispute",
+            "evidence": [{"evidence_type": "receipt", "description": "Synthetic receipt"}]}
+    invalid = {**body, "evidence": [{"evidence_type": " ", "description": "   "}]}
+    assert client.post("/v1/disputes", headers=auth, json=invalid).status_code == 422
+    assert client.get("/v1/disputes", headers=auth).json() == []
+    opened = client.post("/v1/disputes", headers=auth, json=body)
+    assert opened.status_code == 201, opened.text
+    case = opened.json()
+    assert len(case["evidence"]) == 1
+    refund = client.post(f"/v1/payment_intents/{payment['id']}/refunds",
+                         headers={**auth, "Idempotency-Key": "atomic-refund"}, json={"amount": 500})
+    assert refund.status_code == 201
+    replay = client.post("/v1/disputes", headers=auth, json=body)
+    assert replay.status_code == 201 and replay.json()["id"] == case["id"]
+    assert len(replay.json()["evidence"]) == 1
+    changed = {**body, "evidence": [{"evidence_type": "receipt", "description": "Changed synthetic receipt"}]}
+    assert client.post("/v1/disputes", headers=auth, json=changed).status_code == 409
+    assert len(client.get("/v1/disputes", headers=auth).json()) == 1

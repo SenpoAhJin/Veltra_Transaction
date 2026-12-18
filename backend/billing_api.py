@@ -9,6 +9,7 @@ import json
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -185,6 +186,9 @@ def get_invoice(invoice_id: str, user: User = Depends(current_user), db: Session
 def pay_invoice(invoice_id: str, body: SubscriptionScenarioIn,
                 idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    # Serialize clock/subscription/invoice decisions before reading idempotency.
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     payload = {"invoice_id": invoice_id, "payment_token": body.payment_token}
     request_hash = _hash(payload)
     cached = _cached(db, user.merchant_id, idempotency_key, request_hash, "invoice_payment")
@@ -202,6 +206,34 @@ def pay_invoice(invoice_id: str, body: SubscriptionScenarioIn,
     result = invoice_output(db, invoice)
     db.commit()
     return result
+
+
+class InvoiceCancelIn(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+
+
+@router.post("/invoices/{invoice_id}/cancel")
+def cancel_invoice(invoice_id: str, body: InvoiceCancelIn,
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    if len(body.reason.strip()) < 5:
+        raise HTTPException(422, "Provide a cancellation reason")
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
+    invoice = db.scalar(select(Invoice).where(
+        Invoice.id == invoice_id, Invoice.merchant_id == user.merchant_id).with_for_update())
+    if not invoice:
+        raise HTTPException(404, "Invoice not found")
+    if invoice.subscription_id:
+        raise HTTPException(409, "Use subscription cancellation for recurring invoices")
+    if invoice.status == 'void':
+        return invoice_output(db, invoice)
+    if invoice.status not in {'open', 'past_due'}:
+        raise HTTPException(409, "Only unpaid invoices can be canceled; paid invoices use refunds")
+    invoice.status = 'void'
+    invoice.next_payment_attempt_at = None
+    event(db, user.merchant_id, 'invoice.voided', {'invoice_id':invoice.id,'reason':body.reason.strip(),'actor_id':user.id})
+    db.commit()
+    return invoice_output(db, invoice)
 
 
 @router.get("/invoices/{invoice_id}/download")
@@ -230,6 +262,8 @@ def download_invoice(invoice_id: str, user: User = Depends(current_user), db: Se
 def create_subscription(body: SubscriptionIn,
                         idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=255),
                         user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     payload = body.dict(exclude_none=True)
     request_hash = _hash(payload)
     cached = _cached(db, user.merchant_id, idempotency_key, request_hash, "subscription")
@@ -286,6 +320,8 @@ def list_subscriptions(user: User = Depends(current_user), db: Session = Depends
 @router.post("/subscriptions/{subscription_id}/scenario")
 def update_subscription_scenario(subscription_id: str, body: SubscriptionScenarioIn,
                                  user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     if body.payment_token not in {"tok_success", "tok_declined"}:
         raise HTTPException(422, "Use tok_success or tok_declined as the billing scenario")
     row = db.scalar(select(Subscription).where(Subscription.id == subscription_id,
@@ -302,6 +338,8 @@ def update_subscription_scenario(subscription_id: str, body: SubscriptionScenari
 @router.post("/subscriptions/{subscription_id}/cancel")
 def cancel_subscription(subscription_id: str, body: SubscriptionCancelIn,
                         user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     row = db.scalar(select(Subscription).where(Subscription.id == subscription_id,
                                                Subscription.merchant_id == user.merchant_id).with_for_update())
     if not row:
@@ -328,6 +366,8 @@ def get_billing_clock(user: User = Depends(current_user), db: Session = Depends(
 
 @router.post("/billing/clock/advance")
 def advance_billing_clock(body: ClockAdvanceIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.app import Merchant
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
     clock = db.scalar(select(SandboxClock).where(
         SandboxClock.merchant_id == user.merchant_id,
     ).with_for_update())

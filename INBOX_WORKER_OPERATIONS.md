@@ -1,3 +1,11 @@
+## Optional Dedicated Inbox Login - December 18, 2026
+
+After schema migration and `scripts/postgres_roles.sql`, apply `scripts/postgres_inbox_role.sql` as the database owner. Provision a separate login with no superuser/BYPASSRLS/createdb/createrole privileges and no runtime/outbound group memberships, grant only `veltra_inbox`, and insert its allowed merchant UUIDs in `inbox_worker_assignments` as owner. Do not grant the worker write access to that assignment table. Forced RLS and assignment policies both apply; a forged tenant GUC cannot expand the login's assignment.
+
+Supply `INBOX_DATABASE_URL` privately to both inbox launchers. A private staging `VELTRA_INBOX_ENV_FILE` can replace the previous runtime env file for that service; the existing runtime fallback remains compatible. Set the inbox process's `DATABASE_URL` to its own dedicated connection too, rather than sharing API secrets. The connection pool is cached and normal tenant state remains transaction-local. Startup validates flags, membership, schema head and financial-table ownership. Explicit merchant scopes are still required. No automatic cross-merchant discovery, provider activation or live mode is added.
+
+Necessary capture INSERTs to ledger/outbox/allocation tables remain a trusted backend privilege; updates/deletes of ledger history and irrelevant security/identity-reference reads are denied. Actual activation needs operator assignment, secret provisioning and independent security review. The new restricted-role tests cover all six methods, competing claims, financial integrity and negative privilege/tenant/pool checks. Existing crash/replay and deadlock tests remain separate evidence. See TEST_RESULTS.md and VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md for exact executed scope. Historical architecture below retains the earlier compatible runtime mode.
+
 # Inbox Worker Operations
 
 Verified scope: local synthetic infrastructure, December 17, 2026 (Philippine Time). Live processing is unavailable. This document supersedes earlier statements that automatic inbox recovery is unimplemented.

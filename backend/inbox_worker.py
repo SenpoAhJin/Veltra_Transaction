@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import time
+from functools import lru_cache
 from datetime import timedelta
 from uuid import uuid4, UUID
 
@@ -13,6 +14,21 @@ from sqlalchemy import select, update, or_, and_, text, func
 
 from backend.app import SessionLocal, set_db_context, utcnow, event
 from backend.payment_methods import ProviderEventInbox as Inbox, PaymentAttempt, payment_lock, process_event, aware
+
+def worker_factory():
+    """Optional dedicated inbox login; never use the outbound worker connection."""
+    url = os.getenv('INBOX_DATABASE_URL')
+    if not url:
+        return SessionLocal
+    return dedicated_factory(url)
+
+
+@lru_cache(maxsize=1)
+def dedicated_factory(url):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    return sessionmaker(bind=create_engine(url, pool_pre_ping=True), expire_on_commit=False)
+
 
 MAX_ATTEMPTS = 5
 LEASE_SECONDS = 60
@@ -187,11 +203,14 @@ def main():
     parser.add_argument('--poll-seconds', type=float, default=1)
     parser.add_argument('--project-root')
     args = parser.parse_args()
+    factory = worker_factory()
     def validate_role():
-        with SessionLocal() as db:
+        with factory() as db:
             if db.get_bind().dialect.name == 'postgresql':
                 privileges = db.execute(text('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user')).one()
                 if any(privileges): parser.error('Inbox worker requires a non-superuser, non-BYPASSRLS runtime login')
+                from backend.service_worker import validate_database
+                validate_database(factory, 'inbox')
     if not 0.1 <= args.poll_seconds <= 30: parser.error('poll interval must be between 0.1 and 30 seconds')
     worker = str(uuid4())
     if args.project_root:
@@ -203,7 +222,7 @@ def main():
     if args.command in {'status', 'retry'}:
         validate_role()
         if not args.merchant: parser.error('status and retry require a merchant UUID')
-        with SessionLocal() as db:
+        with factory() as db:
             if args.command == 'retry':
                 if not args.inbox_id: parser.error('retry requires an inbox ID')
                 result = replay(db, args.merchant, args.inbox_id, 'local_operator')
@@ -218,10 +237,10 @@ def main():
                 from backend.app import engine, Merchant
                 if engine.dialect.name != 'sqlite':
                     parser.error('PostgreSQL requires a merchant UUID or VELTRA_INBOX_MERCHANT_IDS')
-                with SessionLocal() as db: scope = list(db.scalars(select(Merchant.id)))
+                with factory() as db: scope = list(db.scalars(select(Merchant.id)))
             result = {'attempted': 0}
             for merchant in scope:
-                item = process_once(merchant=merchant, worker_id=worker)
+                item = process_once(factory, merchant=merchant, worker_id=worker)
                 result['attempted'] += item['attempted']
                 if item['attempted'] or args.command == 'once': print(json.dumps(item), flush=True)
         except Exception as error:

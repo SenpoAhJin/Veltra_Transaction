@@ -111,3 +111,17 @@ window.VeltraUI = Object.freeze({
     return date.toISOString();
   }
 });
+
+// Keep keyboard focus within an open native modal, including dynamically added fields.
+document.addEventListener('keydown', event => {
+  if(event.key !== 'Tab')return;
+  const dialogs=[...document.querySelectorAll('dialog[open]')],dialog=dialogs.at(-1);
+  if(!dialog)return;
+  const controls=[...dialog.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')]
+    .filter(node=>!node.matches(':disabled')&&!node.closest('[hidden],[inert]')&&node.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(!first){event.preventDefault();dialog.focus();return;}
+  if(!dialog.contains(document.activeElement)||(event.shiftKey&&document.activeElement===first)){
+    event.preventDefault();(event.shiftKey?last:first).focus();
+  }else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});

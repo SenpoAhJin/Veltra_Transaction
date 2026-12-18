@@ -1,3 +1,9 @@
+## Merchant Acceptance Update - December 18, 2026
+
+The continuing engineering delivery is documented in [VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md](VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md) and its [explicit role/state matrix](VELTRA_MERCHANT_ACCEPTANCE_MATRIX.json). It adds recoverable synthetic identity steps, atomic initial-evidence dispute creation, generated/disclosed seller and automation references, recorded risk explanations, nine-route English/Tagalog/Taglish decision guidance, dialog focus wrapping and measured text-contrast fixes. Billing and Connect decisions have additional serialization; one-time unpaid invoice cancellation is compatible with the existing API. PostgreSQL settlement import responses restore tenant scope after commit.
+
+An optional dedicated inbox login uses operator merchant assignments and restrictive RLS with narrow grants; existing runtime fallback remains compatible. Six-method fee/allocation, financial races and privilege denials are exercised by new restricted PostgreSQL tests. Exact final test totals and CI evidence are in TEST_RESULTS.md and the delivery report. This checkpoint does not claim exhaustive route/role/state coverage, full localization, actual browser zoom/screen-reader acceptance, independent certification or external approval. VLT-035 and VLT-038 remain PARTIAL. Live processing stays disabled. Earlier entries below retain historical evidence.
+
 # Veltra Business Workflow Delivery Report
 
 December 18, 2026, Asia/Manila. This delivers the implemented workflow changes described below; it is not a claim that the entire requested overhaul or independent certification is complete.

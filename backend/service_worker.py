@@ -31,6 +31,16 @@ def validate_database(factory, kind):
                 dedicated = db.scalar(text("SELECT pg_has_role(current_user,'veltra_inbox','MEMBER') AND NOT pg_has_role(current_user,'veltra_runtime','MEMBER') AND NOT pg_has_role(current_user,'veltra_worker','MEMBER')"))
                 if not dedicated:
                     raise ValueError('Dedicated inbox login must have only the inbox privilege group')
+                secrets_visible = db.scalar(text("""SELECT EXISTS (
+                    SELECT 1 FROM pg_tables WHERE schemaname='public'
+                    AND tablename IN ('users','sessions','mfa_credentials','api_credentials','account_challenges','webhook_endpoints')
+                    AND has_table_privilege(current_user, quote_ident(schemaname)||'.'||quote_ident(tablename), 'SELECT,INSERT,UPDATE,DELETE'))"""))
+                mutable_ledger = db.scalar(text("""SELECT EXISTS (
+                    SELECT 1 FROM pg_tables WHERE schemaname='public'
+                    AND tablename IN ('ledger_entries','ledger_transactions')
+                    AND has_table_privilege(current_user, quote_ident(schemaname)||'.'||quote_ident(tablename), 'UPDATE,DELETE'))"""))
+                if secrets_visible or mutable_ledger:
+                    raise ValueError('Dedicated inbox privilege drift detected')
             owner = db.scalar(text("SELECT pg_has_role(current_user, tableowner, 'MEMBER') FROM pg_tables WHERE schemaname='public' AND tablename='payment_intents'"))
             if owner:
                 raise ValueError('Worker cannot own financial tables')
@@ -85,6 +95,10 @@ def main():
                     stopped.wait(args.poll_seconds)
             except Exception as error:
                 write_heartbeat(args.kind, 'failed', instance)
+                if os.getenv('VELTRA_LOCAL_ALERT_DIR'):
+                    from veltra.alerting import LocalAlertSink, alert
+                    try: alert(LocalAlertSink(os.environ['VELTRA_LOCAL_ALERT_DIR']), 'worker_not_ready', 1)
+                    except Exception: print(json.dumps({'service':args.kind,'outcome':'alert_sink_failed'}),flush=True)
                 print(json.dumps({'service': args.kind, 'outcome': 'failed', 'error_type': type(error).__name__}), flush=True)
                 return 1
             finally:

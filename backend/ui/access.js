@@ -7,6 +7,15 @@
   let token=localStorage.getItem('veltra_token'), credentials=null, enrollmentPassword=null, busy=false, expiryTimer;
   let me=null, orientation=null, screen='welcome';
   const params=new URLSearchParams(location.search);
+  const challenge=new URLSearchParams(location.hash.slice(1));
+  let resetToken=challenge.get('password_reset'),verifyToken=challenge.get('verify_email');
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  window.addEventListener('hashchange',()=>{
+    const incoming=new URLSearchParams(location.hash.slice(1));
+    resetToken=incoming.get('password_reset');verifyToken=incoming.get('verify_email');
+    history.replaceState(null,'',location.pathname+location.search);
+    if(resetToken)show('password-reset');else if(verifyToken)show('verify-email');
+  });
   function destination(value){
     if(typeof value!=='string'||!/^\/(?:|payment-demo|payment-links|payments|ask|customers|billing|disputes|reconcile|risk|insights|developers|identity|connect|automate|administration|privacy|security)(?:\?|$)/.test(value))return '/';
     const url=new URL(value,location.origin);
@@ -90,7 +99,25 @@
       root.append(button(recovery?'Use An Authenticator Code':'Use A Recovery Code',()=>show(recovery?'mfa':'recovery'),true));back();
     }else if(target==='recovery-info'){
       title('Account Recovery','MFA recovery codes work with your account password. Sign in first, then choose Use A Recovery Code when asked to verify.');
-      root.append(node('p','Email password reset is unavailable because no approved delivery service is configured. If you cannot use your password or saved recovery codes, contact your sandbox operator; access checks still apply.'));back();
+      const {f,submit}=form('Request Password Reset',async()=>{
+        const result=await request('/v1/auth/password-recovery',{email:$('email').value.trim()});
+        $('authmsg').textContent=VeltraUI.message('recovery_sent');
+      });field(f,'Email Address','email','email');f.append(submit);
+      root.append(node('p','Synthetic delivery only: ask your local sandbox operator for the link in the private test mailbox. No real email is sent. Links expire after 20 minutes. Enrolled MFA is still required.'));back();
+    }else if(target==='password-reset'){
+      title('Choose A New Password','This single-use link expires after 20 minutes. Your existing sessions will be revoked.');
+      const {f,submit}=form('Change Password',async()=>{
+        if($('password').value!==$('confirm-password').value)throw Error('Your passwords do not match.');
+        await request('/v1/auth/password-reset',{token:resetToken,password:$('password').value,code:$('otp').value.trim()});
+        resetToken=null;token=null;localStorage.removeItem('veltra_token');show('signin');$('authmsg').textContent=VeltraUI.message('password_changed');
+      });field(f,'New Password','password','password',12);field(f,'Confirm Password','confirm-password','password',12);
+      field(f,'MFA Or Recovery Code (If Enrolled)','otp').required=false;f.append(submit);back();
+    }else if(target==='verify-email'){
+      title('Verify Your Email','This confirms access to a synthetic mailbox. It does not verify your identity or business.');
+      root.append(button('Confirm Email',()=>guarded(async()=>{await request('/v1/auth/verify-email',{token:verifyToken});verifyToken=null;show('signin');$('authmsg').textContent=VeltraUI.message('email_verified');})));back();
+    }else if(target==='email-verification'){
+      title('Email Verification','Request a single-use local synthetic mailbox link. This does not change payment permissions or KYC status.');
+      root.append(button('Request Verification Link',()=>guarded(async()=>{const result=await request('/v1/auth/email-verification',{},true);$('authmsg').textContent=result.message;})),button('Back To Workspace',workspace,true));
     }else if(target==='onboarding'){
       title('Welcome To Your Workspace',me.merchant_name);const step=orientation.step;
       const progress=node('p','Step '+(Math.min(step,3)+1)+' Of 4 · Optional Sandbox Orientation');progress.className='onboarding-progress';root.append(progress);
@@ -119,12 +146,18 @@
       title('MFA Is Enabled','Use a fresh authenticator code or one-use recovery code at your next sign-in. Setup details are no longer displayed.');
       root.append(button('Continue',()=>guarded(async()=>{await restore();if(orientation.applicable&&!orientation.completed){if(orientation.step===2)orientation=await request('/v1/onboarding',{action:'review_security'},true);show('onboarding');}else workspace();})));
     }
+    const languageLabel=node('label','Message Language'),language=node('select');
+    for(const [value,label] of [['en','English'],['tl','Tagalog'],['mix','Taglish']]){const option=node('option',label);option.value=value;language.append(option);}
+    language.value=localStorage.getItem('veltra_guidance_language')||'en';language.onchange=()=>{localStorage.setItem('veltra_guidance_language',language.value);};languageLabel.append(language);root.append(languageLabel);
     window.scrollTo(0,0);
   }
   window.addEventListener('pagehide',()=>{clearTransient();root.replaceChildren();});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   window.addEventListener('storage',e=>{if(e.key==='veltra_token')location.reload();});
   guarded(async()=>{
+    if(resetToken){show('password-reset');return;}
+    if(verifyToken){show('verify-email');return;}
+    if(token&&params.get('screen')==='email-verification'){await restore();show('email-verification');return;}
     if(token){try{await restore();}catch(error){show('signin');throw error;}if(params.get('screen')==='enroll')show('enroll');else if(orientation.applicable&&!orientation.completed)show('onboarding');else workspace();}
     else show(['signin','register','recovery-info'].includes(params.get('screen'))?params.get('screen'):'welcome');
   });

@@ -1,13 +1,29 @@
 "use strict";
 // Presentation only. The workspace currently supports Philippine Time explicitly.
 const veltraDate = value => new Date(typeof value==='string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !/(Z|[+-]\d{2}:\d{2})$/.test(value) ? value+'Z' : value);
+const veltraMessages=Object.freeze({
+  recovery_sent:['If eligible, instructions are available in the operator local synthetic mailbox. No email is sent.','Kung maaari ang account, nasa lokal na synthetic mailbox ng operator ang mga tagubilin. Walang ipinadalang email.','Kung eligible ang account, nasa local synthetic mailbox ng operator ang instructions. Walang real email.'],
+  password_changed:['Password changed. Sign in with your new password and required MFA.','Napalitan ang password. Mag-sign in gamit ang bagong password at kinakailangang MFA.','Changed na ang password. Mag-sign in gamit ang new password at required MFA.'],
+  email_verified:['Email verified. You can sign in.','Nakumpirma ang email. Maaari ka nang mag-sign in.','Verified na ang email. Puwede ka nang mag-sign in.'],
+  mfa_invalid:['MFA code is invalid or has already been used','Hindi valid o nagamit na ang MFA code.','Invalid o nagamit na ang MFA code.'],
+  link_invalid:['Link is invalid, expired or already used','Hindi valid, nag-expire o nagamit na ang link.','Invalid, expired o used na ang link.'],
+  payment_pending:['Payment is pending. Check the recorded status before retrying.','Nakabinbin ang bayad. Suriin ang naka-record na katayuan bago subukan muli.','Pending ang payment. Check muna ang recorded status bago mag-retry.'],
+  refund_processing:['Refund is processing. Check the recorded status before retrying.','Pinoproseso ang refund. Suriin ang naka-record na katayuan bago subukan muli.','Processing ang refund. Check muna ang recorded status bago mag-retry.'],
+  identity_restricted:['Test capture is restricted pending identity review.','Limitado ang test capture habang hinihintay ang identity review.','Restricted ang test capture habang pending ang identity review.'],
+  privacy_export:['Export page is ready. Access expires after 20 minutes.','Handa na ang pahina ng export. Mag-e-expire ang access pagkalipas ng 20 minuto.','Ready na ang export page. Expires ang access after 20 minutes.'],
+  settlement_review:['Review saved settlement evidence. A match does not prove a bank deposit.','Suriin ang naka-save na settlement evidence. Hindi patunay ng deposito sa bangko ang match.','Review ang saved settlement evidence. Hindi bank deposit proof ang match.']
+});
 window.VeltraUI = Object.freeze({
+  message(key) {const language=localStorage.getItem('veltra_guidance_language')||'en';return veltraMessages[key]?.[{en:0,tl:1,mix:2}[language]??0]||'';},
   timezone: 'Asia/Manila',
   timestamp(value) { return value ? +veltraDate(value) : NaN; },
   serviceError() { return 'Veltra is temporarily unavailable. Please try again shortly.'; },
   error(detail, status) {
     if (status >= 500) return this.serviceError();
     const value=typeof detail==='string'?detail:'';
+    if(value==='MFA code is invalid or has already been used')return this.message('mfa_invalid');
+    if(value==='Link is invalid, expired or already used')return this.message('link_invalid');
+    if(value==='Synthetic identity verification required before capture')return this.message('identity_restricted');
     if (/session.*invalid|session.*expired/i.test(value)) return 'Your session has expired. Please sign in again.';
     if (/idempotency/i.test(value)) return 'This request was already used with different details. Review your information before trying again.';
     if (/payment_link_not_available|Checkout unavailable/i.test(value)) return 'This payment link is no longer available.';

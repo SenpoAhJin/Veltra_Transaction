@@ -86,6 +86,14 @@ class ReviewIn(BaseModel):
 
 
 def encryption():
+    directory=os.getenv('VELTRA_MFA_KEY_STORE')
+    if directory:
+        from veltra.key_custody import LocalKeyStore, VersionedCipher
+        try:
+            store=LocalKeyStore(directory);store.ring()
+            return VersionedCipher(store)
+        except (OSError,ValueError,KeyError,TypeError):
+            raise HTTPException(503,'Versioned MFA key store is unavailable') from None
     key=os.getenv('VELTRA_MFA_ENCRYPTION_KEY')
     if not key:
         path=Path(os.getenv('VELTRA_MFA_KEY_FILE',str(Path(__file__).resolve().parents[1]/'private-data'/'mfa.key')))
@@ -115,8 +123,16 @@ def verify_mfa(db,user,code,required=False):
     raise HTTPException(401,'MFA code is invalid or has already been used')
 
 
-def proof(db,user,password,code):
+def password_proof(db,user,password):
+    # Serialize with reset/login, then refresh the password rather than checking
+    # a credential loaded before a concurrent password reset committed.
+    db.scalar(select(User).where(User.id==user.id).with_for_update().execution_options(populate_existing=True))
+    if user.role=='disabled':raise HTTPException(403,'Membership is disabled')
     if not password_valid(password,user.password_hash):raise HTTPException(401,'Password is incorrect')
+
+
+def proof(db,user,password,code):
+    password_proof(db,user,password)
     verify_mfa(db,user,code)
 
 
@@ -136,7 +152,7 @@ def check_rate(db,label,limit):
 def enforce_role(user,request):
     path=request.url.path;read=request.method in {'GET','HEAD','OPTIONS'} or (request.method=='POST' and path=='/v1/intelligence/ask')
     if user.role=='disabled':raise HTTPException(403,'Membership is disabled')
-    if path.startswith('/v1/security') or path=='/v1/auth/logout':return
+    if path.startswith('/v1/security') or path in {'/v1/auth/logout','/v1/auth/email-verification'}:return
     if user.role=='viewer' and not read:raise HTTPException(403,'Read-only membership')
     if user.role=='developer' and not read and not (path.startswith('/v1/webhook_endpoints') or path.startswith('/v1/outbox')):
         raise HTTPException(403,'Developer membership cannot mutate financial records')
@@ -170,7 +186,7 @@ def settings(user:User=Depends(current_user),db:Session=Depends(get_db)):
     keys=db.scalars(select(ApiCredential).where(ApiCredential.user_id==user.id,ApiCredential.merchant_id==user.merchant_id)).all()
     sessions=db.scalars(select(SessionToken).where(SessionToken.user_id==user.id)).all()
     logs=db.scalars(select(GovernanceAudit).where(GovernanceAudit.merchant_id==user.merchant_id,GovernanceAudit.action.like('security.%')).order_by(GovernanceAudit.created_at.desc()).limit(100)).all()
-    configured=bool(os.getenv('VELTRA_MFA_ENCRYPTION_KEY')) or Path(os.getenv('VELTRA_MFA_KEY_FILE',str(Path(__file__).resolve().parents[1]/'private-data'/'mfa.key'))).is_file()
+    configured=bool(os.getenv('VELTRA_MFA_KEY_STORE') or os.getenv('VELTRA_MFA_ENCRYPTION_KEY')) or Path(os.getenv('VELTRA_MFA_KEY_FILE',str(Path(__file__).resolve().parents[1]/'private-data'/'mfa.key'))).is_file()
     return {'mfa_enabled':bool(mfa and mfa.enabled),'mfa_configured':configured,
         'keys':[{'id':k.id,'name':k.name,'prefix':k.prefix,'scopes':json.loads(k.scopes),'expires_at':k.expires_at,'revoked':k.revoked} for k in keys],
         'sessions':[{'id':s.token_hash[:16],'expires_at':s.expires_at} for s in sessions],
@@ -180,8 +196,7 @@ def settings(user:User=Depends(current_user),db:Session=Depends(get_db)):
 
 @router.post('/mfa/setup')
 def mfa_setup(body:ProofIn,user:User=Depends(current_user),db:Session=Depends(get_db)):
-    if not password_valid(body.password,user.password_hash):raise HTTPException(401,'Password is incorrect')
-    db.scalar(select(User).where(User.id==user.id).with_for_update())
+    password_proof(db,user,body.password)
     row=db.get(MfaCredential,user.id)
     if row and row.enabled:raise HTTPException(409,'MFA is already enabled')
     secret=base64.b32encode(secrets.token_bytes(20)).decode();codes=[secrets.token_urlsafe(15) for _ in range(8)]
@@ -194,7 +209,7 @@ def mfa_setup(body:ProofIn,user:User=Depends(current_user),db:Session=Depends(ge
 
 @router.post('/mfa/enable')
 def mfa_enable(body:ProofIn,user:User=Depends(current_user),authorization:str=Header(),db:Session=Depends(get_db)):
-    if not password_valid(body.password,user.password_hash):raise HTTPException(401,'Password is incorrect')
+    password_proof(db,user,body.password)
     row=db.get(MfaCredential,user.id)
     if not row:raise HTTPException(409,'Start MFA enrollment first')
     verify_mfa(db,user,body.code,required=True);row.enabled=True

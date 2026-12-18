@@ -1,3 +1,7 @@
+## Security And Recovery Update - December 18, 2026
+
+Current bounded delivery and remaining acceptance are in [VELTRA_SECURITY_AND_RECOVERY_DELIVERY_REPORT.md](VELTRA_SECURITY_AND_RECOVERY_DELIVERY_REPORT.md). Migration head is `0021_account_challenges`. Local persistent MFA custody/activation, synthetic password recovery and email verification, bounded expiring privacy export pages, additional worker drift/password checks and native browser zoom observations extend the previous milestone. Earlier statements that all recovery is unavailable or rotation is only in memory are historical. Production email/KMS/cookie transport, independent reviews and live rails remain unapproved. VLT-033, VLT-035 and VLT-038 remain PARTIAL; fixed inventories stay 35/38 and 45/48. Exact executed results belong to TEST_RESULTS.md; focused and full totals overlap.
+
 ## Current Merchant Acceptance Next Actions - December 18, 2026
 
 1. Review the delivered [merchant acceptance report](VELTRA_MERCHANT_ACCEPTANCE_DELIVERY_REPORT.md) and [actual exercised matrix](VELTRA_MERCHANT_ACCEPTANCE_MATRIX.json). Do not repeat the completed identity/dispute steps or merchant-reference improvements.

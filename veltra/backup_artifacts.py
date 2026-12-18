@@ -23,8 +23,8 @@ class ArtifactStore(Protocol):
 class LocalArtifactStore:
     """No network access; operator chooses a private synthetic artifact directory."""
     def __init__(self, directory):
-        self.directory = Path(directory).resolve()
-        self.directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+        from veltra.private_storage import private_directory
+        self.directory = private_directory(directory)
 
     def path(self, name):
         if not re.fullmatch(r'[a-f0-9]{32}\.(json|enc)', name):

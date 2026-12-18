@@ -137,7 +137,7 @@
   $('#refresh').addEventListener('click',refresh);
   $('#refund').addEventListener('click',async()=>{
     if(!canMutate()||!paymentId||$('#refund').disabled||!confirm('Refund the remaining sandbox payment? No real funds move.'))return;
-    $('#refund').disabled=true;const id=paymentId;
+    $('#refund').disabled=true;const id=paymentId;feedback('#refresh-status',VeltraUI.message('refund_processing'));
     try {
       if(!await checkAuth()||!canMutate())return;
       const p=await api('/v1/payment_intents/'+encodeURIComponent(id)),remaining=p.amount-p.refunded_amount;

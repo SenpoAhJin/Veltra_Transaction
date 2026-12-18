@@ -1,7 +1,9 @@
 # Private synthetic staging against a separately provisioned PostgreSQL database.
 # Each env file is operator-owned, ignored, and holds only that process's credentials.
 x-service: &service
-  build: .
+  build:
+    context: .
+    args: {VELTRA_BUILD_REVISION: "${VELTRA_BUILD_REVISION:-unknown}"}
   image: veltra-sandbox:${VELTRA_IMAGE_TAG:-local}
   restart: unless-stopped
   init: true
@@ -21,7 +23,9 @@ x-service: &service
 
 services:
   migrate:
-    build: .
+    build:
+      context: .
+      args: {VELTRA_BUILD_REVISION: "${VELTRA_BUILD_REVISION:-unknown}"}
     image: veltra-sandbox:${VELTRA_IMAGE_TAG:-local}
     env_file: ["${VELTRA_MIGRATION_ENV_FILE:?Provide a private migration env file}"]
     environment: {VELTRA_ENV: staging, VELTRA_LIVE_PROCESSING: 'false'}

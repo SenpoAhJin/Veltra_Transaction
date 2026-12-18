@@ -19,7 +19,7 @@ pytestmark = [pytest.mark.mobile, pytest.mark.e2e]
 def browser_app(tmp_path_factory):
     root = Path(__file__).resolve().parents[1]
     work = tmp_path_factory.mktemp('browser')
-    env = {**os.environ, 'DATABASE_URL': 'sqlite:///' + str(work / 'browser.db'), 'VELTRA_ENV': 'sandbox', 'VELTRA_MFA_ENCRYPTION_KEY':Fernet.generate_key().decode()}
+    env = {**os.environ, 'DATABASE_URL': 'sqlite:///' + str(work / 'browser.db'), 'VELTRA_ENV': 'sandbox', 'VELTRA_FAKE_MAIL_DIR':str(work/'fake-mail'), 'VELTRA_MFA_ENCRYPTION_KEY':Fernet.generate_key().decode()}
     subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], cwd=root, env=env, check=True, capture_output=True)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]

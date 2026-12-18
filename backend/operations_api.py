@@ -1,12 +1,30 @@
 """Authorized operational observations without payloads or credentials."""
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select, func
+from datetime import timedelta
 from sqlalchemy.orm import Session
 from backend.app import get_db, User, set_db_context, SettlementRow, WebhookDeliveryJob, OutboxEvent
 from backend.connect_api import owner
 from backend.governance_api import admin_role
 
 router = APIRouter()
+
+
+@router.get('/v1/operations/security')
+def security_observations(user: User = Depends(owner), db: Session = Depends(get_db)):
+    from backend.app import utcnow, Invoice
+    from backend.governance_api import GovernanceAudit
+    from backend.runtime import REVISION
+    actions=('security.login_failed','security.login_succeeded','security.password_reset_requested',
+             'security.password_reset_failed','security.password_reset','security.verify_email_requested','security.email_verified')
+    counts=dict(db.execute(select(GovernanceAudit.action,func.count()).where(
+        GovernanceAudit.merchant_id==user.merchant_id,GovernanceAudit.action.in_(actions),
+        GovernanceAudit.created_at>=utcnow()-timedelta(hours=1)).group_by(GovernanceAudit.action)).all())
+    failed=db.scalar(select(func.count()).select_from(Invoice).where(Invoice.merchant_id==user.merchant_id,Invoice.status=='open',Invoice.attempt_count>0))
+    return {'revision':REVISION,'window_seconds':3600,'security_events':{key:counts.get(key,0) for key in actions},
+            'unpaid_attempted_invoices':failed,'database_read':'ok',
+            'limitations':['Known-account events only; invalid tokens and absent emails are not tenant attributed.',
+                            'Local custody/backup reports are operator-owned; no external monitor is configured.']}
 
 
 @router.get('/v1/operations/inbox')

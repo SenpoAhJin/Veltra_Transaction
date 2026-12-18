@@ -20,7 +20,7 @@ def source_digest():
 
 
 try:
-    REVISION = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+    REVISION = os.getenv('VELTRA_BUILD_REVISION') or subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
         capture_output=True, text=True, timeout=3).stdout.strip() or 'unknown'
 except (OSError, subprocess.TimeoutExpired):
     REVISION = 'unknown'

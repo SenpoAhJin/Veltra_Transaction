@@ -21,7 +21,7 @@ def test_readiness_requires_current_database_and_all_workers(tmp_path, monkeypat
     engine = create_engine('sqlite://')
     with engine.begin() as db:
         db.execute(text('CREATE TABLE alembic_version (version_num TEXT)'))
-        db.execute(text("INSERT INTO alembic_version VALUES ('0020_inbox_worker')"))
+        db.execute(text("INSERT INTO alembic_version VALUES ('0021_account_challenges')"))
     with sessionmaker(bind=engine)() as db:
         assert readiness(db)['status'] == 'degraded'
         for kind in KINDS:

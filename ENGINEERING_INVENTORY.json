@@ -1,5 +1,5 @@
 {
-  "schema_revision": "0020_inbox_worker",
+  "schema_revision": "0021_account_challenges",
   "live_processing": false,
   "routes": [
     {
@@ -371,6 +371,28 @@
       ]
     },
     {
+      "path": "/v1/auth/email-verification",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.account_recovery",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/email-verification",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.account_recovery",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/auth/login",
       "methods": [
         "POST"
@@ -392,11 +414,41 @@
       ]
     },
     {
+      "path": "/v1/auth/password-recovery",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.account_recovery",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/password-reset",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.account_recovery",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/auth/register",
       "methods": [
         "POST"
       ],
       "handler": "backend.app",
+      "dependencies": [
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/auth/verify-email",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.account_recovery",
       "dependencies": [
         "get_db"
       ]
@@ -936,6 +988,17 @@
       ]
     },
     {
+      "path": "/v1/operations/security",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.operations_api",
+      "dependencies": [
+        "owner",
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/outbox/{event_id}/deliver",
       "methods": [
         "POST"
@@ -1216,6 +1279,28 @@
         "POST"
       ],
       "handler": "backend.governance_api",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/exports",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.privacy_exports",
+      "dependencies": [
+        "privacy_role",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/privacy/exports/{export_id}/{table}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.privacy_exports",
       "dependencies": [
         "privacy_role",
         "get_db"
@@ -1641,6 +1726,68 @@
     }
   ],
   "tables": [
+    {
+      "table": "account_challenges",
+      "classification": "credentials",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Authenticate, authorize or bind consent",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "token_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(254)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "purpose",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "consumed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
     {
       "table": "api_credentials",
       "classification": "credentials",
@@ -5209,6 +5356,7 @@
   "python_modules": [
     "backend/__init__.py",
     "backend/access_api.py",
+    "backend/account_recovery.py",
     "backend/app.py",
     "backend/automation_api.py",
     "backend/automation_worker.py",
@@ -5229,6 +5377,7 @@
     "backend/payment_methods.py",
     "backend/platform_fees.py",
     "backend/privacy_engineering.py",
+    "backend/privacy_exports.py",
     "backend/provider_adapter.py",
     "backend/risk_api.py",
     "backend/runtime.py",
@@ -5239,10 +5388,12 @@
     "backend/service_worker.py",
     "backend/webhook_worker.py",
     "veltra/__init__.py",
+    "veltra/alerting.py",
     "veltra/backup_artifacts.py",
     "veltra/cli.py",
     "veltra/key_custody.py",
-    "veltra/preview.py"
+    "veltra/preview.py",
+    "veltra/private_storage.py"
   ],
   "workers": [
     "backend.inbox_worker",
@@ -5275,7 +5426,8 @@
     "0017_payment_link_management.py",
     "0018_payment_methods.py",
     "0019_synthetic_recurring_consent.py",
-    "0020_inbox_worker.py"
+    "0020_inbox_worker.py",
+    "0021_account_challenges.py"
   ],
   "ci_jobs": {
     ".github/workflows/ci.yml": [

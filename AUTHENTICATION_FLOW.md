@@ -1,3 +1,7 @@
+## Security And Recovery Update - December 18, 2026
+
+Current bounded delivery and remaining acceptance are in [VELTRA_SECURITY_AND_RECOVERY_DELIVERY_REPORT.md](VELTRA_SECURITY_AND_RECOVERY_DELIVERY_REPORT.md). Migration head is `0021_account_challenges`. Local persistent MFA custody/activation, synthetic password recovery and email verification, bounded expiring privacy export pages, additional worker drift/password checks and native browser zoom observations extend the previous milestone. Earlier statements that all recovery is unavailable or rotation is only in memory are historical. Production email/KMS/cookie transport, independent reviews and live rails remain unapproved. VLT-033, VLT-035 and VLT-038 remain PARTIAL; fixed inventories stay 35/38 and 45/48. Exact executed results belong to TEST_RESULTS.md; focused and full totals overlap.
+
 # Account Access And Merchant Onboarding
 
 ## Reference And Scope
@@ -8,7 +12,7 @@ Existing backend source remains authoritative. This milestone reuses password/se
 
 ## Implemented Flow Mapping
 
-All access screens use `/access`, selected by guarded page state. `screen=signin`, `screen=register`, `screen=recovery-info`, and authenticated `screen=enroll` are supported entry points. Secrets never enter URLs. `next` accepts only allowlisted local workspace routes and bounded record/type parameters.
+All access screens use `/access`, selected by guarded page state. `screen=signin`, `screen=register`, `screen=recovery-info`, and authenticated `screen=enroll` are supported entry points. Bearer/MFA/password credentials never enter URLs. The newer synthetic recovery link uses an immediately cleared fragment, as described in the current report. `next` accepts only allowlisted local workspace routes and bounded record/type parameters.
 
 | Canva Flow | Implemented Route / State | Backend Endpoint | Transition / Validation | Security Control | Acceptance Evidence |
 |---|---|---|---|---|---|

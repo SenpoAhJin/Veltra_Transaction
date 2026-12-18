@@ -56,7 +56,7 @@ def record(db,user,merchant,entity,action,reason,before,after):
 
 
 def data_inventory():
-    credentials={'users','sessions','idempotency_records','billing_idempotency','webhook_endpoints',
+    credentials={'users','sessions','account_challenges','idempotency_records','billing_idempotency','webhook_endpoints',
         'api_credentials','mfa_credentials','payment_method_consents','subscription_method_bindings'}
     financial={'payment_intents','refunds','ledger_entries','ledger_transactions','invoices','invoice_line_items',
         'subscriptions','disputes','dispute_evidence','settlement_batches','settlement_rows','connect_allocations','connect_compensations','connect_payouts',
@@ -82,7 +82,9 @@ def export(body:ReasonIn,user:User=Depends(privacy_role),db:Session=Depends(get_
     from backend.app import Invoice,Subscription,Dispute,SettlementBatch
     from backend.connect_api import ConnectAllocation,ConnectCompensation,ConnectPayout
     models += [Invoice,Subscription,Dispute,SettlementBatch,ConnectAllocation,ConnectCompensation,ConnectPayout]
-    result={model.__tablename__:[output(row) for row in db.scalars(select(model).where(model.merchant_id==user.merchant_id)).all()] for model in models}
+    result={model.__tablename__:[output(row) for row in db.scalars(select(model).where(model.merchant_id==user.merchant_id).order_by(*model.__table__.primary_key.columns).limit(1001)).all()] for model in models}
+    if any(len(rows)>1000 for rows in result.values()):
+        raise HTTPException(409,'Export exceeds synchronous limit; use the paginated export workflow')
     record(db,user,user.merchant_id,user.merchant_id,'privacy.export',body.reason,{}, {'tables':list(result)})
     db.commit();return {'mode':'synthetic','merchant_id':user.merchant_id,'data':result,
         'scope':'Allowlisted merchant records; excludes credentials, sessions and signing secrets. Not a certified statutory access response.'}

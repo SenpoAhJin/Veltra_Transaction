@@ -149,6 +149,7 @@
   }
   async function guidedSettlement(root,me) {
     const intro=box('Compare Payments With Test Evidence','Reconciliation compares recorded captures with separately supplied settlement evidence. Generated examples exercise the comparison only; they are not independent verification or bank settlement.');root.prepend(intro);
+    intro.append(el('p',VeltraUI.message('settlement_review')));
     if(!['owner','finance'].includes(me.role)){intro.append(empty('Your role can view available records. An authorized finance member can import test evidence.'));return;}
     const payments=await api('/v1/payment_intents'),eligible=payments.filter(p=>p.status==='succeeded'&&p.currency==='PHP');
     const panel=box('Prepare Test Evidence','Choose a synthetic CSV up to 1 MB and 1,000 records. Required columns: record, payment, amount_php. Amounts use PHP decimals. Preview before confirming.');
@@ -306,6 +307,7 @@
   async function identity(me){
     const [state,history]=await Promise.all([api('/v1/identity'),api('/v1/identity/history')]);
     const root=$('content'),banner=box('Synthetic Verification Only',VeltraBrand.text("Never enter real names, government IDs or documents. Restrictions are enforced by the backend."));banner.classList.add('ops-help');banner.append(status(state.state));root.append(banner);
+    if(!['NOT_STARTED','VERIFIED'].includes(state.state))banner.append(el('p',VeltraUI.message('identity_restricted')));
     const layout=el('div',undefined,'overview-grid');
     const business=selectField('Test Business Information',[['retail','Example Test Retail Business'],['services','Example Test Services Business']]),individual=selectField('Test Representative Information',[['manager','Example Test Manager'],['owner','Example Test Owner Representative']]),ownership=selectField('Test Ownership Information',[['single','Example Test Sole Owner'],['shared','Example Test Shared Ownership']]);
     const submit=box('Guided Synthetic Verification'),form=el('form',undefined,'ops-form');
@@ -475,6 +477,42 @@
       const data=await post('/v1/privacy/export',{reason:reason.input.value}),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=el('a');
       link.href=url;link.download='veltra-synthetic-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return VeltraBrand.text("Export downloaded.");
     }));
+    const exportReason=field('Paginated Export Reason','textarea');exportReason.input.minLength=5;
+    const exportPanel=box('Export In Pages','Each download contains up to 100 records. Access expires after 20 minutes. Pages reflect current records and are not a database snapshot. Identity and security records are excluded.'),pageArea=el('div');
+    let exportSession=null,cursor='',exportTable=null;
+    exportPanel.append(actionForm('Prepare Merchant Export',[exportReason],'Prepare Export',async()=>{
+      exportSession=await post('/v1/privacy/exports',{reason:exportReason.input.value});cursor='';pageArea.replaceChildren();
+      exportTable=selectField('Export Record Type',exportSession.tables.map(t=>[t,VeltraUI.recordLabel(t)]));
+      exportTable.input.onchange=()=>{cursor='';};pageArea.append(exportTable.wrap);
+      const msg=feedback(pageArea),download=button('Download Next Page',()=>guarded(download,msg,async()=>{
+        const result=await api('/v1/privacy/exports/'+encodeURIComponent(exportSession.id)+'/'+encodeURIComponent(exportTable.input.value)+'?limit=100&after='+encodeURIComponent(cursor));
+        const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'})),link=el('a');link.href=url;link.download='veltra-export-page.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        cursor=result.next||'';return VeltraUI.message('privacy_export')+' '+result.data.length+' records. '+(result.next?'Another page is available.':'End of this record type.');
+      }));pageArea.append(download);return VeltraUI.message('privacy_export');
+    }),pageArea);root.append(exportPanel);
+    const requestPanel=box('Verified Customer Request','Use only synthetic contacts and authority evidence. Verification requires your password and enrolled MFA. Holds block contact anonymization; financial history remains intact.'),requestArea=el('div');
+    const subject=selectField('Request Customer',customers.map(c=>[c.id,c.name+' / '+c.email])),kind=selectField('Requested Action',[['customer_export','Export Customer Records'],['contact_anonymization','Anonymize Contact']]),requestReason=field('Customer Request Reason','textarea');requestReason.input.minLength=5;
+    requestPanel.append(actionForm('Prepare Customer Request',[subject,kind,requestReason],'Create Request',async()=>{
+      const created=await post('/v1/privacy/requests',{customer_id:subject.input.value,kind:kind.input.value,reason:requestReason.input.value});requestArea.replaceChildren();
+      const password=field('Confirm Your Password','password'),code=field('MFA Or Recovery Code','text',false),note=field('Authority Review Reason','textarea');note.input.minLength=5;
+      requestArea.append(actionForm('Verify Synthetic Request',[password,code,note],'Verify Authority',async()=>{
+        try{await post('/v1/privacy/requests/'+encodeURIComponent(created.id)+'/verify',{password:password.input.value,code:code.input.value,reason:note.input.value,evidence_reference:'syn_controlled_authority'});}
+        finally{password.input.value='';code.input.value='';}
+        requestArea.replaceChildren();const msg=feedback(requestArea),fulfill=button(created.kind==='customer_export'?'Prepare Customer Export':'Confirm Contact Anonymization',()=>guarded(fulfill,msg,async()=>{
+          if(created.kind==='customer_export'){
+            const session=await post('/v1/privacy/exports',{request_id:created.id,reason:'Verified synthetic customer access request'});
+            for(const table of session.tables){let after='';const download=button('Download '+VeltraUI.recordLabel(table)+' Page',()=>guarded(download,msg,async()=>{
+              const page=await api('/v1/privacy/exports/'+encodeURIComponent(session.id)+'/'+table+'?limit=100&after='+encodeURIComponent(after));
+              const link=el('a'),url=URL.createObjectURL(new Blob([JSON.stringify(page,null,2)],{type:'application/json'}));link.href=url;link.download='veltra-customer-'+table+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+              after=page.next||'';return page.data.length+' records downloaded. '+(page.next?'Choose Download again for the next page.':'End of this record type.');
+            }));requestArea.append(download);}
+            return VeltraUI.message('privacy_export');
+          }
+          if(!confirmText('Anonymize this verified synthetic contact? This cannot be undone.'))return 'Canceled.';
+          await post('/v1/privacy/requests/'+encodeURIComponent(created.id)+'/fulfill',{reason:'Verified synthetic contact anonymization'});await boot();
+        }));requestArea.append(fulfill);return 'Authority verified. Review the final action.';
+      }));return 'Synthetic request recorded. Verify authority before fulfillment.';
+    }),requestArea);root.append(requestPanel);
     const contacts=box('Eligible Contact Anonymization',VeltraBrand.text("Financial references and immutable history remain intact. Only synthetic customer name/email fields are anonymized."));
     customers.forEach(c=>{const row=rec(c.name,c.email),msg=feedback(row),b=button('Anonymize Contact',()=>guarded(b,msg,async()=>{
       const reason=prompt(VeltraBrand.text("Reason for anonymizing this synthetic contact"));if(!reason)return 'Canceled.';
@@ -485,6 +523,8 @@
   }
   async function security(me){
     const data=await api('/v1/security'),root=$('content');
+    const emailPanel=box('Email Verification','Confirms access to a synthetic mailbox; does not grant payment permissions or establish KYC.');
+    const emailLink=el('a','Manage Email Verification');emailLink.href='/access?screen=email-verification&next=/security';emailPanel.append(emailLink);root.append(emailPanel);
     const mfa=box('Multi-Factor Authentication',data.mfa_enabled?VeltraBrand.text("MFA is enabled. Codes cannot be reused."):VeltraBrand.text("MFA is not enabled. Setup requires an operator-configured encryption key."));
     if(!data.mfa_enabled){
       const link=el('a','Set Up MFA');link.href='/access?screen=enroll&next=/security';mfa.append(link);

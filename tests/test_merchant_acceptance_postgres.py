@@ -115,6 +115,31 @@ def test_dedicated_inbox_login_is_assigned_and_cannot_read_secrets(postgres_api,
         # Reused pool connection has no transaction-local tenant scope.
         with factory() as db:assert db.execute(text('SELECT id FROM payment_intents')).all()==[]
         with pytest.raises(DBAPIError):process_once(factory,merchant=other_id)
+        with admin.begin() as db:
+            db.execute(text('GRANT SELECT ON sessions TO '+login))
+        try:
+            with monkeypatch.context() as scoped:
+                scoped.setenv('INBOX_DATABASE_URL',url.render_as_string(hide_password=False))
+                with pytest.raises(ValueError,match='privilege drift'):validate_database(factory,'inbox')
+        finally:
+            with admin.begin() as db:db.execute(text('REVOKE SELECT ON sessions FROM '+login))
+        # Operator changes only this disposable login; existing pool is retired.
+        replacement=uuid4().hex+uuid4().hex
+        with admin.begin() as db:db.execute(text('ALTER ROLE '+login+" PASSWORD '"+replacement+"'"))
+        engine.dispose()
+        stale=create_engine(url)
+        try:
+            with pytest.raises(DBAPIError):
+                with stale.connect() as db:db.execute(text('SELECT 1'))
+        finally:stale.dispose()
+        restarted=create_engine(url.set(password=replacement))
+        try:
+            restarted_factory=sessionmaker(bind=restarted,expire_on_commit=False)
+            with monkeypatch.context() as scoped:
+                scoped.setenv('INBOX_DATABASE_URL',url.set(password=replacement).render_as_string(hide_password=False))
+                validate_database(restarted_factory,'inbox')
+            assert process_once(restarted_factory,merchant=merchant)['outcome']=='idle'
+        finally:restarted.dispose()
     finally:
         engine.dispose();admin.dispose()
 

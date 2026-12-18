@@ -678,6 +678,15 @@ class PaymentOut(BaseModel):
 app = FastAPI(title="Veltra Sandbox API", version="0.1.0", description="Simulated payments only. No live processing.")
 
 
+@app.middleware('http')
+async def private_account_responses(request: Request, call_next):
+    response=await call_next(request)
+    if request.url.path.startswith(('/v1/auth','/v1/security','/v1/privacy')) or request.url.path=='/access':
+        response.headers['Cache-Control']='no-store'
+        response.headers['Referrer-Policy']='no-referrer'
+    return response
+
+
 def current_user(request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Bearer session required")
@@ -793,6 +802,9 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
             db.commit()
         raise HTTPException(401, "Email or password is incorrect")
     set_db_context(db, auth_lookup=False, merchant_id=user.merchant_id)
+    user = db.scalar(select(User).where(User.id == user.id).with_for_update().execution_options(populate_existing=True))
+    if not password_valid(body.password, user.password_hash):
+        raise HTTPException(401, 'Email or password is incorrect')
     if user.role == 'disabled':
         raise HTTPException(403, 'Membership is disabled')
     try:
@@ -1462,3 +1474,7 @@ from backend.operations_api import router as operations_health_router
 app.include_router(operations_health_router)
 from backend.privacy_engineering import router as privacy_engineering_router
 app.include_router(privacy_engineering_router)
+from backend.account_recovery import router as account_recovery_router
+app.include_router(account_recovery_router)
+from backend.privacy_exports import router as privacy_exports_router
+app.include_router(privacy_exports_router)

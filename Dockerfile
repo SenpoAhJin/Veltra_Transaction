@@ -5,6 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev &
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.lock.txt
 
 FROM python:3.12-slim
+ARG VELTRA_BUILD_REVISION=unknown
+ENV VELTRA_BUILD_REVISION=${VELTRA_BUILD_REVISION}
+LABEL org.opencontainers.image.revision=${VELTRA_BUILD_REVISION}
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 VELTRA_ENV=staging VELTRA_LIVE_PROCESSING=false
 ENV PATH="/opt/venv/bin:$PATH"
 COPY --from=dependencies /opt/venv /opt/venv

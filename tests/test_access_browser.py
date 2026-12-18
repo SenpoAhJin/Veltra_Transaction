@@ -174,7 +174,7 @@ def test_signin_error_feedback_preserves_inputs_and_rejects_internal_text(browse
         expect(page.locator('#authmsg')).to_contain_text('connection')
         assert page.locator('#otp').count()==0
         page.get_by_role('button',name='Account Recovery',exact=True).click()
-        expect(page.locator('#access-content')).to_contain_text('Email password reset is unavailable')
+        expect(page.locator('#access-content')).to_contain_text('Synthetic delivery only')
         assert page.get_by_role('button',name='Forgot Password',exact=True).count()==0
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     finally:context.close()

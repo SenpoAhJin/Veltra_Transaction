@@ -122,6 +122,7 @@ async function showDetail(id) {
     };
     section('Payment Summary',{'Payment Status':VeltraUI.status(p.status),'Payment Amount':money(p.amount,p.currency),Customer:customerName(p.customer_id),Description:p.description||'Not Provided','Payment Date':VeltraUI.absolute(p.created_at)});
     $('#detail').append(node('p','Sandbox simulation only. No real money was charged.'));
+    if(p.status==='processing')$('#detail').append(node('p',VeltraUI.message('payment_pending')));
     const technical=node('details',undefined,'payment-technical');technical.append(node('summary','Technical Details'),node('p','Payment Reference: '+VeltraUI.reference(p.id)));
     const copy=node('button','Copy Payment Reference','secondary');copy.onclick=async()=>{try{await navigator.clipboard.writeText(p.id);$('#detail-msg').textContent='Payment reference copied.';}catch{$('#detail-msg').textContent='Clipboard unavailable. Open Technical Details to select the exact reference.';}};
     $('#detail-actions').append(copy);

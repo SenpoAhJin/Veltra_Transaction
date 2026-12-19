@@ -1,0 +1,27 @@
+name: Feature request
+description: Propose a product capability with explicit acceptance criteria
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Existing problem / business need
+      description: Describe the current workflow and limitations, without assuming a solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Include backend/UI/API/PG tests and financial boundaries when applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Security, privacy, financial and external dependencies

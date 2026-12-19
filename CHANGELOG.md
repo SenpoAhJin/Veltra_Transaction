@@ -1,3 +1,11 @@
+## Final December 19 verification checkpoint
+
+Local PostgreSQL full run: 567 passed, 1 Windows crash-fixture failure; reproduced and corrected by asserting the actual lock-owner PID. Expanded Windows CLI/runtime command then passed 33 tests. Earlier billing SHA d6cae71 CI passed 568 PostgreSQL/Linux tests, 23 Windows CLI tests and deployment smoke (run 50471074259). Latest UI/runtime exact-head CI and independent review remain pending; no passing final full local rerun is claimed. See VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md for non-overlapping scope and all results. ENG-039 adds Windows runtime coverage to the existing CI job. Live processing remains disabled.
+
+## December 19, 2026 ? bounded billing delivery
+
+Fixed scheduled cancellation of overdue subscriptions before automatic invoice retries; Billing shows Ends/Canceled dates. Added persisted SQLite, restricted PostgreSQL and mobile Chromium regressions. Installed the inspected GitHub governance pack; existing CI unchanged. No migration or live-payment activation.
+
 ## 2026-12-18 Merchant Acceptance Engineering
 
 - Added recoverable synthetic identity steps and evidence-before-creation dispute guidance, with atomic optional initial evidence and serialized reference replay.

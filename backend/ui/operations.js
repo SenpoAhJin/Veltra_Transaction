@@ -254,7 +254,8 @@
     const subscriptions=box('Subscriptions'),bills=box('Recent Invoices');
     if(!subs.length)subscriptions.append(empty(VeltraBrand.text("No subscriptions yet.")));
     subs.forEach(s=>{const price=prices.find(p=>p.id===s.price_id),customer=customers.find(c=>c.id===s.customer_id);
-      const row=rec(customer?.name||'Customer details unavailable',(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+'Renews '+displayDate(s.current_period_end),s.status);
+      const periodLabel=s.status==='canceled'?'Canceled ':s.cancel_at_period_end?'Ends ':'Renews ';
+      const row=rec(customer?.name||'Customer details unavailable',(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+periodLabel+displayDate(s.status==='canceled'?s.canceled_at:s.current_period_end),s.status);
       row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+VeltraBrand.text(" · Cancel at period end: ")+(s.cancel_at_period_end?'Yes':'No')));
       if(s.status!=='canceled'){
         const msg=feedback(row);
@@ -267,7 +268,9 @@
     });
     if(!invoices.length)bills.append(empty(VeltraBrand.text("No invoices yet.")));
     invoices.forEach(i=>{const row=rec(i.invoice_number,money(i.total,i.currency),i.status);
-      row.append(el('p','Attempts: '+i.attempt_count+' · Retry: '+displayDate(i.next_payment_attempt_at)));
+      const linkedSubscription=subs.find(s=>s.id===i.subscription_id);
+      const retryLabel=linkedSubscription?.status==='canceled'?'Automatic retries stopped':'Retry: '+displayDate(i.next_payment_attempt_at);
+      row.append(el('p','Attempts: '+i.attempt_count+' · '+retryLabel));
       row.append(button('Invoice Details',()=>detail('Invoice '+i.invoice_number,{ID:i.id,Customer:customers.find(c=>c.id===i.customer_id)?.name||'Customer details unavailable',Total:money(i.total),Lines:i.lines,'Payment ID':i.payment_intent_id}),true));
       const msg=feedback(row);
       if(['open','past_due'].includes(i.status))for(const scenario of ['tok_success','tok_declined']){

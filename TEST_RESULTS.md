@@ -1,3 +1,11 @@
+## Final December 19 verification checkpoint
+
+Local PostgreSQL full run: 567 passed, 1 Windows crash-fixture failure; reproduced and corrected by asserting the actual lock-owner PID. Expanded Windows CLI/runtime command then passed 33 tests. Earlier billing SHA d6cae71 CI passed 568 PostgreSQL/Linux tests, 23 Windows CLI tests and deployment smoke (run 50471074259). Latest UI/runtime exact-head CI and independent review remain pending; no passing final full local rerun is claimed. See VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md for non-overlapping scope and all results. ENG-039 adds Windows runtime coverage to the existing CI job. Live processing remains disabled.
+
+## December 19, 2026 ? bounded billing delivery
+
+Billing baseline: 5 passed. New overdue cancellation regression reproduced the defect before the fix. Corrected focused integration: 34 passed, 0 failed, 1 Starlette/AnyIO deprecation warning, on disposable PostgreSQL 18 with SCRAM/restricted roles plus SQLite/Chromium. Initial focused run: 7 failed, 27 passed (6 trust-auth fixture failures, 1 title-case locator), corrected without removing assertions. Full PostgreSQL-enabled regression pending; totals overlap. Source checks passed in an isolated clone. Original workspace history scanning flags unpushed audit content. Exact commands and evidence: VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md.
+
 ## Security And Recovery Final Verification - December 19, 2026
 
 Local full regression: **565 passed, 0 failed, 0 skipped**, 796.73 seconds; one upstream Starlette/AnyIO deprecation warning. Disposable PostgreSQL restricted API/outbound logins and separate owner provisioning authority were supplied. JUnit: ignored `.artifacts/security-recovery/final-regression.xml`. The run began before final proof/column-grant/access/alert refinements. Final focused checks passed 8 browser recovery/verification/language/native-zoom cases, 3 PostgreSQL recovery/privacy cases, 6 dedicated SCRAM/column-grant/password-replacement cases and 8 security/custody/session/alert cases; these overlap the full suite.

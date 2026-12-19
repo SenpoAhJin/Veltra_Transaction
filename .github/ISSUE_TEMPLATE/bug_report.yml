@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible Veltra defect using synthetic data
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: Describe the defect. Never include secrets, real customer data, or tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Use an isolated sandbox and synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Observed commit SHA / environment
+      placeholder: main SHA, PostgreSQL/SQLite, browser/CLI
+  - type: textarea
+    id: risk
+    attributes:
+      label: Financial, privacy, or security impact
+      description: Note affected financial invariants and permissions without exploit secrets.

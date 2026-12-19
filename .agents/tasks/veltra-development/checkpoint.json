@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-19",
+  "timezone": "Asia/Manila",
+  "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
+  "original_workspace_sha": "70681baca2fd26918834f90dedadcee152d67773",
+  "branch": "fix/subscription-cancellation-delivery",
+  "active_task_id": null,
+  "completed_task_ids": [
+    "ENG-037",
+    "ENG-038",
+    "ENG-039"
+  ],
+  "verified_commits": [
+    "11585ca",
+    "d6cae71",
+    "6a90ab9"
+  ],
+  "pending_prs": [
+    2
+  ],
+  "latest_test_results": {
+    "focused_passed": 34,
+    "ui_followup_passed": 7,
+    "local_full_passed": 567,
+    "local_full_failed": 1,
+    "local_full_skipped": 0,
+    "failure": "Windows crash test targeted virtual-environment launcher rather than asserting owner PID",
+    "runtime_corrective_passed": 10,
+    "expanded_windows_command_passed": 33,
+    "full_rerun_after_fixture_correction": false,
+    "warning": "Starlette/AnyIO deprecation"
+  },
+  "migration_head": "0021_account_challenges",
+  "outstanding_defects": [
+    "No unresolved reproduced assertion after targeted correction; final exact-head CI still required"
+  ],
+  "external_blockers": [
+    "Independent human review",
+    "Commercial/provider/production approvals"
+  ],
+  "local_history_warning": "Original local audit commits retained on main; credential-like history content excluded from PR",
+  "next_feasible_task": "Next-cycle subscription price changes with persisted history and concurrency acceptance",
+  "last_verified_ci_run": {
+    "id": 50471074259,
+    "sha": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
+    "status": "success",
+    "postgres_suite_passed": 568,
+    "windows_cli_passed": 23,
+    "private_deployment_smoke": "passed"
+  },
+  "live_processing": false,
+  "latest_head_ci": "pending; query PR #2 checks before merging"
+}

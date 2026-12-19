@@ -82,4 +82,4 @@ jobs:
         shell: pwsh
         run: |
           veltra STATUS
-          python -m pytest -q tests/test_cli.py tests/test_integration_clients.py
+          python -m pytest -q tests/test_cli.py tests/test_integration_clients.py tests/test_service_runtime.py

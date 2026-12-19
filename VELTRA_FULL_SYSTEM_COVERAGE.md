@@ -52,3 +52,9 @@ Verify retained same-schema rollout/rollback evidence and review the delivered l
 ## Historical documentation
 
 README, IMPLEMENTATION_STATUS, TEST_RESULTS, PAYMENT_METHODS_DELIVERY_REPORT and INTEGRATION_REPORT contain dated historical checkpoints. Earlier 0014/0016/0019 migration heads, missing inbox worker/logo claims and old test totals are superseded by later sections and current code. Current migration head is 0021_account_challenges. See VELTRA_SECURITY_AND_RECOVERY_DELIVERY_REPORT.md for the current bounded evidence. No financial records were reset or existing milestones rebuilt. The original untracked logo PDF is preserved. See VELTRA_COMPLETE_ENGINEERING_DELIVERY_REPORT.md for actual final verification and delivery boundaries.
+
+## December 19, 2026
+
+ENG-037 (TESTED, d6cae71): overdue scheduled cancellation checked before collection; Billing period labels corrected. Evidence: 34 passing focused tests including restricted PostgreSQL and actual mobile Chromium. Broader regression/CI pending. ENG-038: governance pack installed, 11 files, no conflicts or CI changes. Separate tasks/checkpoint in `.agents/tasks/veltra-development`. Fixed requirement inventories unchanged. See VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md.
+
+ENG-039 (TESTED slice): corrected Windows abrupt-death fixture to assert actual lock-owner PID; runtime suite now included in existing Windows CI. Corrective runtime suite 10 passed; expanded Windows command 33 passed. Earlier billing CI d6cae71 passed 568 full PostgreSQL/Linux tests and 23 Windows tests; latest-head CI pending. Local full-run failure and correction are retained separately in the delivery report.

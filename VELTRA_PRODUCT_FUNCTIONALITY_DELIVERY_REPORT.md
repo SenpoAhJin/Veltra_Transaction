@@ -19,6 +19,7 @@ Implementation: `backend/billing.py`, `backend/ui/operations.js`. Regressions: `
 - Actual Chromium 390 x 844 journey creates persisted synthetic overdue billing records, schedules cancellation through the UI, changes retry scenario, advances the clock and observes cancellation without collection or overflow. Screenshot: ignored `.artifacts/subscription-cancellation/billing-390.png` in the original workspace after the final run.
 - Initial focused integration run: 7 failed, 27 passed. Six failures were caused by disposable-cluster trust authentication allowing stale passwords; corrected to SCRAM. One browser selector assumed sentence case instead of the rendered title case; corrected case-insensitively. No assertions were removed.
 - Isolated clone source validation passed: 152 Python modules, 16 JavaScript files, whitespace and historical credential patterns. The original workspace history scan remains flagged by pre-existing local audit content.
+- Initial broad run without PostgreSQL configuration: **477 passed, 88 skipped**, one warning, 539.83 seconds. It started before the fix and is not final acceptance. Latest UI-label follow-up: **7 passed**, one warning (billing plus actual mobile browser).
 - Full PostgreSQL-enabled regression and PR CI are pending; do not infer full acceptance from the focused total. Overlapping results must not be added.
 
 ## Governance and delivery

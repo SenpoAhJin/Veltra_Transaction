@@ -39,6 +39,7 @@ def test_overdue_cancellation_from_billing_console(browser_app):
         page.reload()
         expect(page.locator("#loading")).to_be_hidden()
         expect(page.locator("#content")).to_contain_text("Canceled ")
+        expect(page.locator("#content")).to_contain_text("Automatic retries stopped")
         expect(page.get_by_role("button", name=re.compile("^Cancel now$", re.I))).to_have_count(0)
         rows = context.request.get(url + "/v1/invoices", headers=headers).json()
         assert len(rows) == 1 and rows[0]["status"] == "open" and rows[0]["attempt_count"] == 1

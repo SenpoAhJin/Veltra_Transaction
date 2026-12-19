@@ -268,7 +268,9 @@
     });
     if(!invoices.length)bills.append(empty(VeltraBrand.text("No invoices yet.")));
     invoices.forEach(i=>{const row=rec(i.invoice_number,money(i.total,i.currency),i.status);
-      row.append(el('p','Attempts: '+i.attempt_count+' · Retry: '+displayDate(i.next_payment_attempt_at)));
+      const linkedSubscription=subs.find(s=>s.id===i.subscription_id);
+      const retryLabel=linkedSubscription?.status==='canceled'?'Automatic retries stopped':'Retry: '+displayDate(i.next_payment_attempt_at);
+      row.append(el('p','Attempts: '+i.attempt_count+' · '+retryLabel));
       row.append(button('Invoice Details',()=>detail('Invoice '+i.invoice_number,{ID:i.id,Customer:customers.find(c=>c.id===i.customer_id)?.name||'Customer details unavailable',Total:money(i.total),Lines:i.lines,'Payment ID':i.payment_intent_id}),true));
       const msg=feedback(row);
       if(['open','past_due'].includes(i.status))for(const scenario of ['tok_success','tok_declined']){

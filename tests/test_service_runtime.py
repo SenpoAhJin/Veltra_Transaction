@@ -92,14 +92,18 @@ def test_supervisor_restarts_real_crashed_child_and_stops_owned_process(tmp_path
 def test_duplicate_process_lock_is_released_after_abrupt_exit(tmp_path):
     lock = tmp_path / 'worker.lock'
     marker = tmp_path / 'ready'
-    code = ('from pathlib import Path; import time; from backend.service_runtime import instance_lock; '
+    code = ('from pathlib import Path; import os,time; from backend.service_runtime import instance_lock; '
             f'lock=instance_lock(Path({str(lock)!r})); lock.__enter__(); '
-            f'Path({str(marker)!r}).write_text("ready"); time.sleep(60)')
-    child = subprocess.Popen([sys.executable, '-c', code], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            f'Path({str(marker)!r}).write_text(str(os.getpid())); time.sleep(60)')
+    # Windows venv python.exe is a redirector: its PID can differ from the
+    # interpreter holding the lock. Kill the actual owned lock process here.
+    executable = sys._base_executable if os.name == 'nt' else sys.executable
+    child = subprocess.Popen([executable, '-c', code], creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     try:
         deadline = time.monotonic() + 10
         while not marker.exists() and time.monotonic() < deadline: time.sleep(.05)
         assert marker.exists()
+        assert int(marker.read_text()) == child.pid
         from backend.service_runtime import instance_lock
         with pytest.raises(OSError):
             with instance_lock(lock): pass

@@ -7,23 +7,33 @@
   "active_task_id": null,
   "completed_task_ids": [
     "ENG-037",
-    "ENG-038"
+    "ENG-038",
+    "ENG-039"
   ],
   "verified_commits": [
     "11585ca",
-    "d6cae71"
+    "d6cae71",
+    "6a90ab9"
   ],
   "pending_prs": [
     2
   ],
   "latest_test_results": {
     "focused_passed": 34,
-    "focused_failed": 0,
-    "warnings": 1,
-    "full_regression": "running"
+    "ui_followup_passed": 7,
+    "local_full_passed": 567,
+    "local_full_failed": 1,
+    "local_full_skipped": 0,
+    "failure": "Windows crash test targeted virtual-environment launcher rather than asserting owner PID",
+    "runtime_corrective_passed": 10,
+    "expanded_windows_command_passed": 33,
+    "full_rerun_after_fixture_correction": false,
+    "warning": "Starlette/AnyIO deprecation"
   },
   "migration_head": "0021_account_challenges",
-  "outstanding_defects": [],
+  "outstanding_defects": [
+    "No unresolved reproduced assertion after targeted correction; final exact-head CI still required"
+  ],
   "external_blockers": [
     "Independent human review",
     "Commercial/provider/production approvals"
@@ -32,7 +42,12 @@
   "next_feasible_task": "Next-cycle subscription price changes with persisted history and concurrency acceptance",
   "last_verified_ci_run": {
     "id": 50471074259,
-    "status": "in_progress"
+    "sha": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
+    "status": "success",
+    "postgres_suite_passed": 568,
+    "windows_cli_passed": 23,
+    "private_deployment_smoke": "passed"
   },
-  "live_processing": false
+  "live_processing": false,
+  "latest_head_ci": "pending; query PR #2 checks before merging"
 }

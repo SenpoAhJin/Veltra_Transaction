@@ -6,7 +6,7 @@
       "business_purpose": "Stop automatic collection after scheduled subscription cancellation",
       "user_benefit": "Scheduled cancellation takes effect even when an invoice is overdue",
       "current_implementation": "Cancellation checked before overdue retries; unpaid history retained; Ends/Canceled UI labels",
-      "missing_behavior": "Broader full-suite and exact PR CI evidence pending",
+      "missing_behavior": "Final exact-head CI and independent review",
       "implementation_files": [
         "backend/billing.py",
         "backend/ui/operations.js"
@@ -25,13 +25,15 @@
         "restricted PostgreSQL journey",
         "390x844 Chromium UI"
       ],
-      "progress": "34 focused tests passed; full regression running",
+      "progress": "34 focused tests passed; UI follow-up 7 passed; prior billing CI full suite 568 passed; local full failure and fixture correction recorded separately",
       "status": "TESTED",
       "commit": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
       "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
       "ci_evidence": {
-        "run": 50471074259,
-        "status": "in_progress"
+        "verified_billing_run": 50471074259,
+        "verified_billing_sha": "d6cae71",
+        "status": "success",
+        "latest_head_status": "pending"
       },
       "known_limitations": "Manual invoice payment remains independent; broad plan changes not implemented",
       "remaining_external_approval": "Human review; no production activation"
@@ -73,6 +75,42 @@
       },
       "known_limitations": "Templates do not enforce repository rules",
       "remaining_external_approval": "Owner policy decision for enforced protection"
+    },
+    {
+      "requirement_id": "ENG-039",
+      "subsystem": "Windows runtime acceptance",
+      "business_purpose": "Verify abrupt-death lock release on the actual owned process",
+      "user_benefit": "More reliable worker-recovery evidence on Windows",
+      "current_implementation": "Direct base interpreter for Windows lock fixture; assert lock-owner PID; runtime suite added to Windows CI",
+      "missing_behavior": "Final exact-head CI and independent review",
+      "implementation_files": [
+        "tests/test_service_runtime.py",
+        ".github/workflows/ci.yml"
+      ],
+      "database_changes": null,
+      "api_changes": null,
+      "ui_changes": null,
+      "financial_effects": null,
+      "security_risk": "No production lock/authentication changes",
+      "dependencies": "Windows Python interpreter process identity",
+      "engineering_effort": "S",
+      "acceptance_test": "Held lock rejects duplicate; actual owner death releases lock; all runtime and Windows CLI tests pass",
+      "evidence_artifact": "tests/test_service_runtime.py; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
+      "test_cases": [
+        "Reproduced full-run failure in isolation",
+        "Compared launcher/lock-owner PID",
+        "10 runtime tests",
+        "33 Windows CLI/runtime tests"
+      ],
+      "progress": "TESTED slice; final CI pending",
+      "status": "TESTED",
+      "commit": "HEAD",
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
+      "ci_evidence": {
+        "status": "pending"
+      },
+      "known_limitations": "Full local suite not rerun after fixture correction; production process-tree supervision is not redesigned",
+      "remaining_external_approval": "Independent human review"
     }
   ]
 }

@@ -1,0 +1,7 @@
+# Proposed review ownership; verify the account has review permissions.
+* @SenpoAhJin
+.github/workflows/ @SenpoAhJin
+scripts/postgres_*.sql @SenpoAhJin
+backend/billing* @SenpoAhJin
+backend/platform_fees.py @SenpoAhJin
+backend/security* @SenpoAhJin

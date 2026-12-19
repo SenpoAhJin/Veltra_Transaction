@@ -254,7 +254,8 @@
     const subscriptions=box('Subscriptions'),bills=box('Recent Invoices');
     if(!subs.length)subscriptions.append(empty(VeltraBrand.text("No subscriptions yet.")));
     subs.forEach(s=>{const price=prices.find(p=>p.id===s.price_id),customer=customers.find(c=>c.id===s.customer_id);
-      const row=rec(customer?.name||'Customer details unavailable',(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+'Renews '+displayDate(s.current_period_end),s.status);
+      const periodLabel=s.status==='canceled'?'Canceled ':s.cancel_at_period_end?'Ends ':'Renews ';
+      const row=rec(customer?.name||'Customer details unavailable',(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+periodLabel+displayDate(s.status==='canceled'?s.canceled_at:s.current_period_end),s.status);
       row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+VeltraBrand.text(" · Cancel at period end: ")+(s.cancel_at_period_end?'Yes':'No')));
       if(s.status!=='canceled'){
         const msg=feedback(row);

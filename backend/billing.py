@@ -200,6 +200,16 @@ def process_due_subscriptions(db: Session, merchant_id: str, now: datetime) -> i
     ).order_by(Subscription.current_period_end).with_for_update()).all()
     created_or_retried = 0
     for subscription in subscriptions:
+        period_end = aware(subscription.current_period_end)
+        # Scheduled cancellation takes precedence over collecting overdue invoices.
+        # Keep the unpaid invoice as history, but do not automatically retry it
+        # after the subscription's effective cancellation boundary.
+        if subscription.cancel_at_period_end and period_end <= now:
+            subscription.status = "canceled"
+            subscription.canceled_at = period_end
+            subscription.next_payment_attempt_at = None
+            event(db, merchant_id, "customer.subscription.canceled", {"subscription_id": subscription.id})
+            continue
         if subscription.status == "past_due":
             retry_at = aware(subscription.next_payment_attempt_at) if subscription.next_payment_attempt_at else None
             if retry_at is None or retry_at > now:
@@ -213,14 +223,7 @@ def process_due_subscriptions(db: Session, merchant_id: str, now: datetime) -> i
                 created_or_retried += 1
             continue
 
-        period_end = aware(subscription.current_period_end)
         while period_end <= now and subscription.status == "active":
-            if subscription.cancel_at_period_end:
-                subscription.status = "canceled"
-                subscription.canceled_at = period_end
-                subscription.next_payment_attempt_at = None
-                event(db, merchant_id, "customer.subscription.canceled", {"subscription_id": subscription.id})
-                break
             period_start = period_end
             price = db.scalar(select(Price).where(
                 Price.id == subscription.price_id,

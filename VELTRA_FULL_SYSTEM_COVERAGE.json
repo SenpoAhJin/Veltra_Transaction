@@ -548,6 +548,80 @@
       "status": "TESTED",
       "commit": "security and recovery delivery",
       "remaining_external_approval": "No user-key rotation authorized or performed"
+    },
+    {
+      "requirement_id": "ENG-037",
+      "subsystem": "Billing cancellation",
+      "business_purpose": "Stop automatic collection after scheduled subscription cancellation",
+      "user_benefit": "Scheduled cancellation takes effect even when an invoice is overdue",
+      "current_implementation": "Cancellation checked before overdue retries; unpaid history retained; Ends/Canceled UI labels",
+      "missing_behavior": "Broader full-suite and exact PR CI evidence pending",
+      "implementation_files": [
+        "backend/billing.py",
+        "backend/ui/operations.js"
+      ],
+      "database_changes": null,
+      "api_changes": "Existing POST /v1/billing/clock/advance behavior corrected",
+      "ui_changes": "/billing cancellation date and period labels",
+      "financial_effects": "Prevents automatic post-boundary capture; no refund/debt forgiveness",
+      "security_risk": "Existing tenant scope and locks retained",
+      "dependencies": "Existing subscription clock and row locks",
+      "engineering_effort": "S",
+      "acceptance_test": "Overdue cancellation preserves attempts, creates no ledger entries, remains canceled on replay; real mobile interaction",
+      "evidence_artifact": "tests/test_billing.py; tests/test_subscription_cancellation_postgres.py; tests/test_subscription_cancellation_browser.py",
+      "test_cases": [
+        "SQLite persisted API journey",
+        "restricted PostgreSQL journey",
+        "390x844 Chromium UI"
+      ],
+      "progress": "34 focused tests passed; full regression running",
+      "status": "TESTED",
+      "commit": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
+      "ci_evidence": {
+        "run": 50471074259,
+        "status": "in_progress"
+      },
+      "known_limitations": "Manual invoice payment remains independent; broad plan changes not implemented",
+      "remaining_external_approval": "Human review; no production activation"
+    },
+    {
+      "requirement_id": "ENG-038",
+      "subsystem": "GitHub governance",
+      "business_purpose": "Make changes reviewable with preserved CI",
+      "user_benefit": "PR/issue templates and documented release boundaries",
+      "current_implementation": "11 missing files installed after zero-conflict dry run",
+      "missing_behavior": "Enforced main protection and independent reviewer approval",
+      "implementation_files": [
+        ".github/CODEOWNERS",
+        ".github/ISSUE_TEMPLATE",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        "docs"
+      ],
+      "database_changes": null,
+      "api_changes": null,
+      "ui_changes": null,
+      "financial_effects": null,
+      "security_risk": "Existing tenant scope and locks retained",
+      "dependencies": "Existing subscription clock and row locks",
+      "engineering_effort": "S",
+      "acceptance_test": "Installer review, dry run and apply show 11 additions, no conflicts; CI file unchanged",
+      "evidence_artifact": "VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
+      "test_cases": [
+        "Installer dry run/apply",
+        "git diff review",
+        "GitHub permissions/protection/ruleset reads"
+      ],
+      "progress": "Installed and committed",
+      "status": "TESTED",
+      "commit": "11585ca",
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
+      "ci_evidence": {
+        "run": 50471074259,
+        "status": "in_progress"
+      },
+      "known_limitations": "Templates do not enforce repository rules",
+      "remaining_external_approval": "Owner policy decision for enforced protection"
     }
   ]
 }

@@ -1,3 +1,7 @@
+## December 19, 2026 ? bounded billing delivery
+
+Fixed scheduled cancellation of overdue subscriptions before automatic invoice retries; Billing shows Ends/Canceled dates. Added persisted SQLite, restricted PostgreSQL and mobile Chromium regressions. Installed the inspected GitHub governance pack; existing CI unchanged. No migration or live-payment activation.
+
 ## 2026-12-18 Merchant Acceptance Engineering
 
 - Added recoverable synthetic identity steps and evidence-before-creation dispute guidance, with atomic optional initial evidence and serialized reference replay.

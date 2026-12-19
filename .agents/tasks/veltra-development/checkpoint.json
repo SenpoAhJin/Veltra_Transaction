@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-19",
+  "timezone": "Asia/Manila",
+  "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
+  "original_workspace_sha": "70681baca2fd26918834f90dedadcee152d67773",
+  "branch": "fix/subscription-cancellation-delivery",
+  "active_task_id": null,
+  "completed_task_ids": [
+    "ENG-037",
+    "ENG-038"
+  ],
+  "verified_commits": [
+    "11585ca",
+    "d6cae71"
+  ],
+  "pending_prs": [
+    2
+  ],
+  "latest_test_results": {
+    "focused_passed": 34,
+    "focused_failed": 0,
+    "warnings": 1,
+    "full_regression": "running"
+  },
+  "migration_head": "0021_account_challenges",
+  "outstanding_defects": [],
+  "external_blockers": [
+    "Independent human review",
+    "Commercial/provider/production approvals"
+  ],
+  "local_history_warning": "Original local audit commits retained on main; credential-like history content excluded from PR",
+  "next_feasible_task": "Next-cycle subscription price changes with persisted history and concurrency acceptance",
+  "last_verified_ci_run": {
+    "id": 50471074259,
+    "status": "in_progress"
+  },
+  "live_processing": false
+}

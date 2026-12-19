@@ -20,7 +20,7 @@ def test_reset_is_consumed_once_under_concurrent_requests(postgres_api,tmp_path,
     assert c.post('/v1/auth/login',json={'email':email,'password':'new-synthetic-password-123'}).status_code==200
 
 
-def test_pg_export_pages_are_authorized_and_bounded(postgres_api):
+def test_pg_export_pages_are_authorized_and_bounded(postgres_api,monkeypatch):
     c=postgres_api;auth=_register(c);other=_register(c)
     for _ in range(3):
         assert c.post('/v1/customers',headers=auth,json={'name':'Synthetic','email':uuid4().hex+'@example.test'}).status_code==201
@@ -35,6 +35,20 @@ def test_pg_export_pages_are_authorized_and_bounded(postgres_api):
     second=c.get(path+'customers?limit=2&after='+page.json()['next'],headers=auth).json()
     assert len(second['data'])==1 and second['next'] is None
     assert not ({r['id'] for r in page.json()['data']} & {r['id'] for r in second['data']})
+    subject=page.json()['data'][0]['id']
+    request=c.post('/v1/privacy/requests',headers=auth,json={'reason':'Synthetic customer access','customer_id':subject,'kind':'customer_export'}).json()
+    body={'reason':'Synthetic ownership reviewed','password':'concurrency-password-123','evidence_reference':'syn_authority'}
+    assert c.post('/v1/privacy/requests/'+request['id']+'/verify',headers=auth,json=body).status_code==200
+    scoped=c.post('/v1/privacy/exports',headers=auth,json={'reason':'Verified synthetic subject export','request_id':request['id']}).json()
+    subject_path='/v1/privacy/exports/'+scoped['id']+'/'
+    scoped_page=c.get(subject_path+'customers',headers=auth).json()
+    assert [r['id'] for r in scoped_page['data']]==[subject]
+    assert c.get(subject_path+'refunds',headers=auth).status_code==404
+    from backend.app import utcnow
+    from datetime import timedelta
+    monkeypatch.setattr('backend.privacy_exports.utcnow',lambda:utcnow()+timedelta(minutes=21))
+    assert c.get(path+'customers',headers=auth).status_code==410
+    assert c.get(subject_path+'customers',headers=auth).status_code==410
 
 
 def test_hold_and_anonymization_share_customer_lock(postgres_api):

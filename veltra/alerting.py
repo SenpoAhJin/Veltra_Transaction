@@ -26,8 +26,10 @@ class LocalAlertSink:
         self.directory=private_directory(directory)
 
     def emit(self,event):
-        if set(event)!={'code','count','time'} or event['code'] not in CODES:
+        if (set(event)!={'code','count','time'} or event['code'] not in CODES
+                or type(event['count']) is not int or not 0<=event['count']<=10**12):
             raise ValueError('Unexpected alert fields')
+        event={**event,'time':datetime.fromisoformat(event['time']).isoformat()}
         path=self.directory/'alerts.jsonl'
         if path.is_symlink():raise ValueError('Symlink alert sink refused')
         fd=os.open(path,os.O_WRONLY|os.O_APPEND|os.O_CREAT,0o600)

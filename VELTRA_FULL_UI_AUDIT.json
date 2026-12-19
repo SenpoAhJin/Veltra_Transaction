@@ -50,8 +50,12 @@
       "javascript": "backend/ui/access.js",
       "layout": "Dedicated checkout/access/developer view",
       "source_api_literals": [
+        "/v1/auth/email-verification",
         "/v1/auth/login",
+        "/v1/auth/password-recovery",
+        "/v1/auth/password-reset",
         "/v1/auth/register",
+        "/v1/auth/verify-email",
         "/v1/me",
         "/v1/onboarding",
         "/v1/security/mfa/enable",
@@ -627,10 +631,22 @@
         "/v1/customers",
         "/v1/privacy",
         "/v1/privacy/customers/",
-        "/v1/privacy/export"
+        "/v1/privacy/export",
+        "/v1/privacy/exports",
+        "/v1/privacy/exports/",
+        "/v1/privacy/requests",
+        "/v1/privacy/requests/"
       ],
       "source_field_labels": [
-        "Privacy Action Reason"
+        "Privacy Action Reason",
+        "Paginated Export Reason",
+        "Export Record Type",
+        "Request Customer",
+        "Requested Action",
+        "Customer Request Reason",
+        "Confirm Your Password",
+        "MFA Or Recovery Code",
+        "Authority Review Reason"
       ],
       "permission_boundary": "Backend session, tenant, role and scope enforcement remains authoritative; navigation grants no access.",
       "financial_consequences": "Synthetic records only. Existing API rules govern any capture, refund, allocation, import or payout mutation.",

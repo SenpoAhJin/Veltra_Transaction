@@ -147,6 +147,7 @@
       root.append(button('Continue',()=>guarded(async()=>{await restore();if(orientation.applicable&&!orientation.completed){if(orientation.step===2)orientation=await request('/v1/onboarding',{action:'review_security'},true);show('onboarding');}else workspace();})));
     }
     const languageLabel=node('label','Message Language'),language=node('select');
+    language.setAttribute('aria-label','Message Language');
     for(const [value,label] of [['en','English'],['tl','Tagalog'],['mix','Taglish']]){const option=node('option',label);option.value=value;language.append(option);}
     language.value=localStorage.getItem('veltra_guidance_language')||'en';language.onchange=()=>{localStorage.setItem('veltra_guidance_language',language.value);};languageLabel.append(language);root.append(languageLabel);
     window.scrollTo(0,0);
@@ -158,7 +159,7 @@
     if(resetToken){show('password-reset');return;}
     if(verifyToken){show('verify-email');return;}
     if(token&&params.get('screen')==='email-verification'){await restore();show('email-verification');return;}
-    if(token){try{await restore();}catch(error){show('signin');throw error;}if(params.get('screen')==='enroll')show('enroll');else if(orientation.applicable&&!orientation.completed)show('onboarding');else workspace();}
+    if(token){try{await restore();}catch(error){show('signin');throw error;}if(resetToken||verifyToken){show(resetToken?'password-reset':'verify-email');return;}if(params.get('screen')==='enroll')show('enroll');else if(orientation.applicable&&!orientation.completed)show('onboarding');else workspace();}
     else show(['signin','register','recovery-info'].includes(params.get('screen'))?params.get('screen'):'welcome');
   });
 })();

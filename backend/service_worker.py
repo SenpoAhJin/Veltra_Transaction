@@ -34,7 +34,8 @@ def validate_database(factory, kind):
                 secrets_visible = db.scalar(text("""SELECT EXISTS (
                     SELECT 1 FROM pg_tables WHERE schemaname='public'
                     AND tablename IN ('users','sessions','mfa_credentials','api_credentials','account_challenges','webhook_endpoints')
-                    AND has_table_privilege(current_user, quote_ident(schemaname)||'.'||quote_ident(tablename), 'SELECT,INSERT,UPDATE,DELETE'))"""))
+                    AND (has_table_privilege(current_user, quote_ident(schemaname)||'.'||quote_ident(tablename), 'SELECT,INSERT,UPDATE,DELETE')
+                         OR has_any_column_privilege(current_user, quote_ident(schemaname)||'.'||quote_ident(tablename), 'SELECT,INSERT,UPDATE')))"""))
                 mutable_ledger = db.scalar(text("""SELECT EXISTS (
                     SELECT 1 FROM pg_tables WHERE schemaname='public'
                     AND tablename IN ('ledger_entries','ledger_transactions')

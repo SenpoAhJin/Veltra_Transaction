@@ -101,7 +101,7 @@ def test_dedicated_inbox_login_is_assigned_and_cannot_read_secrets(postgres_api,
         assert fees['total_platform_fees']==2000 and fees['allocations'][0]['seller_amount']==98000
         assert checked(c.get('/v1/operations/integrity',headers=auth))['anomalies']==[]
         for sql in ['SELECT password_hash FROM users','SELECT business_label FROM verification_cases',
-                    'SELECT * FROM sessions','UPDATE ledger_entries SET amount=1',
+                    'SELECT * FROM sessions','SELECT * FROM account_challenges','UPDATE ledger_entries SET amount=1',
                     'SET ROLE veltra_runtime','SET ROLE veltra_worker',
                     "UPDATE verification_cases SET state='VERIFIED'",'DELETE FROM ledger_entries',
                     'INSERT INTO inbox_worker_assignments SELECT current_user,id FROM merchants']:
@@ -116,13 +116,13 @@ def test_dedicated_inbox_login_is_assigned_and_cannot_read_secrets(postgres_api,
         with factory() as db:assert db.execute(text('SELECT id FROM payment_intents')).all()==[]
         with pytest.raises(DBAPIError):process_once(factory,merchant=other_id)
         with admin.begin() as db:
-            db.execute(text('GRANT SELECT ON sessions TO '+login))
+            db.execute(text('GRANT SELECT (token_hash) ON sessions TO '+login))
         try:
             with monkeypatch.context() as scoped:
                 scoped.setenv('INBOX_DATABASE_URL',url.render_as_string(hide_password=False))
                 with pytest.raises(ValueError,match='privilege drift'):validate_database(factory,'inbox')
         finally:
-            with admin.begin() as db:db.execute(text('REVOKE SELECT ON sessions FROM '+login))
+            with admin.begin() as db:db.execute(text('REVOKE SELECT (token_hash) ON sessions FROM '+login))
         # Operator changes only this disposable login; existing pool is retired.
         replacement=uuid4().hex+uuid4().hex
         with admin.begin() as db:db.execute(text('ALTER ROLE '+login+" PASSWORD '"+replacement+"'"))

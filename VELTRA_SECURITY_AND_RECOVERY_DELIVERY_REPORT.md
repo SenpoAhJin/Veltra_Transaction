@@ -1,6 +1,6 @@
 # Veltra Security And Recovery Delivery Report
 
-December 18, 2026, Asia/Manila. Starting commit `c550d1e0c1a393cc9bffd23fc8e757190c93712c`; fetched `origin/main` matched. The five original untracked user items and existing user databases/keys are preserved. Live processing remains disabled. This is a bounded engineering delivery; the complete Milestone 7 acceptance remains PARTIAL for the gaps below.
+Started December 18; finalized December 19, 2026, Asia/Manila. Starting commit `c550d1e0c1a393cc9bffd23fc8e757190c93712c`; fetched `origin/main` matched. The five original untracked user items and existing user databases/keys are preserved. Live processing remains disabled. This is a bounded engineering delivery; the complete Milestone 7 acceptance remains PARTIAL for the gaps below.
 
 ## Persistent Local Custody
 
@@ -34,9 +34,9 @@ Owner-only `/v1/operations/security` supplies one-hour counts of known-account a
 
 Dedicated inbox acceptance now detects unexpected secret-table or mutable-ledger grants. Tests replace only disposable SCRAM passwords, retire the old pool, reject a fresh connection with the old password, restart with the replacement and verify no duplicate capture. The assignment/role/ledger/secret denials and all six synthetic methods remain covered. Container smoke now provisions its own new assigned inbox login and private inbox-only environment file. Images carry a build revision, and the smoke checks revision, readiness and worker crash/restart before retaining a redacted report.
 
-Local Docker daemon access was unavailable. A previous-image container rollback was not demonstrated. Migration-head readiness rejects incompatible images; this is a precondition, not evidence of a completed rollback. OS reboot, remote deployment and production credential rotation remain outside this run.
+Local Docker daemon access was unavailable. GitHub CI for `491b79b` passed private deployment, assigned inbox capture, crash/restart and integrity checks. It correctly refused rollback to `c550d1e` because that image expects migration 0020. The final push runs the retained same-schema prior-image rollback path; its exact result is verified separately in the delivery response. No migration downgrade is attempted. OS reboot, remote deployment and production credential rotation remain outside this run.
 
-The disposable PostgreSQL drill sealed a dump with authenticated metadata, schema and versioned backup/MFA dependencies, reopened separately retained local recovery files, restored only a newly created target, compared all 55 table digests and verified financial/RLS/expired-lease recovery and MFA decryption. Observed restore: **1.38 seconds**; total drill **13.11 seconds**. Source and target remain separate. These are local synthetic timings, not production RPO/RTO, independent custody or off-site durability.
+The disposable PostgreSQL drill sealed a dump with authenticated metadata, schema and versioned backup/MFA dependencies, reopened separately retained local recovery files, restored only a newly created target, compared all 55 table digests and verified financial/RLS/expired-lease recovery and MFA decryption. The final repeat used the recovered MFA file in a new verification process: observed restore **2.74 seconds**, total drill **15.66 seconds**. The earlier repeat observed 1.38/13.11 seconds; these are separate runs. Source and target remain separate. These are local synthetic timings, not production RPO/RTO, independent custody or off-site durability.
 
 ## Executed Evidence
 
@@ -44,7 +44,9 @@ Independent baseline checkout `c550d1e`: **16 passed** in 11.07 seconds across a
 
 New focused verification: **19 passed** in 39.27 seconds across recovery/custody, restricted PostgreSQL reset consumption/privacy holds/export pages and Chromium. Focused totals overlap the full suite. Dedicated six-method SCRAM/grant-drift/password-replacement cases separately passed in 8.93 seconds.
 
-Final full regression and exact-tree Git/CI evidence are recorded after execution in TEST_RESULTS.md and the delivery response. An earlier full run was deliberately interrupted after code refinements; it is not a passing result.
+Local full regression: **565 passed, 0 failed, 0 skipped**, 796.73 seconds, one upstream Starlette/AnyIO warning. Command: `.venv312/Scripts/python.exe -m pytest -q --junitxml=.artifacts/security-recovery/final-regression.xml`, with disposable restricted API/outbound roles and owner provisioning URL. The run began before final password-proof, column-grant drift, access navigation/language and alert-validation refinements; focused verification covers those changes and exact-tree CI verifies the pushed tree. An earlier full run was interrupted and is not a passing result.
+
+First pushed implementation `491b79b`: [GitHub Actions 50239440404](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50239440404) passed **565 tests** in 476.22 seconds, Windows CLI and private deployment smoke. Final follow-up checks passed eight recovery/zoom/language browser cases, three restricted PostgreSQL recovery/privacy cases, six dedicated SCRAM/column-grant-drift cases and eight security/custody/alert/session cases. These overlap the full suite and must not be added together. The final remote SHA and exact-tree workflow result are verified in the delivery response.
 
 Chromium exercises recovery and verification at 320×720, 360×800, 375×812, 390×844, 414×896, 430×932 and 1440×900. Native `chrome.tabs.setZoom` at 100/200/400 percent verifies device-pixel-ratio changes and overflow on nine access/security/privacy/identity/dispute/payment entry views. This is actual browser zoom, not CSS zoom or a substituted narrow viewport. PNGs and observations remain under ignored `.artifacts/security-recovery/`. Existing role/state/financial/browser suites continue separately. Empty entry views and overflow checks do not establish every populated state, focus sequence, complex-background contrast or touch-target exception. Global custody is an operator CLI, with no merchant key-rotation UI. Qualified screen-reader and independent accessibility review remain OPEN.
 
@@ -52,10 +54,10 @@ English/Tagalog/Taglish fixed dynamic messages cover recovery, password change, 
 
 ## Remaining Acceptance And Release Boundary
 
-Production KMS/provider adapters, approved real email/recovery policy, address changes, complete cookie/CSRF migration, consistent large-data export snapshots, independent privacy/legal review, previous-image rollout/rollback, sustained mixed inbox/outbound load, exhaustive deterministic financial interleavings, consolidated scheduled alert evaluation, all populated accessibility states and qualified manual reviews remain unfinished. Existing financial tests cover capture/refund, invoice cancellation, subscription renewal/retry/cancel, payout/refund, reconciliation/refund, merchant restriction, fee snapshots and worker restarts; they are not proof of every schedule.
+Production KMS/provider adapters, approved real email/recovery policy, address changes, complete cookie/CSRF migration, consistent large-data export snapshots, independent privacy/legal review, rollback across differing migration heads, sustained mixed inbox/outbound load, exhaustive deterministic financial interleavings, consolidated scheduled alert evaluation, all populated accessibility states and qualified manual reviews remain unfinished. Existing financial tests cover capture/refund, invoice cancellation, subscription renewal/retry/cancel, payout/refund, reconciliation/refund, merchant restriction, fee snapshots and worker restarts; they are not proof of every schedule.
 
 The fixed inventories remain **35/38 original and 45/48 expanded**. VLT-033, VLT-035 and VLT-038 remain PARTIAL. Legal/commercial/provider/security/off-site/on-call approvals remain external OPEN/BLOCKED gates. No automated result authorizes live rails.
 
 ## Git Delivery
 
-Normal commits and a non-force push to `main` are authorized. Exact ending SHA, remote equality and GitHub Actions outcomes are reported only after verification. No successful push or CI result is anticipated by this document.
+Implementation commit `491b79b9dbf95b6af1d24e98ed31e4a9470070d2` was normally pushed to `main` and passed CI. A normal follow-up commit records the final refinements and evidence. Its ending SHA, remote equality and workflow outcome are verified in the delivery response; this document does not predict a successful future check.

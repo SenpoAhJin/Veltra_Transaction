@@ -19,9 +19,11 @@ def test_password_reset_and_verification(browser_app,width,height):
         registered=context.request.post(url+'/v1/auth/register',data={'merchant_name':'Synthetic recovery','email':email,'password':'synthetic-recovery-password'}).json()
         auth={'Authorization':'Bearer '+registered['access_token']}
         page.goto(url+'/access?screen=recovery-info')
+        language=['en','tl','mix'][[w for w,h in SIZES].index(width)%3]
+        page.get_by_label('Message Language',exact=True).select_option(language)
         page.get_by_label('Email Address',exact=True).fill(email)
         page.get_by_role('button',name='Request Password Reset',exact=True).click()
-        expect(page.locator('#authmsg')).to_contain_text('If eligible')
+        expect(page.locator('#authmsg')).to_contain_text({'en':'If eligible','tl':'Kung maaari','mix':'Kung eligible'}[language])
         token=message(work/'fake-mail','password_reset')
         page.goto(url+'/access#password_reset='+token)
         expect(page.locator('#access-title')).to_have_text('Choose A New Password')
@@ -34,7 +36,7 @@ def test_password_reset_and_verification(browser_app,width,height):
         page.get_by_label('Confirm Password',exact=True).fill('changed-synthetic-password')
         page.get_by_role('button',name='Change Password',exact=True).focus()
         page.keyboard.press('Enter')
-        expect(page.locator('#authmsg')).to_contain_text('Password changed')
+        expect(page.locator('#authmsg')).to_contain_text({'en':'Password changed','tl':'Napalitan','mix':'Changed na'}[language])
         assert context.request.get(url+'/v1/me',headers=auth).status==401
         logged=context.request.post(url+'/v1/auth/login',data={'email':email,'password':'changed-synthetic-password'}).json()
         newauth={'Authorization':'Bearer '+logged['access_token']}
@@ -42,7 +44,7 @@ def test_password_reset_and_verification(browser_app,width,height):
         verification=message(work/'fake-mail','verify_email')
         page.goto(url+'/access#verify_email='+verification)
         page.get_by_role('button',name='Confirm Email',exact=True).click()
-        expect(page.locator('#authmsg')).to_contain_text('Email verified')
+        expect(page.locator('#authmsg')).to_contain_text({'en':'Email verified','tl':'Nakumpirma','mix':'Verified na'}[language])
         assert '#' not in page.url
         assert context.request.get(url+'/v1/auth/email-verification',headers=newauth).json()['email_verified']
     finally:context.close()
@@ -69,15 +71,20 @@ def test_native_browser_zoom_recovery(browser_app,tmp_path):
             page.evaluate('(token)=>localStorage.setItem("veltra_token",token)',token)
             if route=='/access?screen=recovery-info':page.evaluate('localStorage.removeItem("veltra_token")')
             page.goto(url+route)
+            if '#password_reset=' in route:expect(page.locator('#access-title')).to_have_text('Choose A New Password')
+            if '#verify_email=' in route:expect(page.locator('#access-title')).to_have_text('Verify Your Email')
+            if 'screen=recovery-info' in route:expect(page.locator('#access-title')).to_have_text('Account Recovery')
+            if 'screen=enroll' in route:expect(page.locator('#access-title')).to_have_text('Set Up MFA')
             if route in ['/security','/privacy','/identity','/disputes','/payments']:
                 expect(page.locator('#loading')).to_be_hidden()
             for zoom in (1,2,4):
                 worker.evaluate('async ({origin,zoom})=>{const tabs=await chrome.tabs.query({});const tab=tabs.find(t=>t.url.startsWith(origin));await chrome.tabs.setZoom(tab.id,zoom);}',{'origin':url,'zoom':zoom})
                 page.wait_for_function('(expected)=>Math.abs(devicePixelRatio-expected)<.02',arg=base*zoom)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(route,zoom)
-                safe=route.split('#')[0].replace('/','_').replace('?','_').replace('=','_')
-                page.screenshot(path=str(__import__('pathlib').Path('.artifacts/security-recovery')/(safe+'-'+str(zoom)+'.png')),full_page=True)
-                observations.append({'route':route.split('#')[0],'zoom':zoom,'devicePixelRatio':page.evaluate('devicePixelRatio'),'layout_width':page.evaluate('innerWidth')})
+                view=route.split('#')[0]+('#password_reset' if '#password_reset=' in route else '#verify_email' if '#verify_email=' in route else '')
+                safe=view.replace('/','_').replace('?','_').replace('=','_').replace('#','_')
+                page.screenshot(path=str(__import__('pathlib').Path('.artifacts/security-recovery')/(safe+'-'+str(zoom)+'.png')),full_page=False)
+                observations.append({'route':view,'zoom':zoom,'devicePixelRatio':page.evaluate('devicePixelRatio'),'layout_width':page.evaluate('innerWidth')})
         artifact=__import__('pathlib').Path('.artifacts/security-recovery');artifact.mkdir(exist_ok=True,parents=True)
         (artifact/'native-zoom.json').write_text(json.dumps(observations,indent=2))
     finally:context.close()

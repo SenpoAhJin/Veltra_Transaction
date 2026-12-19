@@ -120,6 +120,7 @@ def test_alert_sink_and_authorized_security_counts(client,auth,tmp_path):
     event=json.loads((tmp_path/'alerts.jsonl').read_text())
     assert set(event)=={'code','count','time'}
     with pytest.raises(ValueError):alert(sink,'password-secret',1)
+    with pytest.raises(ValueError):sink.emit({'code':'key_rotation_failed','count':'untrusted value','time':'invalid'})
     assert client.get('/v1/operations/security').status_code==401
     result=client.get('/v1/operations/security',headers=auth)
     assert result.status_code==200,result.text

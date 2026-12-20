@@ -276,3 +276,17 @@ Fixed inventories remain 35/38 and 45/48; ENG-024 and VLT-033/035/038 stay PARTI
 Paid-credit accounting, tax/line rules, proration, broader reporting, external
 communication/provider integration and production gates remain open. Next feasible
 milestone: bounded financial invoice reporting with credit/capture reconciliation.
+
+### ENG-042 browser selector correction
+
+PR #6: https://github.com/SenpoAhJin/Veltra_Transaction/pull/6, stacked on PR #5.
+Clean delivery-history checks at `85d3c1f385d0f0ceeb42dc5a0fb5cc259444e5f1`
+passed: 170 Python modules, 16 JavaScript files, whitespace and credential patterns.
+The initial full local run reported an existing credit-note browser selector
+matching both invoice records and new notification cards. It reproduced in
+isolation. The selector now targets Recent Invoices; invoice-count, paid-state,
+net-capture and ledger assertions are retained. Corrected credit-note plus
+mobile/desktop notification journeys: **3 passed**, one dependency warning.
+Full local result and corrected exact-head CI remain pending at this checkpoint.
+The original GitHub connector cannot create PRs with its integration permissions;
+the authorized authenticated CLI created PR #6. No merge or deployment occurred.

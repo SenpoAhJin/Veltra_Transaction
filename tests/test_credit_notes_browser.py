@@ -28,7 +28,8 @@ def test_mobile_credit_note_and_adjusted_payment(browser_app):
         page.goto(url+'/billing')
         expect(page.locator('#loading')).to_be_hidden()
         page.get_by_role('button',name='Create Invoice',exact=True).click()
-        expect(page.locator('.ops-record').filter(has_text='INV-')).to_have_count(1)
+        invoices_panel=page.get_by_role('heading',name='Recent Invoices',exact=True).locator('..')
+        expect(invoices_panel.locator('.ops-record').filter(has_text='INV-')).to_have_count(1)
         def open_details():
             page.get_by_role('button',name='Invoice Details',exact=True).click()
             expect(page.locator('#detail-dialog')).to_be_visible()
@@ -60,7 +61,7 @@ def test_mobile_credit_note_and_adjusted_payment(browser_app):
         with page.expect_response(lambda r: r.url.endswith('/pay') and r.request.method=='POST') as paid:
             page.get_by_role('button',name=re.compile('^Simulate Invoice Success$',re.I)).click()
         assert paid.value.status==200
-        expect(page.locator('.ops-record').filter(has_text='INV-').locator('.ops-status')).to_have_text('Paid')
+        expect(invoices_panel.locator('.ops-record').filter(has_text='INV-').locator('.ops-status')).to_have_text('Paid')
         open_details()
         expect(page.locator('#detail-content')).to_contain_text('75.00')
         expect(page.locator('#detail-content')).to_contain_text('Paid')

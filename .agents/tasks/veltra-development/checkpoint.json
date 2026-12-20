@@ -5,19 +5,54 @@
   "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
   "dependency_sha": "ebc547920d6e64f1d61636df3877ad1f9705bd67",
   "branch": "feature/billing-notifications",
-  "active_task_id": "ENG-042",
+  "active_task_id": null,
   "migration_head": "0024_billing_notifications",
   "latest_api_browser_migration_passed": 21,
   "latest_notification_postgres_passed": 7,
-  "full_regression": "pending",
-  "exact_head_ci": "pending",
+  "full_regression": "Final implementation CI passed 647; initial local run 646 passed/1 selector failure, corrected and verified in CI",
+  "exact_head_ci": "Report-only successors: verify authoritative PR #6 checks; final original-workspace checkpoint records delivered SHA/run",
   "live_processing": false,
   "external_delivery": false,
   "pending_prs": [
     2,
     4,
-    5
+    5,
+    6
   ],
   "next_feasible_task": "Bounded financial invoice reporting and credit/capture reconciliation",
-  "preservation": "Original six untracked items, databases, key stores and local audit commits preserved"
+  "preservation": "Original six untracked items, databases, key stores and local audit commits preserved",
+  "completed_task_ids": [
+    "ENG-037",
+    "ENG-038",
+    "ENG-039",
+    "ENG-040",
+    "ENG-041",
+    "ENG-042"
+  ],
+  "acceptance_ci": {
+    "run": 50586646438,
+    "sha": "36e1fc114781ebcaeea0925ef7897d232f878674",
+    "status": "success",
+    "postgres_passed": 647,
+    "windows_passed": 33,
+    "postgres_seconds": 530.05,
+    "windows_seconds": 21.02
+  },
+  "local_full_result": {
+    "passed": 646,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 990.536,
+    "collection_sha": "fbd1acf2352d30aa065a5e07b2ad696fd0398587"
+  },
+  "full_local_final_tree": false,
+  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/6",
+  "database": "Disposable PostgreSQL 18 SCRAM loopback 51039 stopped",
+  "source_checks": "170 Python modules, 16 JavaScript files, whitespace and credential history passed in clean single-branch clone",
+  "external_blockers": [
+    "Independent human review",
+    "Approved provider access",
+    "Production/commercial approvals"
+  ]
 }

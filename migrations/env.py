@@ -1,6 +1,6 @@
 from logging.config import fileConfig
 import os
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, inspect
 from alembic import context
 from backend.app import Base
 
@@ -24,7 +24,19 @@ def run_migrations_online():
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
         with context.begin_transaction():
-            context.run_migrations()
+            # Revision 0001 imports today's metadata but excludes its then-known
+            # later tables. Defer new tables with billing FKs during bootstrap,
+            # without rewriting the already-applied historical migration.
+            deferred = None
+            if 'subscriptions' not in inspect(connection).get_table_names():
+                deferred = Base.metadata.tables.get('subscription_changes')
+                if deferred is not None:
+                    Base.metadata.remove(deferred)
+            try:
+                context.run_migrations()
+            finally:
+                if deferred is not None:
+                    Base.metadata._add_table(deferred.name, deferred.schema, deferred)
 
 if context.is_offline_mode():
     run_migrations_offline()

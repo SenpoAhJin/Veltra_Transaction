@@ -228,7 +228,7 @@
     form.onsubmit=e=>{e.preventDefault();guarded(submit,msg,()=>action());};panel.append(form);return panel;
   }
   // Keep a creation key and its exact payload after an uncertain response, including reloads.
-  async function idempotent(path, payload) {
+  async function idempotent(path, payload, terminalConflict=false) {
     const scope='veltra_pending:'+authToken()+':'+path;
     let request=JSON.parse(sessionStorage.getItem(scope)||'null');
     if(request && JSON.stringify(request.payload)!==JSON.stringify(payload))throw Error(VeltraBrand.text("Retry the unchanged request first to recover its outcome."));
@@ -236,7 +236,7 @@
     try{
       const result=await post(path,request.payload,{'Idempotency-Key':request.key});
       sessionStorage.removeItem(scope);return result;
-    }catch(error){if([400,403,404,422].includes(error.status))sessionStorage.removeItem(scope);throw error;}
+    }catch(error){if([400,403,404,422].includes(error.status)||(terminalConflict&&error.status===409))sessionStorage.removeItem(scope);throw error;}
   }
   async function billing(){
     const [customers,products,prices,invoices,subs,clock]=await Promise.all(
@@ -257,8 +257,33 @@
       const periodLabel=s.status==='canceled'?'Canceled ':s.cancel_at_period_end?'Ends ':'Renews ';
       const row=rec(customer?.name||'Customer details unavailable',(price?money(price.unit_amount)+' / '+VeltraBrand.status(price.interval)+' · ':'')+periodLabel+displayDate(s.status==='canceled'?s.canceled_at:s.current_period_end),s.status);
       row.append(el('p','Retry: '+displayDate(s.next_payment_attempt_at)+VeltraBrand.text(" · Cancel at period end: ")+(s.cancel_at_period_end?'Yes':'No')));
+      const inspect=button('Renewal Preview And Change History',async()=>{
+        try{const path='/v1/subscriptions/'+encodeURIComponent(s.id);
+          const [preview,history]=await Promise.all([api(path+'/renewal-preview'),api(path+'/changes')]);
+          const panel=detail('Renewal Preview',{'Next boundary':displayDate(preview.effective_at),
+            'Estimated renewal':preview.amount===null?'Unavailable':money(preview.amount),
+            Interval:preview.interval,'Renewal blocked by':preview.renewal_blocked_by||'None',
+            Explanation:preview.explanation,
+            'Scheduled change warning':preview.scheduled_change_warning||'None'});
+          const changes=box('Recent Changes (Up To 100)');
+          if(!history.length)changes.append(empty('No scheduled changes yet.'));
+          for(const change of history){const target=prices.find(p=>p.id===change.to_price_id);
+            changes.append(rec(target?money(target.unit_amount)+' / '+VeltraBrand.status(target.interval):'Price details unavailable',
+              'Effective '+displayDate(change.effective_at)+(change.reason?' · '+VeltraBrand.status(change.reason):''),change.status));
+          }panel.append(changes);
+        }catch(error){detail('Renewal Preview',{Error:error.message});}
+      },true);row.append(inspect);
       if(s.status!=='canceled'){
         const msg=feedback(row);
+        if(!s.cancel_at_period_end){
+          const target=selectField('Next-Cycle Price',prices.filter(p=>p.active&&p.interval!=='one_time'&&p.id!==s.price_id).map(p=>[p.id,(products.find(x=>x.id===p.product_id)?.name||'Product')+' · '+money(p.unit_amount)+' / '+VeltraBrand.status(p.interval)]));
+          row.append(actionForm('Change At Next Renewal',[target],'Schedule Next-Cycle Change',async()=>{
+            await idempotent('/v1/subscriptions/'+encodeURIComponent(s.id)+'/changes',{price_id:target.input.value},true);await boot();return 'Change scheduled. Current invoices are unchanged.';
+          }));
+          const clear=button('Cancel Scheduled Change',()=>guarded(clear,msg,async()=>{
+            await post('/v1/subscriptions/'+encodeURIComponent(s.id)+'/changes/cancel',{});await boot();return 'Scheduled change canceled.';
+          }),true);row.append(clear);
+        }
         for(const [label,action,payload] of [
           [VeltraBrand.text("Use success on next retry"),'scenario',{payment_token:'tok_success'}],
           [VeltraBrand.text("Cancel at period end"),'cancel',{at_period_end:true}],[VeltraBrand.text("Cancel now"),'cancel',{at_period_end:false}]]){

@@ -1,5 +1,5 @@
 {
-  "schema_revision": "0021_account_challenges",
+  "schema_revision": "0022_subscription_changes",
   "live_processing": false,
   "routes": [
     {
@@ -1673,6 +1673,50 @@
       "path": "/v1/subscriptions/{subscription_id}/cancel",
       "methods": [
         "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/changes",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/changes",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/changes/cancel",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/subscriptions/{subscription_id}/renewal-preview",
+      "methods": [
+        "GET"
       ],
       "handler": "backend.billing_api",
       "dependencies": [
@@ -4843,6 +4887,98 @@
       ]
     },
     {
+      "table": "subscription_changes",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "subscription_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "subscriptions.id"
+          ]
+        },
+        {
+          "name": "from_price_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "prices.id"
+          ]
+        },
+        {
+          "name": "to_price_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "prices.id"
+          ]
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "effective_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "resolved_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(80)",
+          "nullable": true,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
       "table": "subscription_method_bindings",
       "classification": "credentials",
       "owner": "Veltra owner to assign accountable data owner",
@@ -5386,6 +5522,7 @@
     "backend/service_runtime.py",
     "backend/service_supervisor.py",
     "backend/service_worker.py",
+    "backend/subscription_changes.py",
     "backend/webhook_worker.py",
     "veltra/__init__.py",
     "veltra/alerting.py",
@@ -5427,7 +5564,8 @@
     "0018_payment_methods.py",
     "0019_synthetic_recurring_consent.py",
     "0020_inbox_worker.py",
-    "0021_account_challenges.py"
+    "0021_account_challenges.py",
+    "0022_subscription_changes.py"
   ],
   "ci_jobs": {
     ".github/workflows/ci.yml": [

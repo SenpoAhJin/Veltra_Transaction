@@ -20,6 +20,8 @@ from backend.app import (
     get_db, set_db_context, current_user,
 )
 from backend.billing import add_period, attempt_invoice_payment, create_invoice, get_clock, process_due_subscriptions, aware
+from backend.subscription_changes import (SubscriptionChange, pending_change, eligible_price,
+    change_output, cancel_pending_change)
 
 router = APIRouter(prefix="/v1")
 
@@ -42,6 +44,8 @@ def _cached(db: Session, merchant_id: str, key: str, request_hash: str,
         return db.get(Invoice, record.resource_id)
     if resource_type == "subscription":
         return db.get(Subscription, record.resource_id)
+    if resource_type == "subscription_change":
+        return db.get(SubscriptionChange, record.resource_id)
     return None
 
 
@@ -345,6 +349,7 @@ def cancel_subscription(subscription_id: str, body: SubscriptionCancelIn,
     if not row:
         raise HTTPException(404, "Subscription not found")
     if row.status != "canceled":
+        cancel_pending_change(db, row, get_clock(db, user.merchant_id).current_time, 'subscription_canceled')
         if body.at_period_end:
             row.cancel_at_period_end = True
         else:
@@ -355,6 +360,94 @@ def cancel_subscription(subscription_id: str, body: SubscriptionCancelIn,
             event(db, user.merchant_id, "customer.subscription.canceled", {"subscription_id": row.id})
         db.commit()
     return subscription_output(row)
+
+
+class SubscriptionChangeIn(BaseModel):
+    price_id: str = Field(min_length=1, max_length=36)
+
+
+def locked_subscription(db, user, subscription_id):
+    from backend.app import Merchant
+    db.scalar(select(Merchant).where(Merchant.id == user.merchant_id).with_for_update(key_share=True))
+    row = db.scalar(select(Subscription).where(Subscription.id == subscription_id,
+        Subscription.merchant_id == user.merchant_id).with_for_update())
+    if not row:
+        raise HTTPException(404, 'Subscription not found')
+    return row
+
+
+@router.post('/subscriptions/{subscription_id}/changes', status_code=201)
+def schedule_subscription_change(subscription_id: str, body: SubscriptionChangeIn,
+        idempotency_key: str = Header(alias='Idempotency-Key', min_length=1, max_length=255),
+        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = locked_subscription(db, user, subscription_id)
+    request_hash = _hash({'subscription_id': subscription_id, **body.dict()})
+    cached = _cached(db, user.merchant_id, idempotency_key, request_hash, 'subscription_change')
+    if cached:
+        return change_output(cached)
+    now = get_clock(db, user.merchant_id).current_time
+    if row.status not in {'active', 'past_due'} or row.cancel_at_period_end:
+        raise HTTPException(409, 'Subscription is canceled or scheduled to end')
+    if aware(now) >= aware(row.current_period_end):
+        raise HTTPException(409, 'Process the overdue renewal before scheduling a change')
+    if pending_change(db, row):
+        raise HTTPException(409, 'Cancel the scheduled change before creating another')
+    if row.price_id == body.price_id:
+        raise HTTPException(409, 'Subscription already uses this price')
+    if not eligible_price(db, user.merchant_id, body.price_id):
+        raise HTTPException(422, 'An active PHP recurring price and product are required')
+    change = SubscriptionChange(merchant_id=user.merchant_id, subscription_id=row.id,
+        from_price_id=row.price_id, to_price_id=body.price_id, actor_id=user.id,
+        effective_at=row.current_period_end)
+    db.add(change)
+    db.flush()
+    event(db, user.merchant_id, 'customer.subscription.change_scheduled', {
+        **change_output(change), 'actor_id': user.id,
+        'effective_at': aware(change.effective_at).isoformat(),
+        'created_at': aware(change.created_at).isoformat()})
+    _record(db, user.merchant_id, idempotency_key, request_hash, 'subscription_change', change.id)
+    result = change_output(change)
+    db.commit()
+    return result
+
+
+@router.get('/subscriptions/{subscription_id}/changes')
+def subscription_change_history(subscription_id: str, user: User = Depends(current_user),
+        db: Session = Depends(get_db)):
+    locked_subscription(db, user, subscription_id)
+    rows = db.scalars(select(SubscriptionChange).where(
+        SubscriptionChange.merchant_id == user.merchant_id,
+        SubscriptionChange.subscription_id == subscription_id).order_by(
+            SubscriptionChange.created_at.desc(), SubscriptionChange.id.desc()).limit(100)).all()
+    return [change_output(row) for row in rows]
+
+
+@router.post('/subscriptions/{subscription_id}/changes/cancel')
+def cancel_subscription_change(subscription_id: str, user: User = Depends(current_user),
+        db: Session = Depends(get_db)):
+    row = locked_subscription(db, user, subscription_id)
+    cancel_pending_change(db, row, get_clock(db, user.merchant_id).current_time, 'merchant_canceled')
+    db.commit()
+    return {'subscription_id': row.id, 'scheduled_change': None}
+
+
+@router.get('/subscriptions/{subscription_id}/renewal-preview')
+def renewal_preview(subscription_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = locked_subscription(db, user, subscription_id)
+    change = pending_change(db, row)
+    price = eligible_price(db, user.merchant_id, change.to_price_id if change else row.price_id)
+    unavailable_change = bool(change and not price)
+    if unavailable_change:
+        price = eligible_price(db, user.merchant_id, row.price_id)
+    blocked = ('canceled' if row.status == 'canceled' or row.cancel_at_period_end else
+               'past_due' if row.status == 'past_due' else 'price_unavailable' if not price else None)
+    return {'subscription_id': row.id, 'effective_at': aware(row.current_period_end),
+        'price_id': price.id if price else None, 'amount': price.unit_amount if price else None,
+        'currency': 'PHP', 'interval': price.interval if price else None,
+        'scheduled_change': change_output(change) if change else None,
+        'renewal_blocked_by': blocked, 'proration': False, 'livemode': False,
+        'scheduled_change_warning': 'target_price_unavailable' if unavailable_change else None,
+        'explanation': 'Estimate only. Existing invoices remain payable. No charge or refund is created.'}
 
 
 @router.get("/billing/clock")

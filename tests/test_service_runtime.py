@@ -17,11 +17,14 @@ from backend.service_supervisor import supervise
 
 
 def test_readiness_requires_current_database_and_all_workers(tmp_path, monkeypatch, client):
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    revision = ScriptDirectory.from_config(Config('alembic.ini')).get_current_head()
     monkeypatch.setenv('VELTRA_SERVICE_STATE_DIR', str(tmp_path))
     engine = create_engine('sqlite://')
     with engine.begin() as db:
         db.execute(text('CREATE TABLE alembic_version (version_num TEXT)'))
-        db.execute(text("INSERT INTO alembic_version VALUES ('0021_account_challenges')"))
+        db.execute(text('INSERT INTO alembic_version VALUES (:revision)'), {'revision': revision})
     with sessionmaker(bind=engine)() as db:
         assert readiness(db)['status'] == 'degraded'
         for kind in KINDS:

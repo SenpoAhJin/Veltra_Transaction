@@ -1,53 +1,45 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "timezone": "Asia/Manila",
+  "original_workspace_sha": "bf1c32a87a2d634b3bc6f96bc841c48766b798b9",
   "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
-  "original_workspace_sha": "70681baca2fd26918834f90dedadcee152d67773",
-  "branch": "fix/subscription-cancellation-delivery",
-  "active_task_id": null,
+  "dependency_sha": "f5bba2b694161ebfb621a045023689738297d5ab",
+  "branch": "feature/subscription-next-cycle",
+  "implementation_sha": "7ecba282163c90b725aed045bcb39b98766ef7c0",
   "completed_task_ids": [
     "ENG-037",
     "ENG-038",
     "ENG-039"
   ],
-  "verified_commits": [
-    "11585ca",
-    "d6cae71",
-    "6a90ab9"
-  ],
-  "pending_prs": [
-    2
-  ],
-  "latest_test_results": {
-    "focused_passed": 34,
-    "ui_followup_passed": 7,
-    "local_full_passed": 567,
-    "local_full_failed": 1,
-    "local_full_skipped": 0,
-    "failure": "Windows crash test targeted virtual-environment launcher rather than asserting owner PID",
-    "runtime_corrective_passed": 10,
-    "expanded_windows_command_passed": 33,
-    "full_rerun_after_fixture_correction": false,
-    "warning": "Starlette/AnyIO deprecation"
+  "active_task_id": "ENG-040",
+  "migration_head": "0022_subscription_changes",
+  "local_full_result": {
+    "tests": 581,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
   },
-  "migration_head": "0021_account_challenges",
-  "outstanding_defects": [
-    "No unresolved reproduced assertion after targeted correction; final exact-head CI still required"
+  "local_full_seconds": 643.937,
+  "latest_focused_passed": 23,
+  "full_local_final_tree": false,
+  "pending_prs": [
+    2,
+    4
   ],
+  "latest_head_ci": "pending",
+  "next_feasible_task": "Credit-note and partial/full invoice adjustment contracts and implementation",
   "external_blockers": [
     "Independent human review",
-    "Commercial/provider/production approvals"
+    "Authorized provider test account and secure credential reference",
+    "Commercial/production approvals"
   ],
-  "local_history_warning": "Original local audit commits retained on main; credential-like history content excluded from PR",
-  "next_feasible_task": "Next-cycle subscription price changes with persisted history and concurrency acceptance",
-  "last_verified_ci_run": {
-    "id": 50471074259,
-    "sha": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
-    "status": "success",
-    "postgres_suite_passed": 568,
-    "windows_cli_passed": 23,
-    "private_deployment_smoke": "passed"
-  },
   "live_processing": false,
-  "latest_head_ci": "pending; query PR #2 checks before merging"
+  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/4",
+  "source_checks": {
+    "sha": "7ecba282163c90b725aed045bcb39b98766ef7c0",
+    "status": "passed",
+    "python_modules": 157,
+    "javascript_files": 16,
+    "history_scope": "clean single-branch delivery clone"
+  }
 }

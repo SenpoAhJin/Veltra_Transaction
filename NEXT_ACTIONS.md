@@ -1,3 +1,17 @@
+## December 20, 2026 — resumable next work
+
+[Next-cycle delivery PR #4](https://github.com/SenpoAhJin/Veltra_Transaction/pull/4) depends on open PR #2; both require independent human review.
+
+ENG-040 implements next-cycle plan/price changes, effective-date history and renewal
+preview; see the product delivery report and docs/SUBSCRIPTION_CHANGES.md.
+Obtain independent review of PR #2 and the dependent next-cycle branch after
+exact-head CI. Next feasible product milestone: credit notes and partial/full
+invoice adjustments with an explicit paid/unpaid accounting contract, double-credit
+prevention, immutable original invoices and no implicit refund. Broader billing
+events/notification adapters, cursor navigation, financial reporting and all
+provider/production/commercial gates remain open. No approved provider test
+credentials were supplied or searched for. Keep live payments disabled.
+
 ## Final December 19 verification checkpoint
 
 Local PostgreSQL full run: 567 passed, 1 Windows crash-fixture failure; reproduced and corrected by asserting the actual lock-owner PID. Expanded Windows CLI/runtime command then passed 33 tests. Earlier billing SHA d6cae71 CI passed 568 PostgreSQL/Linux tests, 23 Windows CLI tests and deployment smoke (run 50471074259). Latest UI/runtime exact-head CI and independent review remain pending; no passing final full local rerun is claimed. See VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md for non-overlapping scope and all results. ENG-039 adds Windows runtime coverage to the existing CI job. Live processing remains disabled.

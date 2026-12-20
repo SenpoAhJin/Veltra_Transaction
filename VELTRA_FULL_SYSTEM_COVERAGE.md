@@ -1,3 +1,30 @@
+## December 20, 2026 — next-cycle billing delivery (ENG-040)
+
+[Next-cycle delivery PR #4](https://github.com/SenpoAhJin/Veltra_Transaction/pull/4) depends on open PR #2; both require independent human review.
+
+Implemented deferred subscription plan/price changes, effective-date history,
+renewal preview and merchant scheduling/cancellation UI. Current migration head:
+`0022_subscription_changes`. Contract and rollback boundary:
+[docs/SUBSCRIPTION_CHANGES.md](docs/SUBSCRIPTION_CHANGES.md).
+Existing invoices and ledger history are preserved; no proration, refunds or live
+payments are introduced. A declined explicit payment no longer reactivates an
+already canceled subscription. Fixed inventories remain 35/38 and 45/48;
+VLT-033, VLT-035 and VLT-038 remain PARTIAL.
+
+Local full PostgreSQL-enabled feature-tree regression: **580 passed, 1 failed, 0 errors, 0 skipped, one Starlette/AnyIO deprecation warning; 643.94 seconds**.
+This run began before a scheduling-conflict UI follow-up and two additional tests;
+the latest focused API/browser/migration/runtime run passed **23 tests**. The broad
+failure is the readiness fixture's hard-coded 0021 head, corrected to the actual
+Alembic head while retaining stale-schema rejection. No final-tree
+full local rerun is claimed. Earlier overlapping checks:
+**15 passed** API/Chromium/migration and **16 passed** PostgreSQL/RLS/method checks.
+Do not add these overlapping totals. Implementation commit: `7ecba282163c90b725aed045bcb39b98766ef7c0`.
+Exact final PR-head CI and human review remain required; no main merge or deployment.
+PR #2 exact head `f5bba2b694161ebfb621a045023689738297d5ab` CI succeeded in
+[run 50472334910](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50472334910);
+its review list was empty. This feature depends on that open cancellation delivery.
+Live processing remains disabled.
+
 # Veltra full system coverage
 
 As of December 18, 2026, Philippine Time. This is a separate engineering map; it does not replace the fixed inventories: **35/38 original and 45/48 expanded**. VLT-033, VLT-035 and VLT-038 remain open. No aggregate percentage is inferred from the new rows.
@@ -58,3 +85,5 @@ README, IMPLEMENTATION_STATUS, TEST_RESULTS, PAYMENT_METHODS_DELIVERY_REPORT and
 ENG-037 (TESTED, d6cae71): overdue scheduled cancellation checked before collection; Billing period labels corrected. Evidence: 34 passing focused tests including restricted PostgreSQL and actual mobile Chromium. Broader regression/CI pending. ENG-038: governance pack installed, 11 files, no conflicts or CI changes. Separate tasks/checkpoint in `.agents/tasks/veltra-development`. Fixed requirement inventories unchanged. See VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md.
 
 ENG-039 (TESTED slice): corrected Windows abrupt-death fixture to assert actual lock-owner PID; runtime suite now included in existing Windows CI. Corrective runtime suite 10 passed; expanded Windows command 33 passed. Earlier billing CI d6cae71 passed 568 full PostgreSQL/Linux tests and 23 Windows tests; latest-head CI pending. Local full-run failure and correction are retained separately in the delivery report.
+
+ENG-040: focused verification passed; full exact-head CI required. ENG-024 remains PARTIAL for other billing extensions.

@@ -185,7 +185,7 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
         })
         if invoice.subscription_id:
             subscription = db.get(Subscription, invoice.subscription_id)
-            if subscription:
+            if subscription and subscription.status != "canceled":
                 subscription.status = "past_due"
                 subscription.next_payment_attempt_at = invoice.next_payment_attempt_at
     db.flush()
@@ -205,6 +205,8 @@ def process_due_subscriptions(db: Session, merchant_id: str, now: datetime) -> i
         # Keep the unpaid invoice as history, but do not automatically retry it
         # after the subscription's effective cancellation boundary.
         if subscription.cancel_at_period_end and period_end <= now:
+            from backend.subscription_changes import cancel_pending_change
+            cancel_pending_change(db, subscription, now, 'subscription_canceled')
             subscription.status = "canceled"
             subscription.canceled_at = period_end
             subscription.next_payment_attempt_at = None
@@ -225,6 +227,8 @@ def process_due_subscriptions(db: Session, merchant_id: str, now: datetime) -> i
 
         while period_end <= now and subscription.status == "active":
             period_start = period_end
+            from backend.subscription_changes import apply_pending_change
+            apply_pending_change(db, subscription, period_start, now)
             price = db.scalar(select(Price).where(
                 Price.id == subscription.price_id,
                 Price.merchant_id == merchant_id,

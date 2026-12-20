@@ -358,15 +358,15 @@
       "requirement_id": "ENG-024",
       "subsystem": "Billing extensions",
       "business_purpose": "Support approved commercial billing rules",
-      "current_implementation": "Existing snapshot invoices and recurring simulator",
-      "missing_behavior": "Proration, credit notes, schedule changes, expiration and notification contracts",
+      "current_implementation": "Persisted deferred price/plan changes, effective-date history, preview and merchant UI",
+      "missing_behavior": "Credit notes, proration contract, full event history/notifications and cursor history",
       "dependencies": "Product-defined accounting rules and reviewed state model",
       "security_risk": "Invented tax/proration or live mandates",
       "engineering_effort": "L",
       "acceptance_test": "Approved examples balance and remain idempotent",
       "evidence_artifact": "backend/billing.py; backend/billing_api.py",
-      "status": "NOT_STARTED",
-      "commit": "6471681",
+      "status": "PARTIAL",
+      "commit": "7ecba282163c90b725aed045bcb39b98766ef7c0",
       "remaining_external_approval": "Owner scope/rules; approved email provider for delivery"
     },
     {
@@ -579,10 +579,9 @@
       "commit": "d6cae712cfbf917b6e7835b37d8256574a2262cb",
       "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
       "ci_evidence": {
-        "verified_billing_run": 50471074259,
-        "verified_billing_sha": "d6cae71",
-        "status": "success",
-        "latest_head_status": "pending"
+        "run": 50472334910,
+        "sha": "f5bba2b694161ebfb621a045023689738297d5ab",
+        "status": "success"
       },
       "known_limitations": "Manual invoice payment remains independent; broad plan changes not implemented",
       "remaining_external_approval": "Human review; no production activation"
@@ -656,10 +655,32 @@
       "commit": "HEAD",
       "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/2",
       "ci_evidence": {
-        "status": "pending"
+        "run": 50472334910,
+        "sha": "f5bba2b694161ebfb621a045023689738297d5ab",
+        "status": "success"
       },
       "known_limitations": "Full local suite not rerun after fixture correction; production process-tree supervision is not redesigned",
       "remaining_external_approval": "Independent human review"
+    },
+    {
+      "requirement_id": "ENG-040",
+      "subsystem": "Next-cycle subscription changes",
+      "business_purpose": "Change plan or price at renewal without rewriting paid history",
+      "current_implementation": "Persisted deferred price/plan changes, effective-date history, preview and merchant UI",
+      "missing_behavior": "Credit notes, proration contract, full event history/notifications and cursor history",
+      "dependencies": "Open PR #2; migration 0022_subscription_changes",
+      "security_risk": "Concurrent renewal/cancellation or tenant leakage; serialized and regression-tested",
+      "engineering_effort": "M",
+      "acceptance_test": "Immutable old invoices; once-only renewal; PostgreSQL RLS/races; mobile Chromium",
+      "evidence_artifact": "tests/test_subscription_changes*.py; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "commit": "7ecba282163c90b725aed045bcb39b98766ef7c0",
+      "remaining_external_approval": "Exact-head CI and independent review; all commercial gates separate",
+      "ci_evidence": {
+        "status": "pending"
+      },
+      "issue": "https://github.com/SenpoAhJin/Veltra_Transaction/issues/3",
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/4"
     }
   ]
 }

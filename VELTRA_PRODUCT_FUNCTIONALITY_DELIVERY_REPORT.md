@@ -53,3 +53,101 @@ This section supersedes earlier pending status paragraphs; results overlap and m
 - Source checks passed in a clean, single-branch clone of the delivered history; the original local audit history remains preserved and still triggers its historical credential-pattern finding.
 - Database tables/migrations added: none. Existing subscription/invoice/payment/outbox/ledger tables were exercised. Financial evidence includes no post-boundary automatic capture, retained unpaid history, balanced existing charges, idempotent invoice payments and concurrent renewal/cancellation cases. Restricted PostgreSQL RLS and six-method checks passed in the focused run.
 - Outstanding product work: next-cycle subscription changes, credit-note/adjustment contracts, cursor navigation, broader reporting and the separate external/commercial gates. No claim of product-wide completion is made. Live processing remains disabled.
+
+## December 20, 2026 — ENG-040 next-cycle subscription delivery
+
+This is a bounded engineering milestone; the complete commercial development
+mission remains open. Original workspace starting SHA:
+`bf1c32a87a2d634b3bc6f96bc841c48766b798b9`. Remote main was fetched and verified at
+`9bdb7bb35444df06503cc8eca180f2a6dd538005`. Feature branch
+`feature/subscription-next-cycle` was created from main and fast-forwarded to
+PR #2 dependency `f5bba2b694161ebfb621a045023689738297d5ab`. Implementation ending
+SHA: `7ecba282163c90b725aed045bcb39b98766ef7c0`. Subsequent tracker-only commit is identified by branch HEAD.
+Issue: [#3](https://github.com/SenpoAhJin/Veltra_Transaction/issues/3).
+[PR #4](https://github.com/SenpoAhJin/Veltra_Transaction/pull/4) is stacked on PR #2. Final exact-head CI is pending at this checkpoint.
+No PR was merged, no tag created, and no real-user deployment performed.
+
+PR #2 inspection confirmed cancellation precedes overdue automatic retry, unpaid
+invoice/attempt history and actual boundary dates are retained, and no refund is
+created. Its exact head CI succeeded in run 50472334910. No human reviews were
+available; the PR remains open. The feature retains its cancellation regression
+and adds protection against reactivation after an explicit declined invoice payment.
+
+Backend/API: schedule an existing active PHP monthly/yearly price for the stored
+next boundary; replace a pending choice only after cancellation; preserve old/new
+price references, actor, effective/resolution dates, status and reason. Same-key
+replay returns the same change's current state; conflicting requests return 409.
+Changing products changes the plan; choosing another price changes its amount or
+interval. Unpaid invoices retain their original price and must still be collected
+before renewal. Inactive targets cancel the change and fall back to the current
+price. Preview is read-only and explains blockers/fallbacks. History returns the
+latest 100 changes; cursor navigation remains open.
+
+New routes: `POST /v1/subscriptions/{id}/changes`,
+`GET /v1/subscriptions/{id}/changes`,
+`POST /v1/subscriptions/{id}/changes/cancel`, and
+`GET /v1/subscriptions/{id}/renewal-preview`. Existing route responses are retained.
+Frontend: `/billing` has accessible next-cycle price selection, scheduling,
+cancellation, renewal preview and readable price/date/status history. PHP formatting,
+Philippine Time and existing brand assets are preserved. Actual Chromium at
+390 x 844 scheduled a persisted change and verified the renewed invoice. Screenshot:
+ignored `.artifacts/subscription-changes/billing-390.png` inside the feature worktree;
+visually reviewed with no horizontal overflow. Initial browser checks exposed a
+label selector issue, a wrong dialog selector and object-string history rendering;
+selectors and rendering were corrected, with no assertions removed.
+
+Migration `0022_subscription_changes` adds one history table, a partial unique
+pending-change index and indexed tenant/subscription history under forced RLS.
+Fresh PostgreSQL bootstrap initially exposed legacy 0001's current-metadata import;
+`migrations/env.py` now defers this table until 0022, leaving applied migrations
+unchanged. Fresh SQLite/PostgreSQL and populated 0021 upgrade checks passed.
+No historical invoice table/column is changed. Runtime default grants remain in
+the existing role provisioning contract; the restricted inbox role gains no grant.
+The inventory was regenerated from code: 169 routes, 55 tables, no database rows read.
+
+Financial/security effects: integer minor units; no scheduling ledger posting,
+no rewritten paid invoice, no debt forgiveness, no credit note or implicit refund,
+no real provider call. Existing merchant/subscription locks serialize mutation
+with renewal/cancellation/payment; transaction/outbox boundaries are retained.
+Restricted PostgreSQL verifies duplicate scheduling/replay, scheduling versus renewal,
+change cancellation versus renewal, subscription cancellation versus scheduling,
+forced RLS and cross-tenant read/update denial. Existing money/method/ledger and
+worker tests are included in the full run. Viewer/unauthenticated checks passed.
+
+Execution: full restricted PostgreSQL-enabled run:
+**580 passed, 1 failed, 0 errors, 0 skipped, one Starlette/AnyIO deprecation warning; 643.94 seconds**; JUnit `.artifacts/full-regression.xml`. This began on the implemented
+feature tree before commit and before the later scheduling-conflict UI correction.
+That correction, the readiness fixture correction and two additional checks were
+verified in the latest 23-pass API/browser/migration/runtime run. The full run's
+single failure was test_readiness_requires_current_database_and_all_workers,
+whose simulated version table still named 0021. The fixture now uses the actual
+Alembic head and continues to reject a stale version. The UI clears deterministic scheduling conflicts
+while retaining existing payment timeout recovery. No final-tree full local rerun
+is claimed; exact final-head CI remains required. Earlier
+overlapping successful runs: 15 API/browser/migration checks and 16 PostgreSQL
+checks. Initial unit failures were a reused customer fixture email and timezone
+string comparisons, corrected by distinct catalog fixtures and instant comparisons.
+The fresh disposable PostgreSQL 18 cluster used loopback port 54156, SCRAM and
+restricted API/worker logins, and was stopped after the run. No existing database
+was reset. Final exact-head GitHub CI is separate and pending at this checkpoint.
+
+Changed source: `backend/billing.py`, `backend/billing_api.py`,
+`backend/subscription_changes.py`, `backend/governance_api.py`,
+`backend/ui/operations.js`, `migrations/env.py`,
+`migrations/versions/0022_subscription_changes.py`,
+`scripts/engineering_inventory.py`, `tests/test_access_migration.py`,
+`tests/test_subscription_changes.py`, `tests/test_subscription_changes_postgres.py`,
+`tests/test_subscription_changes_browser.py`, `tests/test_service_runtime.py`; contract/inventory/required trackers
+are updated alongside them. Original local audit commits and all six observed
+untracked items, including the existing DB journal, were preserved in the original
+worktree. Delivered-history source/secret verification is recorded separately;
+the original audit-history pattern warning is not erased or bypassed.
+
+Remaining: independent human review, credit-note/adjustment contracts, broader
+billing events and synthetic invoice notification delivery, bounded cursors,
+financial reporting, provider contracts/test integration, payout/settlement
+evidence, security/operations and commercial gates. No authorized provider test
+account or secure credential reference was supplied; no private user files were
+searched for credentials. Live payment processing remains disabled.
+
+Delivery-history source checks passed in a clean single-branch clone at implementation SHA `7ecba282163c90b725aed045bcb39b98766ef7c0`: 157 Python modules, 16 JavaScript files, whitespace and credential-pattern history scan. Original local audit history was preserved; the scanner was not weakened.

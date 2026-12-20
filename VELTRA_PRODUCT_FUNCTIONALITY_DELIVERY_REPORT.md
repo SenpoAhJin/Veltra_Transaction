@@ -241,3 +241,39 @@ Migration head `0023_credit_notes`; 173 routes, 56 tables. ENG-041's implemented
 unpaid slice is tested locally; ENG-024 remains PARTIAL. Paid-credit accounting,
 notifications, cursors, reporting and commercial/provider gates remain open.
 Fixed inventories stay 35/38 and 45/48. Live processing remains disabled.
+
+
+## December 20, 2026 ? ENG-042 synthetic billing notifications
+
+Implemented existing-outbox invoice/credit/subscription-cancellation consumption,
+transactional immutable snapshots, a local database mailbox, attempts, fenced
+leases, retries/dead-letter, audited owner/finance replay/preferences and Billing
+history/preview. No external email/SMS/push transport; no live processing.
+Migration `0024_billing_notifications`: three delivery/preference/history tables,
+forced RLS, compound ownership and limited outbound grants; inbox grants unchanged.
+178 routes, 59 tables; inventory generated without reading rows.
+Contract: [docs/BILLING_NOTIFICATIONS.md](docs/BILLING_NOTIFICATIONS.md).
+
+Latest focused API/browser/migration checks: **21 passed**, one dependency warning.
+Latest restricted PostgreSQL notification checks: **7 passed**, one warning,
+including concurrency, retries, RLS and three real process-crash windows. Earlier
+broader focused run: **42 passed**, one warning, before the final ownership/test
+additions. Results overlap and must not be added. Fresh bootstrap and populated
+0023 upgrade preserved synthetic invoice and credit history. Chromium 390?844
+and 1440?900 passed; mobile preview visually reviewed without horizontal overflow.
+Initial two fixture collisions were corrected with separate/reused customer data;
+no assertions were removed. Disposable PostgreSQL uses SCRAM and loopback 51039.
+
+Full restricted PostgreSQL regression and exact-head CI are pending at this
+implementation checkpoint. Branch `feature/billing-notifications` starts at
+PR #5 head `ebc547920d6e64f1d61636df3877ad1f9705bd67`; the new PR must stack on it.
+PRs #2/#4/#5 remain open. Main is `9bdb7bb35444df06503cc8eca180f2a6dd538005`.
+No merge, tag, deployment, independent approval or commercial readiness is claimed.
+Original databases, key stores, six untracked items and local audit history remain
+preserved. Delivered history will be scanned separately without weakening rules.
+
+Fixed inventories remain 35/38 and 45/48; ENG-024 and VLT-033/035/038 stay PARTIAL.
+Paid-credit accounting, tax/line rules, proration, broader reporting, external
+communication/provider integration and production gates remain open. Next feasible
+milestone: bounded financial invoice reporting with credit/capture reconciliation.
+

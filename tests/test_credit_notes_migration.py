@@ -24,7 +24,7 @@ def test_populated_0022_upgrade_preserves_invoice_and_enforces_immutable_notes(t
     with sqlite3.connect(database) as db:
         db.execute('PRAGMA foreign_keys=ON')
         assert db.execute('SELECT * FROM invoices').fetchall()==before
-        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0023_credit_notes',)
+        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0024_billing_notifications',)
         insert="INSERT INTO credit_notes (id,merchant_id,invoice_id,customer_id,actor_id,number,amount,currency,reason,status,effect,idempotency_key,request_hash,created_at) VALUES (?,?,?,?,?, ?,?,'PHP','Service adjustment','issued','reduce_amount_due',?,'hash','2026-12-20')"
         db.execute(insert,('n','m','i','c','u','CN-KEPT',2500,'key'))
         db.commit()

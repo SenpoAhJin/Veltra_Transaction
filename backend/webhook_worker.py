@@ -195,6 +195,8 @@ def _claim_one(factory: sessionmaker, now: datetime) -> str | None:
 def process_once(factory: sessionmaker = WorkerSessionLocal, *, now: datetime | None = None,
                  timeout: float | None = None) -> dict[str, int]:
     current = now or utcnow()
+    from backend.notification_worker import process_once as process_notifications
+    process_notifications(factory, now=current)
     with factory() as session:
         enqueued = enqueue_pending(session, now=current)
     job_id = _claim_one(factory, current)

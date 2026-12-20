@@ -355,6 +355,7 @@
         const url=URL.createObjectURL(await response.blob()),link=el('a');link.href=url;link.download=i.invoice_number+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       }),true);row.append(download);bills.append(row);
     });add(lists,subscriptions,bills);root.append(lists);
+    await billingNotifications(root,me);
     const forms=el('div',undefined,'ops-grid');
     const name=field('Product Name'),description=field('Product Description','text',false),amount=phpField('Price (PHP)'),interval=selectField('Billing Interval',[['one_time',VeltraBrand.text("One time")],['monthly','Monthly'],['yearly','Yearly']]);
     amount.input.min='1';amount.input.step='1';
@@ -373,6 +374,48 @@
     const days=field('Advance Days','number');days.input.min='1';days.input.max='3650';days.input.value='30';
     const clockPanel=actionForm('Sandbox Clock',[days],'Advance Clock',async()=>{if(!confirmText(VeltraBrand.text("Advance the sandbox clock and process due renewals?")))return 'Canceled.';await post('/v1/billing/clock/advance',{days:Number(days.input.value)});await boot();});clockPanel.append(el('p',VeltraBrand.text("Current simulated time: ")+displayDate(clock.current_time)));forms.append(clockPanel);
     const customerLink=box('Create Billing Customer');const link=el('a',VeltraBrand.text("Manage customers →"));link.href='/customers';customerLink.append(link);forms.append(customerLink);root.append(forms);
+  }
+  async function billingNotifications(root,me){
+    const panel=box('Billing Notification History','Synthetic local mailbox only. No email, SMS or push is sent. Messages are not proof of real payment.');
+    const preference=await api('/v1/billing/notifications/preferences');
+    panel.append(el('p','Synthetic delivery: '+(preference.enabled?'Enabled':'Disabled')));
+    const msg=feedback(panel);
+    if(['owner','finance'].includes(me.role)){
+      const toggle=button(preference.enabled?'Disable Synthetic Notifications':'Enable Synthetic Notifications',()=>guarded(toggle,msg,async()=>{
+        await post('/v1/billing/notifications/preferences',{enabled:!preference.enabled});await boot();return 'Synthetic preference saved.';
+      }),true);panel.append(toggle);
+    }
+    const holder=el('div',undefined,'ops-list');panel.append(holder);root.append(panel);
+    async function load(after=''){
+      const result=await api('/v1/billing/notifications'+(after?'?after='+encodeURIComponent(after):''));
+      if(!result.data.length&&!after)holder.append(empty('No billing notifications recorded yet.'));
+      for(const n of result.data){
+        const row=rec(n.subject,n.object_reference+' / '+displayDate(n.created_at)+' / Synthetic',n.status);
+        row.append(el('p','Attempts: '+n.attempt_count+(n.last_error?' / '+n.last_error:'')));
+        const feedbackMessage=feedback(row);
+        const preview=button('Preview Synthetic Message',()=>guarded(preview,feedbackMessage,async()=>{
+          const message=await api('/v1/billing/notifications/'+encodeURIComponent(n.id));
+          const detailPanel=detail('Synthetic Billing Message',{Subject:message.subject,Reference:message.object_reference,
+            Recipient:message.recipient,Status:message.status,'Template version':message.template_version,
+            Created:displayDate(message.created_at),Delivered:displayDate(message.delivered_at)});
+          const messageBody=el('p',message.body);messageBody.style.whiteSpace='pre-line';detailPanel.append(messageBody);
+          const attempts=box('Delivery Attempts');
+          if(!message.attempts.length)attempts.append(empty('No delivery attempt yet. The outbound worker processes pending messages.'));
+          message.attempts.forEach(a=>attempts.append(rec('Attempt '+a.attempt,displayDate(a.attempted_at)+(a.error?' / '+a.error:''),a.status)));
+          detailPanel.append(attempts);
+          if(n.invoice_id)detailPanel.append(button('Related Invoice',async()=>{try{await invoiceDetails(n.invoice_id,me);}catch(e){detail('Invoice',{Error:e.message});}},true));
+          if(n.credit_note_id)detailPanel.append(button('Related Credit Note',async()=>{try{const c=await api('/v1/credit-notes/'+encodeURIComponent(n.credit_note_id));detail('Credit Note',{Number:c.number,Amount:money(c.amount),Status:c.status});}catch(e){detail('Credit Note',{Error:e.message});}},true));
+          return 'Preview opened. No external delivery.';
+        }),true);row.append(preview);
+        if(n.status==='dead_letter'&&['owner','finance'].includes(me.role)){
+          const replay=button('Replay Synthetic Delivery',()=>guarded(replay,feedbackMessage,async()=>{
+            await post('/v1/billing/notifications/'+encodeURIComponent(n.id)+'/replay',{});await boot();return 'Synthetic replay queued.';
+          }),true);row.append(replay);
+        }holder.append(row);
+      }
+      if(result.next){const more=button('More Notifications',()=>guarded(more,msg,async()=>{more.remove();await load(result.next);}),true);panel.append(more);}
+    }
+    await load();
   }
   async function identity(me){
     const [state,history]=await Promise.all([api('/v1/identity'),api('/v1/identity/history')]);

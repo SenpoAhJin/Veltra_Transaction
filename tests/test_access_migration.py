@@ -20,7 +20,7 @@ def test_upgrade_from_previous_head_preserves_existing_merchant(tmp_path):
     with sqlite3.connect(database) as db:
         assert db.execute('SELECT name FROM merchants').fetchone()==('Existing Synthetic Merchant',)
         assert db.execute('SELECT count(*) FROM merchant_onboarding').fetchone()==(0,)
-        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0023_credit_notes',)
+        assert db.execute('SELECT version_num FROM alembic_version').fetchone()==('0024_billing_notifications',)
 
 
 def test_subscription_change_upgrade_from_0021_is_additive(tmp_path):

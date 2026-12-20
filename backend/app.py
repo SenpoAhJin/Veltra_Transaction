@@ -715,6 +715,8 @@ def event(db: Session, merchant_id: str, event_type: str, data: dict) -> OutboxE
     row = OutboxEvent(merchant_id=merchant_id, event_type=event_type,
                       payload=json.dumps({"id": str(uuid4()), "type": event_type, "data": data}, separators=(",", ":")))
     db.add(row)
+    from backend.billing_notifications import enqueue
+    enqueue(db, row, data)
     return row
 
 
@@ -1412,6 +1414,8 @@ from backend.billing_api import router as billing_router
 app.include_router(billing_router)
 from backend.credit_notes import router as credit_notes_router
 app.include_router(credit_notes_router)
+from backend.billing_notifications import router as billing_notifications_router
+app.include_router(billing_notifications_router)
 
 from backend.disputes_api import router as disputes_router
 app.include_router(disputes_router)

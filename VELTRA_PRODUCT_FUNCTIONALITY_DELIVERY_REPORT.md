@@ -276,4 +276,3 @@ Fixed inventories remain 35/38 and 45/48; ENG-024 and VLT-033/035/038 stay PARTI
 Paid-credit accounting, tax/line rules, proration, broader reporting, external
 communication/provider integration and production gates remain open. Next feasible
 milestone: bounded financial invoice reporting with credit/capture reconciliation.
-

@@ -202,4 +202,3 @@ open. Qualified independent financial/security review is requested. No review,
 merge, tag, deployment or provider activation is asserted. Live processing remains
 disabled. Next feasible task: synthetic invoice/credit notification delivery
 through the existing outbox, without selecting a production email provider.
-

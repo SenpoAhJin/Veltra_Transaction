@@ -39,3 +39,42 @@ def test_populated_0022_upgrade_preserves_invoice_and_enforces_immutable_notes(t
     # Reconnect after the process migration and issuance, preserving persisted history.
     with sqlite3.connect(database) as db:
         assert db.execute('SELECT amount,number FROM credit_notes').fetchall()==[(2500,'CN-KEPT')]
+
+
+def test_api_restart_reopens_persisted_notes_and_replay(tmp_path):
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.app import app,get_db
+    from test_credit_notes import prepare,credit,inspect,pay
+    from test_postgres_concurrency import _register
+    database=tmp_path/'restart.db'
+    url='sqlite:///'+str(database)
+    env={**os.environ,'DATABASE_URL':url}
+    result=subprocess.run([sys.executable,'-m','alembic','upgrade','head'],env=env,capture_output=True,text=True)
+    assert result.returncode==0,result.stderr
+    def open_client():
+        engine=create_engine(url,connect_args={'check_same_thread':False})
+        factory=sessionmaker(bind=engine,expire_on_commit=False)
+        def override():
+            with factory() as db:
+                yield db
+        app.dependency_overrides[get_db]=override
+        return engine,TestClient(app)
+    try:
+        engine,client=open_client()
+        with client:
+            auth=_register(client)
+            invoice=prepare(client,auth)
+            key='restart-note'
+            note=credit(client,auth,invoice,key=key).json()
+        engine.dispose()
+        engine,client=open_client()
+        with client:
+            assert inspect(client,auth,invoice)['amount_due']==7500
+            assert credit(client,auth,invoice,key=key).json()==note
+            assert client.get(f"/v1/credit-notes/{note['id']}",headers=auth).json()==note
+            assert pay(client,auth,invoice).json()['captured_amount']==7500
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()

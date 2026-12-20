@@ -44,7 +44,7 @@ def test_mobile_credit_note_and_adjusted_payment(browser_app):
         target=Path(__file__).resolve().parents[1]/'.artifacts'/'credit-notes'
         target.mkdir(parents=True,exist_ok=True)
         page.locator('#detail-dialog').evaluate('(dialog) => { dialog.scrollTop = 0; }')
-        page.screenshot(path=str(target/'credit-note-390.png'))
+        page.screenshot(path=str(target/'credit-note-review-390.png'))
         page.get_by_role('button',name='Open Credit Note',exact=True).click()
         expect(page.locator('#detail-content')).to_contain_text('Service adjustment')
         page.locator('#close-detail').click()
@@ -57,8 +57,10 @@ def test_mobile_credit_note_and_adjusted_payment(browser_app):
         page.get_by_role('button',name='Review Adjustment',exact=True).click()
         expect(page.locator('#detail-content')).to_contain_text('Adjustment exceeds the remaining amount due.')
         page.locator('#close-detail').click()
-        page.get_by_role('button',name=re.compile('^Simulate Invoice Success$',re.I)).click()
-        expect(page.locator('#loading')).to_be_hidden()
+        with page.expect_response(lambda r: r.url.endswith('/pay') and r.request.method=='POST') as paid:
+            page.get_by_role('button',name=re.compile('^Simulate Invoice Success$',re.I)).click()
+        assert paid.value.status==200
+        expect(page.locator('.ops-record').filter(has_text='INV-').locator('.ops-status')).to_have_text('Paid')
         open_details()
         expect(page.locator('#detail-content')).to_contain_text('75.00')
         expect(page.locator('#detail-content')).to_contain_text('Paid')

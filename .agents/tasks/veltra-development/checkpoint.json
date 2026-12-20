@@ -1,45 +1,34 @@
 {
   "date": "2026-12-20",
   "timezone": "Asia/Manila",
-  "original_workspace_sha": "bf1c32a87a2d634b3bc6f96bc841c48766b798b9",
+  "original_workspace_sha": "05af42a",
   "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
-  "dependency_sha": "f5bba2b694161ebfb621a045023689738297d5ab",
-  "branch": "feature/subscription-next-cycle",
-  "implementation_sha": "7ecba282163c90b725aed045bcb39b98766ef7c0",
+  "dependency_sha": "ba381432c591d1492f8d5914d9f7915a216a24ec",
+  "branch": "feature/billing-credit-notes",
   "completed_task_ids": [
     "ENG-037",
     "ENG-038",
     "ENG-039"
   ],
-  "active_task_id": "ENG-040",
-  "migration_head": "0022_subscription_changes",
-  "local_full_result": {
-    "tests": 581,
-    "failures": 1,
-    "errors": 0,
-    "skipped": 0
-  },
-  "local_full_seconds": 643.937,
-  "latest_focused_passed": 23,
+  "active_task_id": "ENG-041",
+  "migration_head": "0023_credit_notes",
+  "local_full_result": null,
+  "local_full_seconds": null,
+  "latest_focused_passed": 44,
   "full_local_final_tree": false,
   "pending_prs": [
     2,
     4
   ],
   "latest_head_ci": "pending",
-  "next_feasible_task": "Credit-note and partial/full invoice adjustment contracts and implementation",
+  "next_feasible_task": "Synthetic invoice/credit notification delivery through existing outbox",
   "external_blockers": [
     "Independent human review",
     "Authorized provider test account and secure credential reference",
     "Commercial/production approvals"
   ],
   "live_processing": false,
-  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/4",
   "source_checks": {
-    "sha": "7ecba282163c90b725aed045bcb39b98766ef7c0",
-    "status": "passed",
-    "python_modules": 157,
-    "javascript_files": 16,
-    "history_scope": "clean single-branch delivery clone"
+    "status": "pending clean single-branch delivery-history check"
   }
 }

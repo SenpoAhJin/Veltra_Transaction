@@ -58,7 +58,7 @@ def record(db,user,merchant,entity,action,reason,before,after):
 def data_inventory():
     credentials={'users','sessions','account_challenges','idempotency_records','billing_idempotency','webhook_endpoints',
         'api_credentials','mfa_credentials','payment_method_consents','subscription_method_bindings'}
-    financial={'payment_intents','refunds','ledger_entries','ledger_transactions','invoices','invoice_line_items',
+    financial={'credit_notes','payment_intents','refunds','ledger_entries','ledger_transactions','invoices','invoice_line_items',
         'subscriptions','subscription_changes','disputes','dispute_evidence','settlement_batches','settlement_rows','connect_allocations','connect_compensations','connect_payouts',
         'payment_attempts','provider_event_inbox','payment_links'}
     return [{'table':name,'category':'credentials' if name in credentials else 'financial' if name in financial else 'synthetic_contact' if name=='customers' else 'operational',

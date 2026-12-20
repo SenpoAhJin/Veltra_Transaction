@@ -98,6 +98,10 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
         return invoice
     if invoice.status not in {"open", "past_due"}:
         raise ValueError(f"Invoice cannot be paid in {invoice.status} state")
+    from backend.credit_notes import balance
+    amount_due = balance(db, invoice)['amount_due']
+    if amount_due <= 0:
+        raise ValueError('Invoice has no remaining amount due')
 
     attempt_number = invoice.attempt_count + 1
     request_key = f"invoice-attempt:{invoice.id}:{attempt_number}"
@@ -118,7 +122,7 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
 
     payment = PaymentIntent(
         merchant_id=invoice.merchant_id,
-        amount=invoice.total,
+        amount=amount_due,
         currency=invoice.currency,
         description=f"Invoice {invoice.invoice_number}",
         livemode=False,
@@ -147,7 +151,7 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
             consent = db.get(PaymentMethodConsent,binding.consent_id)
             recurring_consent(db,invoice.merchant_id,invoice.customer_id,consent.reference)
             method_attempt = start(db,payment,AttemptIn(method_id=consent.method_id,
-                scenario='success' if payment_token=='tok_success' else 'declined'),request_key)
+                scenario='success' if payment_token=='tok_success' else 'declined'),request_key, internal_invoice=True)
             event(db,invoice.merchant_id,'payment_attempt.synthetic_recurring',{
                 'payment_intent_id':payment.id,'attempt_id':method_attempt.id,
                 'consent_id':consent.id,'transaction_initiator':'merchant','actual_mandate':False})
@@ -164,7 +168,7 @@ def attempt_invoice_payment(db: Session, invoice: Invoice, payment_token: str,
                 "currency": payment.currency, "invoice_id": invoice.id,
             })
         event(db, invoice.merchant_id, "invoice.paid", {
-            "invoice_id": invoice.id, "amount_paid": invoice.total,
+            "invoice_id": invoice.id, "amount_paid": payment.amount,
             "currency": invoice.currency,
         })
         if invoice.subscription_id:

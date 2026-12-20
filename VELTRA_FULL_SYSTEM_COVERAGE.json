@@ -358,8 +358,8 @@
       "requirement_id": "ENG-024",
       "subsystem": "Billing extensions",
       "business_purpose": "Support approved commercial billing rules",
-      "current_implementation": "Persisted deferred price/plan changes, effective-date history, preview and merchant UI",
-      "missing_behavior": "Credit notes, proration contract, full event history/notifications and cursor history",
+      "current_implementation": "Next-cycle changes plus unpaid invoice credits, balance/payment and merchant UI",
+      "missing_behavior": "Paid-credit accounting, tax/line allocation, reversals, notification delivery and cursor navigation; proration and broader reporting",
       "dependencies": "Product-defined accounting rules and reviewed state model",
       "security_risk": "Invented tax/proration or live mandates",
       "engineering_effort": "L",
@@ -673,14 +673,35 @@
       "engineering_effort": "M",
       "acceptance_test": "Immutable old invoices; once-only renewal; PostgreSQL RLS/races; mobile Chromium",
       "evidence_artifact": "tests/test_subscription_changes*.py; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
-      "status": "IMPLEMENTED_UNVERIFIED",
-      "commit": "7ecba282163c90b725aed045bcb39b98766ef7c0",
-      "remaining_external_approval": "Exact-head CI and independent review; all commercial gates separate",
+      "status": "TESTED",
+      "commit": "ba381432c591d1492f8d5914d9f7915a216a24ec",
+      "remaining_external_approval": "Independent human review; commercial gates remain open",
       "ci_evidence": {
-        "status": "pending"
+        "run": 50579796386,
+        "status": "success",
+        "postgres_passed": 583,
+        "windows_passed": 33
       },
       "issue": "https://github.com/SenpoAhJin/Veltra_Transaction/issues/3",
       "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/4"
+    },
+    {
+      "requirement_id": "ENG-041",
+      "subsystem": "Invoice credit notes",
+      "business_purpose": "Reduce unpaid invoice debt without rewriting issued evidence or implying refunds",
+      "current_implementation": "Immutable partial/full unpaid credits, authoritative balance/payment, merchant review/confirm UI, RLS and outbox",
+      "missing_behavior": "Paid-credit accounting, tax/line allocation, reversals, notification delivery and cursor navigation",
+      "dependencies": "Open PR #4; migration 0023_credit_notes",
+      "security_risk": "Overcredit, stale capture, tenant leakage; serialized mutation and database/API acceptance",
+      "engineering_effort": "M",
+      "acceptance_test": "Partial/full balance, replay/conflict, merchant permissions, immutable ownership, payment/cancellation/renewal races, mobile net capture, fee/refund preservation",
+      "evidence_artifact": "tests/test_credit_notes*.py; docs/CREDIT_NOTES.md; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "commit": "branch HEAD; full regression/CI pending",
+      "remaining_external_approval": "Qualified independent financial/security review; no production activation",
+      "ci_evidence": {
+        "status": "pending"
+      }
     }
   ]
 }

@@ -11,7 +11,7 @@
     risk: ['Risk & Graph', VeltraBrand.text("Review activity flagged by recorded rules and inspect its evidence. A rule flag or relationship is not proof of fraud.")],
     insights: ['Financial Insights', VeltraBrand.text("Scenario forecasts with evidence and explicitly uncalibrated uncertainty.")],
     developers: ['Developers', VeltraBrand.text("Inspect sandbox webhooks, event deliveries and API documentation.")],
-    billing: ['Billing', VeltraBrand.text("Create products and prices, then bill a customer once or on a recurring schedule. Pending invoices are not paid. Taxes, proration and credit notes are unavailable.")],
+    billing: ['Billing', VeltraBrand.text("Create products and prices, then bill a customer once or on a recurring schedule. Adjust eligible unpaid invoices with credit notes. Credits do not create refunds. Taxes and proration are unavailable.")],
     identity: ['Identity Verification', VeltraBrand.text("Keep sensitive reviews clear, auditable and explicitly synthetic.")],
     connect: ['Connect', VeltraBrand.text("Connected accounts represent test sellers. Allocations record their share of captured payments; they are not bank deposits. Simulated payouts do not move money.")],
     automate: ['Automate', VeltraBrand.text("Rules are transparent, bounded and auditable, with approval for every execution.")],
@@ -238,14 +238,55 @@
       sessionStorage.removeItem(scope);return result;
     }catch(error){if([400,403,404,422].includes(error.status)||(terminalConflict&&error.status===409))sessionStorage.removeItem(scope);throw error;}
   }
-  async function billing(){
+  async function invoiceDetails(invoiceId,me){
+    const path='/v1/invoices/'+encodeURIComponent(invoiceId);
+    const [i,history]=await Promise.all([api(path),api(path+'/credit-notes')]);
+    const panel=detail('Invoice '+i.invoice_number,{
+      'Original Amount':money(i.original_amount),'Recorded Credits':money(i.credited_amount),
+      'Current Amount Due':money(i.amount_due),'Captured Payment':money(i.captured_amount),
+      Status:i.status,Lines:i.lines,'Billing Period':displayDate(i.period_start)+' / '+displayDate(i.period_end)
+    });
+    const records=box('Credit Note History','Latest 100 adjustments. These reduce invoice debt; no refund or customer wallet credit is created.');
+    if(!history.length)records.append(empty('No credit notes issued.'));
+    for(const note of history){const row=rec(note.number,money(note.amount)+' / '+displayDate(note.created_at),note.status);
+      row.append(el('p',note.reason),button('Open Credit Note',async()=>{try{
+        const n=await api('/v1/credit-notes/'+encodeURIComponent(note.id));
+        detail('Credit Note '+n.number,{Amount:money(n.amount),Reason:n.reason,Status:n.status,
+          'Issued At':displayDate(n.created_at),'Financial Effect':'Unpaid invoice amount reduced','Refund':'Not requested by this credit note'});
+      }catch(e){feedback(row).textContent=e.message;}},true));records.append(row);
+    }panel.append(records);
+    if(!['open','past_due'].includes(i.status)){
+      panel.append(el('p',i.status==='paid'?'Paid-invoice credits require an approved accounting contract. Refunds remain a separate authorized payment workflow.':'This invoice is closed for further adjustments.'));return;
+    }
+    if(!['owner','finance'].includes(me.role))return;
+    const form=el('form',undefined,'ops-form'),amount=phpField('Adjustment Amount (PHP)'),reason=field('Adjustment Reason','textarea');
+    reason.input.minLength=5;reason.input.maxLength=500;
+    const review=button('Review Adjustment',()=>{}),confirm=button('Confirm Credit Note',()=>{}),message=feedback(form),summary=el('p');
+    review.type='submit';confirm.hidden=true;let reviewed=null;
+    add(form,el('h3','Adjust An Invoice'),amount.wrap,reason.wrap,review,summary,confirm);
+    form.addEventListener('input',()=>{reviewed=null;confirm.hidden=true;summary.textContent='';});
+    form.addEventListener('submit',e=>{e.preventDefault();guarded(review,message,async()=>{
+      const units=amount.units();if(units>i.amount_due)throw Error('Adjustment exceeds the remaining amount due.');
+      if(reason.input.value.trim().length<5)throw Error('Provide a reason of at least five characters.');
+      reviewed={amount:units,currency:i.currency,reason:reason.input.value.trim()};
+      summary.textContent='Original invoice: '+money(i.original_amount)+' / Previous adjustments: '+money(i.credited_amount)+
+        ' / New adjustment: '+money(units)+' / Remaining after adjustment: '+money(i.amount_due-units)+'. No refund will be created.';
+      confirm.hidden=false;return 'Review the amount and reason, then confirm.';
+    });});
+    confirm.addEventListener('click',()=>guarded(confirm,message,async()=>{
+      if(!reviewed)throw Error('Review the adjustment first.');
+      await idempotent(path+'/credit-notes',reviewed,true);await boot();await invoiceDetails(invoiceId,me);
+      feedback($('detail-content')).textContent='Credit note issued. The remaining balance has been updated.';
+    }));panel.append(form);
+  }
+  async function billing(me){
     const [customers,products,prices,invoices,subs,clock]=await Promise.all(
       ['/v1/customers','/v1/products','/v1/prices','/v1/invoices','/v1/subscriptions','/v1/billing/clock'].map(p=>api(p)));
     const root=$('content'),metrics=el('div',undefined,'metrics');
     const now=new Date(VeltraUI.timestamp(clock.current_time)),end=new Date(+now+7*86400000);
     for(const [title,value,note] of [
       [VeltraBrand.text("Active subscriptions"),subs.filter(s=>s.status==='active').length,VeltraBrand.text("Renewals tracked")],
-      [VeltraBrand.text("Outstanding invoices"),money(invoices.filter(i=>i.status!=='paid').reduce((n,i)=>n+i.total,0)),VeltraBrand.text("Review payment attempts")],
+      [VeltraBrand.text("Outstanding invoices"),money(invoices.reduce((n,i)=>n+i.amount_due,0)),VeltraBrand.text("Review payment attempts")],
       ['Products',products.length,VeltraBrand.text("Sandbox catalog")],
       [VeltraBrand.text("Upcoming renewals"),subs.filter(s=>s.status==='active'&&!s.cancel_at_period_end&&VeltraUI.timestamp(s.current_period_end)>=now&&VeltraUI.timestamp(s.current_period_end)<=end).length,VeltraBrand.text("Next 7 sandbox days")]]){
       const metric=el('section',undefined,'panel metric');add(metric,el('i'),el('h2',VeltraBrand.status(title)),el('strong',value),el('small',note));metrics.append(metric);
@@ -296,7 +337,8 @@
       const linkedSubscription=subs.find(s=>s.id===i.subscription_id);
       const retryLabel=linkedSubscription?.status==='canceled'?'Automatic retries stopped':'Retry: '+displayDate(i.next_payment_attempt_at);
       row.append(el('p','Attempts: '+i.attempt_count+' · '+retryLabel));
-      row.append(button('Invoice Details',()=>detail('Invoice '+i.invoice_number,{ID:i.id,Customer:customers.find(c=>c.id===i.customer_id)?.name||'Customer details unavailable',Total:money(i.total),Lines:i.lines,'Payment ID':i.payment_intent_id}),true));
+      row.append(el('p','Amount due: '+money(i.amount_due)+' / Credits: '+money(i.credited_amount)));
+      row.append(button('Invoice Details',async()=>{try{await invoiceDetails(i.id,me);}catch(e){$('error').textContent=e.message;$('error').hidden=false;}},true));
       const msg=feedback(row);
       if(['open','past_due'].includes(i.status))for(const scenario of ['tok_success','tok_declined']){
         const b=button(scenario==='tok_success'?VeltraBrand.text("Simulate invoice success"):VeltraBrand.text("Simulate invoice decline"),()=>guarded(b,msg,async()=>{

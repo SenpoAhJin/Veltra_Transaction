@@ -1,5 +1,5 @@
 {
-  "schema_revision": "0022_subscription_changes",
+  "schema_revision": "0023_credit_notes",
   "live_processing": false,
   "routes": [
     {
@@ -647,6 +647,17 @@
       ]
     },
     {
+      "path": "/v1/credit-notes/{credit_note_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.credit_notes",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/customers",
       "methods": [
         "GET"
@@ -889,11 +900,44 @@
       ]
     },
     {
+      "path": "/v1/invoices/{invoice_id}/balance",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.credit_notes",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
       "path": "/v1/invoices/{invoice_id}/cancel",
       "methods": [
         "POST"
       ],
       "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices/{invoice_id}/credit-notes",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.credit_notes",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/invoices/{invoice_id}/credit-notes",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.credit_notes",
       "dependencies": [
         "current_user",
         "get_db"
@@ -2569,6 +2613,115 @@
         {
           "name": "state",
           "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "credit_notes",
+      "classification": "financial",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Record and reconcile synthetic financial activity",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "invoices.merchant_id",
+            "users.merchant_id"
+          ]
+        },
+        {
+          "name": "invoice_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "invoices.id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "invoices.customer_id"
+          ]
+        },
+        {
+          "name": "actor_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "number",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "amount",
+          "type": "BIGINT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "effect",
+          "type": "VARCHAR(24)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "request_hash",
+          "type": "VARCHAR(64)",
           "nullable": false,
           "foreign_keys": []
         },
@@ -5499,6 +5652,7 @@
     "backend/billing.py",
     "backend/billing_api.py",
     "backend/connect_api.py",
+    "backend/credit_notes.py",
     "backend/diagnostics.py",
     "backend/disputes_api.py",
     "backend/financial_integrity.py",
@@ -5565,7 +5719,8 @@
     "0019_synthetic_recurring_consent.py",
     "0020_inbox_worker.py",
     "0021_account_challenges.py",
-    "0022_subscription_changes.py"
+    "0022_subscription_changes.py",
+    "0023_credit_notes.py"
   ],
   "ci_jobs": {
     ".github/workflows/ci.yml": [

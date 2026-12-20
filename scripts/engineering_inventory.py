@@ -33,7 +33,7 @@ def inventory():
             'audit_retention': 'No approved duration; existing immutable history retained',
             'columns': [{'name': c.name, 'type': str(c.type), 'nullable': c.nullable,
                          'foreign_keys': sorted(str(f.target_fullname) for f in c.foreign_keys)} for c in table.columns]})
-    return {'schema_revision': '0022_subscription_changes', 'live_processing': False,
+    return {'schema_revision': '0023_credit_notes', 'live_processing': False,
             'routes': sorted(routes, key=lambda r: (r['path'], r['methods'])), 'tables': tables,
             'python_modules': sorted(str(p.relative_to(ROOT)).replace('\\', '/') for package in ('backend','veltra') for p in (ROOT / package).glob('*.py')),
             'workers': ['backend.inbox_worker', 'backend.webhook_worker', 'backend.automation_worker', 'backend.service_worker'],

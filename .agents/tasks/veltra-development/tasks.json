@@ -147,11 +147,25 @@
       "engineering_effort": "M",
       "acceptance_test": "Partial/full balance, replay/conflict, merchant permissions, immutable ownership, payment/cancellation/renewal races, mobile net capture, fee/refund preservation",
       "evidence_artifact": "tests/test_credit_notes*.py; docs/CREDIT_NOTES.md; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
-      "status": "IMPLEMENTED_UNVERIFIED",
-      "commit": "branch HEAD; full regression/CI pending",
-      "remaining_external_approval": "Qualified independent financial/security review; no production activation",
+      "status": "TESTED",
+      "commit": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+      "remaining_external_approval": "Independent qualified review; evidence-only final-head CI pending; commercial gates separate",
       "ci_evidence": {
-        "status": "pending"
+        "run": 50582936177,
+        "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+        "status": "success",
+        "postgres_passed": 623,
+        "windows_passed": 33,
+        "final_evidence_head": "pending"
+      },
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/5",
+      "local_full_result": {
+        "tests": 616,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 616,
+        "seconds": 890.584
       }
     }
   ]

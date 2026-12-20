@@ -202,3 +202,42 @@ open. Qualified independent financial/security review is requested. No review,
 merge, tag, deployment or provider activation is asserted. Live processing remains
 disabled. Next feasible task: synthetic invoice/credit notification delivery
 through the existing outbox, without selecting a production email provider.
+
+## ENG-041 local full verification and delivery checkpoint
+
+This checkpoint supersedes the earlier pending local result. Full restricted
+PostgreSQL-enabled regression: **616 passed, 0 failed, 0 errors, 0 skipped**,
+one existing dependency warning, 890.58 seconds; JUnit
+`.artifacts/full-regression.xml`. Production source was unchanged during this
+run. It collected tests before later acceptance additions and the browser's
+explicit payment-completion wait. Latest additional coverage: **35 passed**
+API/billing/migration/reopen checks, **10 passed** credit-specific restricted
+PostgreSQL checks, **30 passed** API/browser checks and the corrected actual
+mobile journey passed again separately. These results overlap; do not add them.
+The final committed test tree still requires exact-head GitHub CI.
+
+[PR #5](https://github.com/SenpoAhJin/Veltra_Transaction/pull/5) is open and stacked
+on PR #4. Implementation commit `e11cace`; acceptance follow-up `c98ca20`.
+Delivered-history checks passed on `c98ca209a17a60baa062cdb63807a1b176ec7ccb`:
+163 Python modules, 16 JavaScript files, whitespace and credential patterns in a
+clean single-branch clone. [Reviewed mobile screenshot](docs/evidence/credit-note-390.png).
+The screenshot artifact was refined to a 390×844 view of the invoice balance.
+The browser test now waits for the payment response and refreshed paid state
+before reopening details; no financial assertion was removed.
+
+GitHub connector PR creation was denied by its integration permissions; the
+authenticated CLI successfully opened the authorized PR. Exact-head CI on
+`c98ca209a17a60baa062cdb63807a1b176ec7ccb` succeeded in
+[run 50582936177](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50582936177):
+**623 passed** PostgreSQL/Linux (382.93 seconds), **33 passed** Windows CLI/runtime
+(24.44 seconds), each with one existing dependency warning. Source checks,
+migrations and private disposable deployment/worker crash smoke passed. This
+verifies the later acceptance additions and mobile wait correction. Results
+overlap the 616-test local run and must not be added. This later evidence-only
+commit still requires its own exact-head check. Qualified independent financial/security review remains
+pending. No main merge, tag, real-user deployment or live activation occurred.
+
+Migration head `0023_credit_notes`; 173 routes, 56 tables. ENG-041's implemented
+unpaid slice is tested locally; ENG-024 remains PARTIAL. Paid-credit accounting,
+notifications, cursors, reporting and commercial/provider gates remain open.
+Fixed inventories stay 35/38 and 45/48. Live processing remains disabled.

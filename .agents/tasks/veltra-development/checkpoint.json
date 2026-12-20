@@ -8,19 +8,33 @@
   "completed_task_ids": [
     "ENG-037",
     "ENG-038",
-    "ENG-039"
+    "ENG-039",
+    "ENG-040",
+    "ENG-041"
   ],
-  "active_task_id": "ENG-041",
+  "active_task_id": null,
   "migration_head": "0023_credit_notes",
-  "local_full_result": null,
-  "local_full_seconds": null,
-  "latest_focused_passed": 44,
+  "local_full_result": {
+    "tests": 616,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 616
+  },
+  "local_full_seconds": 890.584,
+  "latest_focused_passed": {
+    "api_billing_migration": 35,
+    "credit_postgres": 10,
+    "api_browser": 30,
+    "corrected_mobile": 1
+  },
   "full_local_final_tree": false,
   "pending_prs": [
     2,
-    4
+    4,
+    5
   ],
-  "latest_head_ci": "pending",
+  "latest_head_ci": "pending final evidence-only commit; implementation/acceptance CI succeeded",
   "next_feasible_task": "Synthetic invoice/credit notification delivery through existing outbox",
   "external_blockers": [
     "Independent human review",
@@ -29,6 +43,22 @@
   ],
   "live_processing": false,
   "source_checks": {
-    "status": "pending clean single-branch delivery-history check"
+    "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+    "status": "passed",
+    "python_modules": 163,
+    "javascript_files": 16,
+    "history_scope": "clean single-branch delivery clone"
+  },
+  "implementation_sha": "e11cace",
+  "acceptance_sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/5",
+  "local_full_scope": "Final production source; acceptance tests expanded after collection",
+  "last_verified_ci_run": {
+    "run": 50582936177,
+    "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+    "status": "success",
+    "postgres_passed": 623,
+    "windows_passed": 33,
+    "final_evidence_head": "pending"
   }
 }

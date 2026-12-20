@@ -1,64 +1,58 @@
 {
   "date": "2026-12-20",
   "timezone": "Asia/Manila",
-  "original_workspace_sha": "05af42a",
+  "original_workspace_sha": "2b08773",
   "baseline_sha": "9bdb7bb35444df06503cc8eca180f2a6dd538005",
-  "dependency_sha": "ba381432c591d1492f8d5914d9f7915a216a24ec",
-  "branch": "feature/billing-credit-notes",
+  "dependency_sha": "ebc547920d6e64f1d61636df3877ad1f9705bd67",
+  "branch": "feature/billing-notifications",
+  "active_task_id": null,
+  "migration_head": "0024_billing_notifications",
+  "latest_api_browser_migration_passed": 21,
+  "latest_notification_postgres_passed": 7,
+  "full_regression": "Final implementation CI passed 647; initial local run 646 passed/1 selector failure, corrected and verified in CI",
+  "exact_head_ci": "Report-only successors: verify authoritative PR #6 checks; final original-workspace checkpoint records delivered SHA/run",
+  "live_processing": false,
+  "external_delivery": false,
+  "pending_prs": [
+    2,
+    4,
+    5,
+    6
+  ],
+  "next_feasible_task": "Bounded financial invoice reporting and credit/capture reconciliation",
+  "preservation": "Original six untracked items, databases, key stores and local audit commits preserved",
   "completed_task_ids": [
     "ENG-037",
     "ENG-038",
     "ENG-039",
     "ENG-040",
-    "ENG-041"
+    "ENG-041",
+    "ENG-042"
   ],
-  "active_task_id": null,
-  "migration_head": "0023_credit_notes",
+  "acceptance_ci": {
+    "run": 50586646438,
+    "sha": "36e1fc114781ebcaeea0925ef7897d232f878674",
+    "status": "success",
+    "postgres_passed": 647,
+    "windows_passed": 33,
+    "postgres_seconds": 530.05,
+    "windows_seconds": 21.02
+  },
   "local_full_result": {
-    "tests": 616,
-    "failures": 0,
+    "passed": 646,
+    "failures": 1,
     "errors": 0,
     "skipped": 0,
-    "passed": 616
-  },
-  "local_full_seconds": 890.584,
-  "latest_focused_passed": {
-    "api_billing_migration": 35,
-    "credit_postgres": 10,
-    "api_browser": 30,
-    "corrected_mobile": 1
+    "seconds": 990.536,
+    "collection_sha": "fbd1acf2352d30aa065a5e07b2ad696fd0398587"
   },
   "full_local_final_tree": false,
-  "pending_prs": [
-    2,
-    4,
-    5
-  ],
-  "latest_head_ci": "pending final evidence-only commit; implementation/acceptance CI succeeded",
-  "next_feasible_task": "Synthetic invoice/credit notification delivery through existing outbox",
+  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/6",
+  "database": "Disposable PostgreSQL 18 SCRAM loopback 51039 stopped",
+  "source_checks": "170 Python modules, 16 JavaScript files, whitespace and credential history passed in clean single-branch clone",
   "external_blockers": [
     "Independent human review",
-    "Authorized provider test account and secure credential reference",
-    "Commercial/production approvals"
-  ],
-  "live_processing": false,
-  "source_checks": {
-    "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
-    "status": "passed",
-    "python_modules": 163,
-    "javascript_files": 16,
-    "history_scope": "clean single-branch delivery clone"
-  },
-  "implementation_sha": "e11cace",
-  "acceptance_sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
-  "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/5",
-  "local_full_scope": "Final production source; acceptance tests expanded after collection",
-  "last_verified_ci_run": {
-    "run": 50582936177,
-    "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
-    "status": "success",
-    "postgres_passed": 623,
-    "windows_passed": 33,
-    "final_evidence_head": "pending"
-  }
+    "Approved provider access",
+    "Production/commercial approvals"
+  ]
 }

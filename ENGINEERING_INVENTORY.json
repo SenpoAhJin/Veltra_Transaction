@@ -1,5 +1,5 @@
 {
-  "schema_revision": "0023_credit_notes",
+  "schema_revision": "0024_billing_notifications",
   "live_processing": false,
   "routes": [
     {
@@ -525,6 +525,61 @@
         "POST"
       ],
       "handler": "backend.billing_api",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/notifications",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_notifications",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/notifications/preferences",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_notifications",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/notifications/preferences",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_notifications",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/notifications/{notification_id}",
+      "methods": [
+        "GET"
+      ],
+      "handler": "backend.billing_notifications",
+      "dependencies": [
+        "current_user",
+        "get_db"
+      ]
+    },
+    {
+      "path": "/v1/billing/notifications/{notification_id}/replay",
+      "methods": [
+        "POST"
+      ],
+      "handler": "backend.billing_notifications",
       "dependencies": [
         "current_user",
         "get_db"
@@ -2298,6 +2353,256 @@
           "name": "created_at",
           "type": "DATETIME",
           "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "billing_notification_attempts",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "billing_notifications.merchant_id"
+          ]
+        },
+        {
+          "name": "notification_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "billing_notifications.id"
+          ]
+        },
+        {
+          "name": "attempt",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "error",
+          "type": "VARCHAR(160)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempted_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "billing_notification_preferences",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "merchants.id"
+          ]
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "foreign_keys": []
+        }
+      ]
+    },
+    {
+      "table": "billing_notifications",
+      "classification": "operational",
+      "owner": "Veltra owner to assign accountable data owner",
+      "purpose": "Operate and audit the sandbox",
+      "controller_processor_role": "Requires qualified review",
+      "retention_category": "Unapproved; no automatic deletion",
+      "access": "Trusted backend scope; endpoint-specific authenticated roles; PostgreSQL policy where migrated",
+      "export_eligibility": "Explicit endpoint allowlist only; credentials excluded",
+      "anonymization_eligibility": "No general anonymization API",
+      "deletion_restrictions": "No automatic financial, authentication, audit or operational deletion",
+      "legal_hold_dependency": "Contact holds enforced; broader statutory hold policy requires qualified review",
+      "audit_retention": "No approved duration; existing immutable history retained",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "merchant_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "credit_notes.merchant_id",
+            "customers.merchant_id",
+            "invoices.merchant_id",
+            "outbox_events.merchant_id"
+          ]
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "credit_notes.customer_id",
+            "customers.id",
+            "invoices.customer_id"
+          ]
+        },
+        {
+          "name": "source_event_id",
+          "type": "VARCHAR(36)",
+          "nullable": false,
+          "foreign_keys": [
+            "outbox_events.id"
+          ]
+        },
+        {
+          "name": "notification_type",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "object_reference",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "invoice_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "credit_notes.invoice_id",
+            "invoices.id"
+          ]
+        },
+        {
+          "name": "credit_note_id",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": [
+            "credit_notes.id"
+          ]
+        },
+        {
+          "name": "template_version",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "transport",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "recipient",
+          "type": "VARCHAR(254)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(160)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempt_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_until",
+          "type": "DATETIME",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "lease_token",
+          "type": "VARCHAR(36)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "last_error",
+          "type": "VARCHAR(160)",
+          "nullable": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "foreign_keys": []
+        },
+        {
+          "name": "delivered_at",
+          "type": "DATETIME",
+          "nullable": true,
           "foreign_keys": []
         }
       ]
@@ -5651,6 +5956,7 @@
     "backend/automation_worker.py",
     "backend/billing.py",
     "backend/billing_api.py",
+    "backend/billing_notifications.py",
     "backend/connect_api.py",
     "backend/credit_notes.py",
     "backend/diagnostics.py",
@@ -5663,6 +5969,7 @@
     "backend/inbox_worker.py",
     "backend/integrations.py",
     "backend/intelligence_api.py",
+    "backend/notification_worker.py",
     "backend/operations_api.py",
     "backend/payment_methods.py",
     "backend/platform_fees.py",
@@ -5720,7 +6027,8 @@
     "0020_inbox_worker.py",
     "0021_account_challenges.py",
     "0022_subscription_changes.py",
-    "0023_credit_notes.py"
+    "0023_credit_notes.py",
+    "0024_billing_notifications.py"
   ],
   "ci_jobs": {
     ".github/workflows/ci.yml": [

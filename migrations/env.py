@@ -29,7 +29,8 @@ def run_migrations_online():
             # without rewriting the already-applied historical migration.
             deferred = []
             if 'subscriptions' not in inspect(connection).get_table_names():
-                for name in ('subscription_changes', 'credit_notes'):
+                for name in ('subscription_changes', 'credit_notes', 'billing_notification_preferences',
+                             'billing_notifications', 'billing_notification_attempts'):
                     table = Base.metadata.tables.get(name)
                     if table is not None:
                         deferred.append(table)

@@ -1,3 +1,104 @@
+## December 20, 2026 ? ENG-042 verified implementation and delivery
+
+[PR #6](https://github.com/SenpoAhJin/Veltra_Transaction/pull/6) is open, stacked
+on PR #5 (which remains stacked on #4/#2). Implemented synthetic-only billing
+notifications through the existing transactional outbox and outbound worker,
+with immutable event-time snapshots, a local database mailbox, fenced recovery,
+attempts, bounded retry/dead-letter, audited owner/finance replay/preferences,
+and merchant Billing history/preview. External email, SMS, push and live payment
+processing remain disabled. No real provider integration or customer portal is
+implied. [Contract and rollback](docs/BILLING_NOTIFICATIONS.md).
+
+Corrected implementation head `36e1fc114781ebcaeea0925ef7897d232f878674` passed
+[CI run 50586646438](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50586646438):
+**647 PostgreSQL/Linux tests passed** (530.05 seconds), **33 Windows CLI/runtime
+tests passed** (21.02 seconds), each with the existing dependency warning.
+Source checks, fresh migrations and private disposable deployment/worker crash
+smoke passed. This is CI smoke, not deployment to real users. Subsequent
+report-only HEAD verification is recorded by the checks on PR #6 and the final
+original-workspace checkpoint. Independent human review remains required.
+
+Local full restricted PostgreSQL run: **646 passed, 1 failed, 0 errors,
+0 skipped**, one dependency warning, 990.55 seconds (JUnit 990.536).
+Collection SHA `fbd1acf2352d30aa065a5e07b2ad696fd0398587`; production source
+was unchanged during the run. The sole failure was the existing credit-note
+browser selector matching newly added notification cards. Initial CI run
+50586192500 likewise reported 646 passed/1 failed. It reproduced in isolation.
+The correction scopes invoice-count and paid-state assertions to Recent Invoices;
+all financial assertions are retained. Corrected credit-note/mobile/desktop
+journeys separately passed **3 tests**; the 647-test CI verifies the final test
+tree. No passing final full LOCAL rerun is claimed. Overlapping totals are not
+summed. Earlier focused evidence: 21 API/browser/migration checks; 7 notification
+PostgreSQL checks; 42 broader checks before final ownership/test additions.
+
+Coverage includes all bounded event templates, exact PHP/net-credit amounts,
+source identity, customer association, transaction rollback, idempotent source
+consumption, preference suppression, tenant/role/cursor denial, concurrency,
+retry/dead-letter/replay and real worker process death after claim, before
+publication commit and after commit. The full suite retains six-method,
+ledger, refund, worker, recovery, privacy and billing regressions. Actual Chromium
+390?844 and 1440?900 passed. [Reviewed mobile preview](docs/evidence/notification-390.png)
+shows synthetic-only content and attempts without horizontal overflow.
+
+Migration `0024_billing_notifications`: three tables (preferences, local message/
+delivery projections, attempts), compound ownership FKs, unique logical identity,
+immutability guards and forced RLS. 178 routes/59 tables, generated without rows.
+No second business outbox or duplicate financial event. Full credit yields two
+delivery types from one credit event; there is no fabricated renewal event.
+No copied customer email, name, credit reason, secret or raw payload. Outbound
+gets limited delivery grants; inbox grants and webhook recipients/ack remain
+unchanged. Fresh SQLite/PostgreSQL and populated 0023 upgrade passed, preserving
+synthetic invoices/credits. SCRAM loopback PostgreSQL 18 port 51039 was stopped;
+no existing database or key store was reset.
+
+Original main remains `9bdb7bb35444df06503cc8eca180f2a6dd538005`; original local
+audit commits, six untracked items and all existing worktrees are preserved.
+Source/history checks passed in a clean single-branch delivery clone: 170 Python
+modules, 16 JavaScript files, whitespace and credential patterns. No scanner rule
+was weakened; the original audit-history pattern finding remains separate.
+No PR merge, tag, auto-merge, independent approval or real-user deployment.
+
+ENG-024 remains PARTIAL. Fixed inventories remain 35/38 and 45/48; VLT-033,
+VLT-035 and VLT-038 remain PARTIAL. Paid-credit accounting, line/tax rules,
+proration, wider cursors/reports, approved communication/payment provider access,
+security/operations and commercial gates remain open. Next feasible milestone:
+bounded invoice financial reporting with gross/credited/captured/outstanding
+reconciliation, keeping refunds and cash-flow accounting explicit and separate.
+
+## December 20, 2026 ? ENG-042 synthetic billing notifications
+
+Implemented existing-outbox invoice/credit/subscription-cancellation consumption,
+transactional immutable snapshots, a local database mailbox, attempts, fenced
+leases, retries/dead-letter, audited owner/finance replay/preferences and Billing
+history/preview. No external email/SMS/push transport; no live processing.
+Migration `0024_billing_notifications`: three delivery/preference/history tables,
+forced RLS, compound ownership and limited outbound grants; inbox grants unchanged.
+178 routes, 59 tables; inventory generated without reading rows.
+Contract: [docs/BILLING_NOTIFICATIONS.md](docs/BILLING_NOTIFICATIONS.md).
+
+Latest focused API/browser/migration checks: **21 passed**, one dependency warning.
+Latest restricted PostgreSQL notification checks: **7 passed**, one warning,
+including concurrency, retries, RLS and three real process-crash windows. Earlier
+broader focused run: **42 passed**, one warning, before the final ownership/test
+additions. Results overlap and must not be added. Fresh bootstrap and populated
+0023 upgrade preserved synthetic invoice and credit history. Chromium 390?844
+and 1440?900 passed; mobile preview visually reviewed without horizontal overflow.
+Initial two fixture collisions were corrected with separate/reused customer data;
+no assertions were removed. Disposable PostgreSQL uses SCRAM and loopback 51039.
+
+Full restricted PostgreSQL regression and exact-head CI are pending at this
+implementation checkpoint. Branch `feature/billing-notifications` starts at
+PR #5 head `ebc547920d6e64f1d61636df3877ad1f9705bd67`; the new PR must stack on it.
+PRs #2/#4/#5 remain open. Main is `9bdb7bb35444df06503cc8eca180f2a6dd538005`.
+No merge, tag, deployment, independent approval or commercial readiness is claimed.
+Original databases, key stores, six untracked items and local audit history remain
+preserved. Delivered history will be scanned separately without weakening rules.
+
+Fixed inventories remain 35/38 and 45/48; ENG-024 and VLT-033/035/038 stay PARTIAL.
+Paid-credit accounting, tax/line rules, proration, broader reporting, external
+communication/provider integration and production gates remain open. Next feasible
+milestone: bounded financial invoice reporting with credit/capture reconciliation.
+
 ## ENG-041 local full verification and delivery checkpoint
 
 This checkpoint supersedes the earlier pending local result. Full restricted

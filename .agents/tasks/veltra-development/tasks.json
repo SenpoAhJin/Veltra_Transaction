@@ -148,15 +148,14 @@
       "acceptance_test": "Partial/full balance, replay/conflict, merchant permissions, immutable ownership, payment/cancellation/renewal races, mobile net capture, fee/refund preservation",
       "evidence_artifact": "tests/test_credit_notes*.py; docs/CREDIT_NOTES.md; VELTRA_PRODUCT_FUNCTIONALITY_DELIVERY_REPORT.md",
       "status": "TESTED",
-      "commit": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
-      "remaining_external_approval": "Independent qualified review; evidence-only final-head CI pending; commercial gates separate",
+      "commit": "ebc547920d6e64f1d61636df3877ad1f9705bd67",
+      "remaining_external_approval": "Independent qualified review; production/commercial gates remain separate",
       "ci_evidence": {
-        "run": 50582936177,
-        "sha": "c98ca209a17a60baa062cdb63807a1b176ec7ccb",
+        "run": 50583742788,
+        "sha": "ebc547920d6e64f1d61636df3877ad1f9705bd67",
         "status": "success",
         "postgres_passed": 623,
-        "windows_passed": 33,
-        "final_evidence_head": "pending"
+        "windows_passed": 33
       },
       "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/5",
       "local_full_result": {
@@ -166,6 +165,39 @@
         "skipped": 0,
         "passed": 616,
         "seconds": 890.584
+      }
+    },
+    {
+      "requirement_id": "ENG-042",
+      "subsystem": "Synthetic billing notifications",
+      "business_purpose": "Durable customer-readable local billing event delivery",
+      "current_implementation": "Existing outbox snapshots; local mailbox; retry/dead-letter/replay; merchant UI and preferences",
+      "missing_behavior": "External approved communication provider and customer portal; commercial gates",
+      "dependencies": "Open PR #5; migration 0024_billing_notifications",
+      "security_risk": "Tenant/recipient leakage and duplicate delivery; compound ownership, RLS and atomic publication",
+      "engineering_effort": "M",
+      "acceptance_test": "Business event identity, rollback, net amounts, real process crash windows, RLS, concurrent delivery, mobile/desktop Chromium",
+      "evidence_artifact": "tests/test_billing_notifications*.py; docs/BILLING_NOTIFICATIONS.md",
+      "status": "TESTED",
+      "remaining_external_approval": "Independent human review; report-only HEAD checks on PR #6; production/commercial gates separate",
+      "commit": "36e1fc114781ebcaeea0925ef7897d232f878674",
+      "ci_evidence": {
+        "run": 50586646438,
+        "sha": "36e1fc114781ebcaeea0925ef7897d232f878674",
+        "status": "success",
+        "postgres_passed": 647,
+        "windows_passed": 33,
+        "postgres_seconds": 530.05,
+        "windows_seconds": 21.02
+      },
+      "pull_request": "https://github.com/SenpoAhJin/Veltra_Transaction/pull/6",
+      "local_full_result": {
+        "passed": 646,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 990.536,
+        "final_tree": false
       }
     }
   ]

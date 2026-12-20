@@ -27,16 +27,18 @@ def run_migrations_online():
             # Revision 0001 imports today's metadata but excludes its then-known
             # later tables. Defer new tables with billing FKs during bootstrap,
             # without rewriting the already-applied historical migration.
-            deferred = None
+            deferred = []
             if 'subscriptions' not in inspect(connection).get_table_names():
-                deferred = Base.metadata.tables.get('subscription_changes')
-                if deferred is not None:
-                    Base.metadata.remove(deferred)
+                for name in ('subscription_changes', 'credit_notes'):
+                    table = Base.metadata.tables.get(name)
+                    if table is not None:
+                        deferred.append(table)
+                        Base.metadata.remove(table)
             try:
                 context.run_migrations()
             finally:
-                if deferred is not None:
-                    Base.metadata._add_table(deferred.name, deferred.schema, deferred)
+                for table in deferred:
+                    Base.metadata._add_table(table.name, table.schema, table)
 
 if context.is_offline_mode():
     run_migrations_offline()

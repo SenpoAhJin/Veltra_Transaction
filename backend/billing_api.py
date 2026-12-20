@@ -58,6 +58,7 @@ def _record(db: Session, merchant_id: str, key: str, request_hash: str,
 
 
 def invoice_output(db: Session, invoice: Invoice) -> dict:
+    from backend.credit_notes import balance
     set_db_context(db, merchant_id=invoice.merchant_id)
     lines = db.scalars(select(InvoiceLineItem).where(
         InvoiceLineItem.invoice_id == invoice.id,
@@ -72,6 +73,7 @@ def invoice_output(db: Session, invoice: Invoice) -> dict:
         "period_end": invoice.period_end, "due_at": invoice.due_at,
         "next_payment_attempt_at": invoice.next_payment_attempt_at, "paid_at": invoice.paid_at,
         "created_at": invoice.created_at,
+        **balance(db, invoice),
         "lines": [{"id": line.id, "price_id": line.price_id, "description": line.description,
                    "quantity": line.quantity, "unit_amount": line.unit_amount, "amount": line.amount}
                   for line in lines],
@@ -252,11 +254,14 @@ def download_invoice(invoice_id: str, user: User = Depends(current_user), db: Se
     )).all()
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
-    writer.writerow(["invoice_number", "status", "currency", "description", "quantity", "unit_amount_minor", "line_total_minor", "invoice_total_minor"])
+    from backend.credit_notes import balance
+    amounts = balance(db, invoice)
+    writer.writerow(["invoice_number", "status", "currency", "description", "quantity", "unit_amount_minor", "line_total_minor", "invoice_total_minor", "credited_amount_minor", "amount_due_minor", "captured_amount_minor"])
     for line in lines:
         description = "'" + line.description if line.description[:1] in {"=", "+", "-", "@", "\t", "\r"} else line.description
         writer.writerow([invoice.invoice_number, invoice.status, invoice.currency, description,
-                         line.quantity, line.unit_amount, line.amount, invoice.total])
+                         line.quantity, line.unit_amount, line.amount, invoice.total,
+                         amounts['credited_amount'], amounts['amount_due'], amounts['captured_amount']])
     return Response(stream.getvalue(), media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="{invoice.invoice_number}.csv"',
     })

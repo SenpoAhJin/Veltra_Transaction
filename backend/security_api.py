@@ -174,7 +174,7 @@ def authenticate_key(db,token,request):
     if not user or user.role!='owner':raise HTTPException(403,'API key owner is not active')
     path=request.url.path
     if path=='/v1/me' and request.method=='GET':return user
-    group=('customers' if path.startswith('/v1/customers') else 'payments' if path.startswith(('/v1/payment_intents','/v1/payment_links','/v1/ledger','/v1/dashboard')) else 'billing' if path.startswith(('/v1/products','/v1/prices','/v1/invoices','/v1/subscriptions','/v1/billing')) else 'developers' if path.startswith(('/v1/webhook_endpoints','/v1/events','/v1/outbox')) else None)
+    group=('customers' if path.startswith('/v1/customers') else 'payments' if path.startswith(('/v1/payment_intents','/v1/payment_links','/v1/ledger','/v1/dashboard')) else 'billing' if path.startswith(('/v1/products','/v1/prices','/v1/invoices','/v1/credit-notes','/v1/subscriptions','/v1/billing')) else 'developers' if path.startswith(('/v1/webhook_endpoints','/v1/events','/v1/outbox')) else None)
     scope=('read:' if request.method in {'GET','HEAD'} else 'write:')+str(group)
     if group is None or scope not in json.loads(row.scopes):raise HTTPException(403,'API key scope does not permit this operation')
     return user

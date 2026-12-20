@@ -1,3 +1,93 @@
+## ENG-041 local full verification and delivery checkpoint
+
+This checkpoint supersedes the earlier pending local result. Full restricted
+PostgreSQL-enabled regression: **616 passed, 0 failed, 0 errors, 0 skipped**,
+one existing dependency warning, 890.58 seconds; JUnit
+`.artifacts/full-regression.xml`. Production source was unchanged during this
+run. It collected tests before later acceptance additions and the browser's
+explicit payment-completion wait. Latest additional coverage: **35 passed**
+API/billing/migration/reopen checks, **10 passed** credit-specific restricted
+PostgreSQL checks, **30 passed** API/browser checks and the corrected actual
+mobile journey passed again separately. These results overlap; do not add them.
+The final committed test tree still requires exact-head GitHub CI.
+
+[PR #5](https://github.com/SenpoAhJin/Veltra_Transaction/pull/5) is open and stacked
+on PR #4. Implementation commit `e11cace`; acceptance follow-up `c98ca20`.
+Delivered-history checks passed on `c98ca209a17a60baa062cdb63807a1b176ec7ccb`:
+163 Python modules, 16 JavaScript files, whitespace and credential patterns in a
+clean single-branch clone. [Reviewed mobile screenshot](docs/evidence/credit-note-390.png).
+The screenshot artifact was refined to a 390×844 view of the invoice balance.
+The browser test now waits for the payment response and refreshed paid state
+before reopening details; no financial assertion was removed.
+
+GitHub connector PR creation was denied by its integration permissions; the
+authenticated CLI successfully opened the authorized PR. Exact-head CI on
+`c98ca209a17a60baa062cdb63807a1b176ec7ccb` succeeded in
+[run 50582936177](https://github.com/SenpoAhJin/Veltra_Transaction/actions/runs/50582936177):
+**623 passed** PostgreSQL/Linux (382.93 seconds), **33 passed** Windows CLI/runtime
+(24.44 seconds), each with one existing dependency warning. Source checks,
+migrations and private disposable deployment/worker crash smoke passed. This
+verifies the later acceptance additions and mobile wait correction. Results
+overlap the 616-test local run and must not be added. This later evidence-only
+commit still requires its own exact-head check. Qualified independent financial/security review remains
+pending. No main merge, tag, real-user deployment or live activation occurred.
+
+Migration head `0023_credit_notes`; 173 routes, 56 tables. ENG-041's implemented
+unpaid slice is tested locally; ENG-024 remains PARTIAL. Paid-credit accounting,
+notifications, cursors, reporting and commercial/provider gates remain open.
+Fixed inventories stay 35/38 and 45/48. Live processing remains disabled.
+
+## December 20, 2026 — ENG-041 unpaid invoice credit notes
+
+Implemented invoice-level partial/full unpaid credits through Billing, API,
+authorization, append-only persistence and transactional outbox. Original totals,
+items, subscription periods and payment evidence are retained. Payment uses the
+remaining payable amount; full credit becomes `credited`, never cash-paid.
+Credit issuance posts no cash ledger movement and creates no refund. Paid-invoice
+credits remain unavailable pending an approved accounting contract. Existing
+refunds, method capabilities, fees and connected-account compensation remain
+separate. See [the accounting/API/rollback contract](docs/CREDIT_NOTES.md).
+
+Migration: `0023_credit_notes`; four new routes, one history table, forced RLS,
+compound ownership FKs, cumulative limits and immutable issuance guards. The
+code-derived inventory contains 173 routes and 56 tables and reads no rows.
+Branch `feature/billing-credit-notes` starts at verified PR #4 head
+`ba381432c591d1492f8d5914d9f7915a216a24ec`; it must target
+`feature/subscription-next-cycle` while that dependency remains open. PR #2 and
+PR #4 remain unmerged; their exact-head CI runs 50472334910 and 50579796386 were
+verified successful. Main remains `9bdb7bb35444df06503cc8eca180f2a6dd538005`.
+
+Executed focused API/browser/migration checks: 26 passed, one dependency warning.
+Restricted PostgreSQL/API/migration/method/RLS checks: 44 passed, one warning;
+populated 0022→0023 upgrade preserved the synthetic merchant. Additional
+saved-method evidence verifies reduced capture, existing fee allocation and
+refund compensation. Actual 390×844 Chromium creates an invoice, issues a partial
+credit, reloads history, rejects overcredit and captures the reduced balance.
+Screenshot: `.artifacts/credit-notes/credit-note-390.png` in the feature worktree.
+Results overlap and must not be added. Full local regression and exact-head CI
+are pending at this checkpoint; no final acceptance is claimed yet.
+
+Initial corrections: the existing migration assertion still expected 0022;
+injected outbox failure was wrapped in Starlette's ExceptionGroup; PostgreSQL
+replay timestamps needed canonical UTC; restricted DELETE was correctly denied
+before reaching the immutable trigger. A saved-method test initially expected
+only charge entries instead of the existing six charge/fee/seller entries; it now
+checks all amounts, balance and compensation. No assertions were discarded.
+
+The isolated disposable PostgreSQL clusters use SCRAM, loopback and restricted
+API/worker roles. No existing database/key store was reset. Six original
+untracked user items and local-only audit commits remain preserved. Delivered
+history checks must use a clean single-branch clone; the original audit-history
+pattern warning is neither erased nor bypassed.
+
+ENG-024 remains PARTIAL. Fixed inventories remain 35/38 and 45/48. Paid-credit
+contracts, line/tax adjustments, proration, notifications, bounded cursors,
+reporting, authorized provider integration and production/commercial gates remain
+open. Qualified independent financial/security review is requested. No review,
+merge, tag, deployment or provider activation is asserted. Live processing remains
+disabled. Next feasible task: synthetic invoice/credit notification delivery
+through the existing outbox, without selecting a production email provider.
+
 ## December 20, 2026 — resumable next work
 
 [Next-cycle delivery PR #4](https://github.com/SenpoAhJin/Veltra_Transaction/pull/4) depends on open PR #2; both require independent human review.

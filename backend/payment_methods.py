@@ -255,7 +255,15 @@ def expire_if_due(db, payment, attempt):
         transition(db, payment, attempt, 'expired', 'Synthetic payment window expired')
 
 
-def start(db, payment, body, key):
+def start(db, payment, body, key, *, internal_invoice=False):
+    if not internal_invoice:
+        from backend.app import BillingIdempotency
+        if db.scalar(select(BillingIdempotency.id).where(
+                BillingIdempotency.merchant_id == payment.merchant_id,
+                BillingIdempotency.resource_type == 'payment_intent',
+                BillingIdempotency.resource_id == payment.id,
+                BillingIdempotency.key.like('invoice-attempt:%'))):
+            raise HTTPException(409, 'Pay this invoice through Billing using its current amount due')
     digest = hashlib.sha256(body.json(sort_keys=True).encode()).hexdigest()
     prior = db.scalar(select(PaymentAttempt).where(PaymentAttempt.merchant_id == payment.merchant_id,
         PaymentAttempt.payment_intent_id == payment.id, PaymentAttempt.operation_key == key))

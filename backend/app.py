@@ -1410,6 +1410,8 @@ def billing_console():
 
 from backend.billing_api import router as billing_router
 app.include_router(billing_router)
+from backend.credit_notes import router as credit_notes_router
+app.include_router(credit_notes_router)
 
 from backend.disputes_api import router as disputes_router
 app.include_router(disputes_router)
